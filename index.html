@@ -870,7 +870,7 @@
       return lat >= 45.2 && lat <= 52.3 && lon >= 22.1 && lon <= 40.3;
     }
 
-    function sampleDeathProfile(lifeExp, lat, lon) {
+    function sampleDeathProfile(lifeExp, lat, lon, solar) {
       var leNorm = Math.max(0, Math.min(1, (84 - lifeExp) / 28));
       var pChild = 0.004 + Math.pow(leNorm, 2.05) * 0.27;
       var pAcc = 0.048 + leNorm * 0.018;
@@ -895,6 +895,7 @@
                 : inEastEurRus ? 0.0052
                 : inLowHom ? 0.0009
                 : 0.0040;
+      if (solar) pViol *= (0.55 + 0.90 * nocturnalViolenceWeight(lat, lon, solar));
       var u = Math.random();
       if (u < pChild) return { category: 'child', ageYears: 0.05 + Math.random() * Math.random() * 4.8, fullLife: false };
       var acc = pChild + pAcc;
@@ -997,6 +998,16 @@
       var sinA = Math.sin(latRad) * Math.sin(solar.declinationRad)
                + Math.cos(latRad) * Math.cos(solar.declinationRad) * Math.cos(ha);
       return Math.asin(Math.max(-1, Math.min(1, sinA))) * RAD;
+    }
+
+    function nocturnalViolenceWeight(latDeg, lonDeg, solar) {
+      if (!solar) return 0.5;
+      var localHour = ((12 + (lonDeg - solar.subsolarLonDeg) / 15) % 24 + 24) % 24;
+      var hFromMid = Math.min(localHour, 24 - localHour);
+      var clockNight = Math.exp(-0.5 * Math.pow(hFromMid / 3.4, 2));
+      var alt = solarAlt(latDeg, lonDeg, solar);
+      var darkFactor = 1 - smootherstep(-12, 8, alt);
+      return 0.14 + 0.86 * (0.55 * clockNight + 0.45 * darkFactor);
     }
 
     function sampleProfile(cols, solar) {
@@ -3095,7 +3106,7 @@
 
     var frameImpulses = [];
 
-    function step(dtRaw) {
+    function step(dtRaw, solar) {
       var dt = Math.max(0, Math.min(0.25, dtRaw));
       if (dt === 0) return;
       elapsed += dt;
@@ -3144,7 +3155,7 @@
           ? (timeMode === 'realtime' ? glRenderer.extinguishRealtimeParticle(elapsed, reducedMotion) : glRenderer.pickActiveParticle('death', elapsed, reducedMotion))
           : null;
         if (!dp) dp = sampleFromCdf(deathCdf);
-        var dProf = sampleDeathProfile(dp.lifeExp, dp.lat, dp.lon);
+        var dProf = sampleDeathProfile(dp.lifeExp, dp.lat, dp.lon, solar);
         var dAnchorX = dp.x !== undefined ? dp.x : (dp.lon + 180) / 360;
         var dAnchorY = dp.y !== undefined ? dp.y : latToMercY(dp.lat);
         var dAnchorTi = Math.floor(Math.random() * 7);
@@ -3214,7 +3225,12 @@
           while (nextEmber <= 0 && se < 10) {
             se++;
             if (embers.length < 160) {
-              var ep = popGridSampler ? popGridSampler.sample('violence') : sampleFromCdf(popCdf);
+              var ep = null;
+              for (var nt = 0; nt < 6; nt++) {
+                var cand = popGridSampler ? popGridSampler.sample('violence') : sampleFromCdf(popCdf);
+                if (Math.random() < nocturnalViolenceWeight(cand.lat, cand.lon, solar)) { ep = cand; break; }
+                if (nt === 5) ep = cand;
+              }
               embers.push({
                 x: (ep.lon + 180) / 360,
                 y: latToMercY(ep.lat),
@@ -3227,10 +3243,11 @@
             nextEmber += sampleExp(EMBER_RATE);
           }
         }
-        // In Aperture mode (or when Witness Aperture hovers in Global mode), uncover real-time geolocated violence particles weighted by NASA GPWv4 density
+        // In Aperture mode (or when Witness Aperture hovers in Global mode), uncover real-time geolocated violence particles weighted by NASA GPWv4 density & local nightfall
         if (lensAlpha > 0.15 && embers.length < 200 && width > 0 && height > 0 && popGridSampler) {
+          var lensNoct = nocturnalViolenceWeight(mercYToLat(lensY), lensX * 360 - 180, solar);
           var localSpawns = emberMode === 'aperture' ? 2 : 1;
-          var localChance = emberMode === 'aperture' ? 0.85 : 0.35;
+          var localChance = (emberMode === 'aperture' ? 0.95 : 0.42) * lensNoct;
           for (var lsI = 0; lsI < localSpawns; lsI++) {
             if (Math.random() < localChance * Math.min(1, dt * 60)) {
               var lp = popGridSampler.sampleLocalViolence(lensX, lensY, 80 / width, 80 / height);
@@ -3279,7 +3296,7 @@
       var nowDate = new Date(), solar = computeSolarPosition(nowDate);
       frameImpulses.length = 0;
       if (!paused) {
-        step(dt);
+        step(dt, solar);
         audio.tickEvolution(syncUi);
       }
 
