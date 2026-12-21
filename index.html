@@ -2643,36 +2643,6 @@
         if (this.filt && now >= this.breathDipUntil) this.filt.frequency.setTargetAtTime(cutoff, now, 1.1);
         return cutoff;
       },
-      playChildOvertone: function (freqHz, startT, panVal, focusBoost) {
-        if (!this.ctx || !this.dry) return;
-        var ctx = this.ctx, fb = Math.max(0, Math.min(1, focusBoost || 0));
-        var osc = ctx.createOscillator(), osc2 = ctx.createOscillator();
-        osc.type = 'sine'; osc2.type = 'sine';
-        var ratio = Math.pow(2, (this.conductor ? this.conductor.transposeCents : 0) / 1200);
-        osc.frequency.setValueAtTime(freqHz * ratio, startT);
-        osc2.frequency.setValueAtTime(freqHz * ratio * 1.5, startT);
-        var env = ctx.createGain();
-        // Delicate high harmonic overtone that cuts off abruptly mid-decay at 0.38s (life cut short)
-        env.gain.setValueAtTime(0.0001, startT);
-        env.gain.linearRampToValueAtTime(0.11 * (1 + fb * 0.35), startT + 0.025);
-        env.gain.exponentialRampToValueAtTime(0.045, startT + 0.37);
-        env.gain.linearRampToValueAtTime(0.0001, startT + 0.385);
-        var g2 = ctx.createGain(); g2.gain.setValueAtTime(0.28, startT);
-        osc.connect(env); osc2.connect(g2); g2.connect(env);
-        var normP = Math.max(-1.0, Math.min(1.0, panVal));
-        var rawL = Math.pow(Math.max(0, (1 - normP) * 0.5), 1.45);
-        var rawR = Math.pow(Math.max(0, (1 + normP) * 0.5), 1.45);
-        var energy = Math.sqrt(rawL * rawL + rawR * rawR) || 1;
-        var gL = ctx.createGain(), gR = ctx.createGain(), pm = ctx.createChannelMerger(2);
-        gL.gain.setValueAtTime(rawL / energy, startT); gR.gain.setValueAtTime(rawR / energy, startT);
-        env.connect(gL); env.connect(gR); gL.connect(pm, 0, 0); gR.connect(pm, 0, 1);
-        pm.connect(this.dry);
-        var wet = ctx.createGain(); wet.gain.setValueAtTime(Math.max(0.06, 0.35 * (1 - fb * 0.85)), startT);
-        pm.connect(wet); wet.connect(this.reverbSend);
-        osc.onended = function () { osc.disconnect(); osc2.disconnect(); g2.disconnect(); env.disconnect(); gL.disconnect(); gR.disconnect(); pm.disconnect(); wet.disconnect(); };
-        osc.start(startT); osc2.start(startT);
-        osc.stop(startT + 0.42); osc2.stop(startT + 0.42);
-      },
       playVoice: function (buf, startT, gainLvl, panVal, delayAmt, revAmt, cents, section, focusBoost, shimAmt) {
         var ctx = this.ctx, src = ctx.createBufferSource();
         src.buffer = buf;
@@ -2806,10 +2776,10 @@
         var dPos = peakClock % barDur, dAcc = (dPos < 0.08 || dPos > barDur - 0.08) ? 1.12 : 1.0;
 
         if (cat === 'child') {
-          if (this.voices < this.maxVoices) {
-            this.playChildOvertone(CHORD_PALETTES[chordIdx].childHz, startT, panVal, focusBoost);
-            this.hushStart = startT + 0.42;
-            this.hushEnd = this.hushStart + 0.24;
+          if (this.voices < this.maxVoices && this.childBufs[chordIdx]) {
+            this.playVoice(this.childBufs[chordIdx], startT, 0.88 * focusMult, panVal, 0.42, 0.55, 0, 'deaths', focusBoost);
+            this.hushStart = startT + 0.96;
+            this.hushEnd = this.hushStart + 0.26;
           }
           return;
         }
