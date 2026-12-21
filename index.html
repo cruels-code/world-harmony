@@ -811,17 +811,97 @@
     ];
     var PING_DUR = 1.5;
     var STR_DUR = 4.0;
-    // Active armed conflict zones weighted by UCDP/ACLED 2024-2025 global fatality shares (~252k/yr total) + forced displacement headings
+    // Real-world UNHCR Global Trends (2024–2025) Origin -> Host-Country Refugee Corridors weighted by displaced population share
+    var REFUGEE_CORRIDORS = [
+      // Afghanistan (~6.4M)
+      { oLat: 34.52, oLon: 69.17, dLat: 35.69, dLon: 51.39, w: 0.135, tag: 'afg' }, // Afghanistan -> Iran
+      { oLat: 33.90, oLon: 69.50, dLat: 33.72, dLon: 73.06, w: 0.072, tag: 'afg' }, // Afghanistan -> Pakistan
+      { oLat: 34.52, oLon: 69.17, dLat: 51.16, dLon: 10.45, w: 0.012, tag: 'afg' }, // Afghanistan -> Germany
+      // Syria (~6.4M)
+      { oLat: 36.20, oLon: 37.15, dLat: 37.06, dLon: 37.38, w: 0.068, tag: 'syr' }, // Syria -> SE Türkiye (Gaziantep/Hatay)
+      { oLat: 36.20, oLon: 37.15, dLat: 41.01, dLon: 28.97, w: 0.044, tag: 'syr' }, // Syria -> Istanbul / West Türkiye
+      { oLat: 33.51, oLon: 36.29, dLat: 33.89, dLon: 35.50, w: 0.029, tag: 'syr' }, // Syria -> Lebanon
+      { oLat: 33.51, oLon: 36.29, dLat: 31.95, dLon: 35.93, w: 0.024, tag: 'syr' }, // Syria -> Jordan
+      { oLat: 36.20, oLon: 37.15, dLat: 52.52, dLon: 13.40, w: 0.026, tag: 'syr' }, // Syria -> Germany
+      { oLat: 36.20, oLon: 37.15, dLat: 36.19, dLon: 44.01, w: 0.010, tag: 'syr' }, // Syria -> Iraq (Kurdistan)
+      // Venezuela (~6.1M)
+      { oLat: 10.48, oLon: -66.90, dLat: 4.71,  dLon: -74.07, w: 0.103, tag: 'ven' }, // Venezuela -> Colombia
+      { oLat: 10.48, oLon: -66.90, dLat: -12.05, dLon: -77.04, w: 0.056, tag: 'ven' }, // Venezuela -> Peru
+      { oLat: 8.30,  oLon: -62.72, dLat: -23.55, dLon: -46.63, w: 0.021, tag: 'ven' }, // Venezuela -> Brazil
+      { oLat: 10.48, oLon: -66.90, dLat: -0.18, dLon: -78.47, w: 0.016, tag: 'ven' }, // Venezuela -> Ecuador
+      { oLat: 10.48, oLon: -66.90, dLat: -33.45, dLon: -70.66, w: 0.016, tag: 'ven' }, // Venezuela -> Chile
+      { oLat: 10.48, oLon: -66.90, dLat: 25.76, dLon: -80.19, w: 0.020, tag: 'ven' }, // Venezuela -> USA
+      // Ukraine (~6.0M)
+      { oLat: 49.45, oLon: 32.05, dLat: 52.52, dLon: 13.40, w: 0.043, tag: 'ukr' }, // Ukraine -> Germany
+      { oLat: 49.84, oLon: 31.20, dLat: 52.23, dLon: 21.01, w: 0.035, tag: 'ukr' }, // Ukraine -> Poland
+      { oLat: 49.45, oLon: 31.00, dLat: 50.08, dLon: 14.44, w: 0.013, tag: 'ukr' }, // Ukraine -> Czechia
+      { oLat: 50.45, oLon: 30.52, dLat: 51.51, dLon: -0.13, w: 0.024, tag: 'ukr' }, // Ukraine -> UK / W. Europe
+      { oLat: 47.15, oLon: 34.80, dLat: 44.43, dLon: 26.10, w: 0.013, tag: 'ukr' }, // Ukraine -> Moldova / Romania
+      // Sudan (~3.1M+ external)
+      { oLat: 13.63, oLon: 25.35, dLat: 13.83, dLon: 20.83, w: 0.036, tag: 'sdn' }, // Darfur -> Chad
+      { oLat: 15.50, oLon: 32.56, dLat: 30.04, dLon: 31.24, w: 0.044, tag: 'sdn' }, // Khartoum -> Egypt
+      { oLat: 15.50, oLon: 32.56, dLat: 9.53,  dLon: 31.66, w: 0.031, tag: 'sdn' }, // Sudan -> South Sudan
+      { oLat: 14.03, oLon: 35.38, dLat: 10.07, dLon: 34.53, w: 0.007, tag: 'sdn' }, // Sudan -> Ethiopia
+      // South Sudan (~2.3M)
+      { oLat: 4.85,  oLon: 31.58, dLat: 3.38,  dLon: 31.78, w: 0.034, tag: 'ssd' }, // South Sudan -> Uganda
+      { oLat: 7.50,  oLon: 33.00, dLat: 8.25,  dLon: 34.59, w: 0.015, tag: 'ssd' }, // South Sudan -> Ethiopia
+      { oLat: 4.85,  oLon: 31.58, dLat: 3.71,  dLon: 34.86, w: 0.007, tag: 'ssd' }, // South Sudan -> Kenya
+      // Myanmar (~1.35M)
+      { oLat: 20.82, oLon: 92.36, dLat: 21.43, dLon: 92.00, w: 0.036, tag: 'mmr' }, // Rakhine -> Bangladesh (Cox's Bazar)
+      { oLat: 19.67, oLon: 97.21, dLat: 16.71, dLon: 98.57, w: 0.006, tag: 'mmr' }, // Myanmar -> Thailand
+      { oLat: 22.65, oLon: 93.61, dLat: 23.73, dLon: 92.72, w: 0.004, tag: 'mmr' }, // Myanmar -> India (Mizoram)
+      { oLat: 16.87, oLon: 96.19, dLat: 3.14,  dLon: 101.69, w: 0.007, tag: 'mmr' }, // Myanmar -> Malaysia
+      // Democratic Republic of the Congo (~1.05M)
+      { oLat: -1.66, oLon: 29.22, dLat: -0.78, dLon: 30.92, w: 0.019, tag: 'drc' }, // North Kivu -> Uganda
+      { oLat: -2.50, oLon: 28.86, dLat: -4.88, dLon: 29.63, w: 0.011, tag: 'drc' }, // South Kivu -> Burundi / Tanzania
+      { oLat: -7.50, oLon: 26.50, dLat: -12.80, dLon: 28.21, w: 0.006, tag: 'drc' }, // DRC -> Zambia
+      // Somalia (~0.85M)
+      { oLat: 2.05,  oLon: 45.32, dLat: 0.05,  dLon: 40.31, w: 0.015, tag: 'som' }, // Somalia -> Kenya (Dadaab)
+      { oLat: 3.12,  oLon: 43.65, dLat: 4.18,  dLon: 42.08, w: 0.012, tag: 'som' }, // Somalia -> Ethiopia (Dollo Ado)
+      // Gaza / Palestine
+      { oLat: 31.42, oLon: 34.38, dLat: 30.04, dLon: 31.24, w: 0.014, tag: 'gza' }, // Gaza -> Egypt
+      { oLat: 31.90, oLon: 35.20, dLat: 31.95, dLon: 35.93, w: 0.008, tag: 'gza' }, // Palestine -> Jordan
+      // Central America & Haiti
+      { oLat: 14.07, oLon: -87.19, dLat: 29.76, dLon: -95.37, w: 0.016, tag: 'cam' }, // Northern Triangle -> Mexico / USA
+      { oLat: 18.54, oLon: -72.34, dLat: 18.49, dLon: -69.93, w: 0.010, tag: 'hti' }, // Haiti -> Dominican Republic
+      // Sahel (Mali / Burkina Faso)
+      { oLat: 16.27, oLon: -0.04, dLat: 15.65, dLon: -5.78, w: 0.008, tag: 'shl' }, // Mali -> Mauritania (Mbera)
+      { oLat: 12.37, oLon: -1.52, dLat: 7.54,  dLon: -5.55, w: 0.007, tag: 'shl' }  // Burkina Faso -> Côte d'Ivoire / Coastal WA
+    ];
+    var REFUGEE_TOTAL_W = 0;
+    for (var rcw = 0; rcw < REFUGEE_CORRIDORS.length; rcw++) REFUGEE_TOTAL_W += REFUGEE_CORRIDORS[rcw].w;
+
+    function sampleRefugeeCorridor(tag) {
+      if (tag) {
+        var sub = [], sw = 0;
+        for (var i = 0; i < REFUGEE_CORRIDORS.length; i++) {
+          if (REFUGEE_CORRIDORS[i].tag === tag) { sub.push(REFUGEE_CORRIDORS[i]); sw += REFUGEE_CORRIDORS[i].w; }
+        }
+        if (sub.length > 0) {
+          var uS = Math.random() * sw, accS = 0;
+          for (var j = 0; j < sub.length; j++) { accS += sub[j].w; if (uS <= accS) return sub[j]; }
+          return sub[0];
+        }
+      }
+      var u = Math.random() * REFUGEE_TOTAL_W, acc = 0;
+      for (var k = 0; k < REFUGEE_CORRIDORS.length; k++) {
+        acc += REFUGEE_CORRIDORS[k].w;
+        if (u <= acc) return REFUGEE_CORRIDORS[k];
+      }
+      return REFUGEE_CORRIDORS[0];
+    }
+
+    // Active armed conflict zones weighted by UCDP/ACLED 2024-2025 global fatality shares (~252k/yr total)
     var WAR_ZONES = [
-      { lat: 48.35, lon: 37.65, sLat: 0.75, sLon: 0.85, weight: 0.20, ukraine: true,  dispX: -1.0, dispY: -0.15 }, // Donbas -> West toward Poland/EU
-      { lat: 49.75, lon: 37.25, sLat: 0.55, sLon: 0.80, weight: 0.10, ukraine: true,  dispX: -1.0, dispY: -0.05 }, // Kharkiv -> West
-      { lat: 47.15, lon: 34.80, sLat: 0.55, sLon: 1.45, weight: 0.10, ukraine: true,  dispX: -0.95, dispY: -0.22 }, // Zaporizhzhia -> West/NW
-      { lat: 49.45, lon: 31.80, sLat: 1.10, sLon: 2.60, weight: 0.05, ukraine: true,  dispX: -1.0, dispY: -0.10 }, // Wider Ukraine -> West
-      { lat: 15.10, lon: 30.80, sLat: 2.10, sLon: 3.40, weight: 0.18, ukraine: false, dispX: -0.82, dispY: 0.45 }, // Sudan -> Chad / South Sudan
-      { lat: 31.42, lon: 34.38, sLat: 0.35, sLon: 0.35, weight: 0.15, ukraine: false, dispX: -0.55, dispY: 0.75 }, // Gaza -> South / Sinai
-      { lat: 21.80, lon: 96.10, sLat: 2.20, sLon: 1.60, weight: 0.10, ukraine: false, dispX: -0.85, dispY: 0.35 }, // Myanmar -> Bangladesh / Thailand
-      { lat: 14.60, lon: -1.80, sLat: 1.90, sLon: 3.60, weight: 0.07, ukraine: false, dispX: -0.25, dispY: 0.90 }, // Sahel -> Coastal West Africa
-      { lat: -1.65, lon: 29.05, sLat: 1.80, sLon: 1.60, weight: 0.05, ukraine: false, dispX: 0.75, dispY: -0.35 }  // Eastern DRC -> Uganda / Rwanda
+      { lat: 48.35, lon: 37.65, sLat: 0.75, sLon: 0.85, weight: 0.20, ukraine: true,  tag: 'ukr' }, // Donbas
+      { lat: 49.75, lon: 37.25, sLat: 0.55, sLon: 0.80, weight: 0.10, ukraine: true,  tag: 'ukr' }, // Kharkiv
+      { lat: 47.15, lon: 34.80, sLat: 0.55, sLon: 1.45, weight: 0.10, ukraine: true,  tag: 'ukr' }, // Zaporizhzhia / Kherson
+      { lat: 49.45, lon: 31.80, sLat: 1.10, sLon: 2.60, weight: 0.05, ukraine: true,  tag: 'ukr' }, // Wider Ukraine
+      { lat: 15.10, lon: 30.80, sLat: 2.10, sLon: 3.40, weight: 0.18, ukraine: false, tag: 'sdn' }, // Sudan
+      { lat: 31.42, lon: 34.38, sLat: 0.35, sLon: 0.35, weight: 0.15, ukraine: false, tag: 'gza' }, // Gaza / Levant
+      { lat: 21.80, lon: 96.10, sLat: 2.20, sLon: 1.60, weight: 0.10, ukraine: false, tag: 'mmr' }, // Myanmar
+      { lat: 14.60, lon: -1.80, sLat: 1.90, sLon: 3.60, weight: 0.07, ukraine: false, tag: 'shl' }, // Sahel
+      { lat: -1.65, lon: 29.05, sLat: 1.80, sLon: 1.60, weight: 0.05, ukraine: false, tag: 'drc' }  // Eastern DRC
     ];
 
     // Contested & militarized border tension fault lines (lat/lon polylines for subtle wavefield static)
@@ -857,8 +937,7 @@
         lon: lon,
         lifeExp: z.ukraine ? 72.5 : 65.5,
         ukraine: z.ukraine,
-        dispX: z.dispX,
-        dispY: z.dispY
+        tag: z.tag
       };
     }
 
@@ -2942,34 +3021,29 @@
     var ghostScars = [];
     var displacedTrails = [];
     var nextDisplaced = 0.12, nextFaultPulse = 0.32;
-    function spawnDisplacedTrail(x, y, dx, dy, preAge) {
+    function spawnDisplacedTrail(tag, preFrac) {
       if (displacedTrails.length >= 280) displacedTrails.shift();
-      var ang = Math.atan2(dy || 0, dx || -1) + (Math.random() - 0.5) * 0.56;
-      var spd = 0.0042 + Math.random() * 0.0036;
-      var tr = {
-        x: x, y: y,
-        vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd,
-        sway: Math.random() * Math.PI * 2,
-        age: 0, dur: 10.0 + Math.random() * 6.0,
-        pts: [{ x: x, y: y }], sampleT: 0
-      };
-      if (preAge && preAge > 0) {
-        var steps = Math.min(20, Math.floor(preAge / 0.25));
-        for (var ps = 0; ps < steps; ps++) {
-          var pdt = 0.25;
-          tr.age += pdt;
-          var sw0 = Math.sin(tr.age * 0.85 + tr.sway) * 0.00028;
-          tr.x += (tr.vx - tr.vy * sw0 * 110) * pdt;
-          tr.y += (tr.vy + tr.vx * sw0 * 110) * pdt;
-          tr.pts.push({ x: tr.x, y: tr.y });
-          if (tr.pts.length > 14) tr.pts.shift();
-        }
-      }
-      displacedTrails.push(tr);
+      var cor = sampleRefugeeCorridor(tag);
+      var oLat = cor.oLat + (Math.random() - 0.5) * 0.7, oLon = cor.oLon + (Math.random() - 0.5) * 0.8;
+      var dLat = cor.dLat + (Math.random() - 0.5) * 0.8, dLon = cor.dLon + (Math.random() - 0.5) * 0.9;
+      var x0 = (oLon + 180) / 360, y0 = latToMercY(oLat);
+      var x1 = (dLon + 180) / 360, y1 = latToMercY(dLat);
+      var dx = x1 - x0, dy = y1 - y0, dist = Math.hypot(dx, dy);
+      var bend = (Math.random() - 0.5) * Math.min(0.035, dist * 0.35);
+      var cx = (x0 + x1) * 0.5 - dy * bend / (dist || 1);
+      var cy = (y0 + y1) * 0.5 + dx * bend / (dist || 1);
+      var dur = 5.5 + Math.min(13.0, dist * 58.0) + Math.random() * 2.5;
+      var age = preFrac ? preFrac * dur : 0;
+      var u = Math.min(1, age / dur), iu = 1 - u;
+      displacedTrails.push({
+        x0: x0, y0: y0, cx: cx, cy: cy, x1: x1, y1: y1,
+        x: iu * iu * x0 + 2 * iu * u * cx + u * u * x1,
+        y: iu * iu * y0 + 2 * iu * u * cy + u * u * y1,
+        age: age, dur: dur
+      });
     }
-    for (var preD = 0; preD < 48; preD++) {
-      var pz0 = sampleWarZone();
-      spawnDisplacedTrail((pz0.lon + 180) / 360, latToMercY(pz0.lat), pz0.dispX, pz0.dispY, 0.8 + Math.random() * 5.0);
+    for (var preD = 0; preD < 64; preD++) {
+      spawnDisplacedTrail(null, Math.random() * 0.92);
     }
     var sessionSec = 0, sessionBorn = 0, sessionDied = 0, sessionHomicides = 0, sessionConflict = 0, sessionHate = 0, sessionViolenceFloat = 0;
     var elapsed = 0, paused = false, kioskMode = false, sphereMode = false, userMutedAudio = false, timeMode = '1s1yr', emberMode = 'always', guiVisible = false, hudHovered = false, notesOpen = false, guiIdleTimer = null, kioskToastTimer = null;
@@ -3424,31 +3498,24 @@
         sessionConflict++;
         if (ghostScars.length >= 260) ghostScars.shift();
         ghostScars.push({ x: wX, y: wY, age: 0, dur: 70 + Math.random() * 20, isWar: true });
-        for (var dtI = 0; dtI < 8; dtI++) spawnDisplacedTrail(wX, wY, wp.dispX, wp.dispY);
+        for (var dtI = 0; dtI < 5; dtI++) spawnDisplacedTrail(wp.tag, 0);
         audio.ping('death', wX, wTi, lensFocusFor(wX, wY), 'war');
         nextWar += sampleExp(WAR_RATE);
       }
 
-      // Continuous forced-displacement corridors streaming from active conflict zones
+      // Continuous UNHCR real-world origin -> host-country refugee corridors
       nextDisplaced -= dt;
       while (nextDisplaced <= 0) {
-        var dpz = sampleWarZone();
-        spawnDisplacedTrail((dpz.lon + 180) / 360, latToMercY(dpz.lat), dpz.dispX, dpz.dispY);
+        spawnDisplacedTrail(null, 0);
         nextDisplaced += 0.14 + Math.random() * 0.18;
       }
       for (var dti = displacedTrails.length - 1; dti >= 0; dti--) {
         var tr = displacedTrails[dti];
         tr.age += dt;
         if (tr.age >= tr.dur) { displacedTrails.splice(dti, 1); continue; }
-        var sw = Math.sin(tr.age * 0.85 + tr.sway) * 0.00028;
-        tr.x += (tr.vx - tr.vy * sw * 110) * dt;
-        tr.y += (tr.vy + tr.vx * sw * 110) * dt;
-        tr.sampleT += dt;
-        if (tr.sampleT >= 0.22) {
-          tr.sampleT = 0;
-          tr.pts.push({ x: tr.x, y: tr.y });
-          if (tr.pts.length > 14) tr.pts.shift();
-        }
+        var uT = Math.min(1, tr.age / tr.dur), iuT = 1 - uT;
+        tr.x = iuT * iuT * tr.x0 + 2 * iuT * uT * tr.cx + uT * uT * tr.x1;
+        tr.y = iuT * iuT * tr.y0 + 2 * iuT * uT * tr.cy + uT * uT * tr.y1;
       }
 
       // Contested border fault-line micro-fractures in the 2D wavefield
