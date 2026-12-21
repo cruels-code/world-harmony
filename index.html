@@ -374,7 +374,7 @@
     }
   </style>
 </head>
-<body data-gui="hidden" data-audio="off" data-melody="motif" data-ensemble="chamber" data-tempo="120" data-time="realtime" data-paused="false" data-renderer="webgl2" data-particles="0">
+<body data-gui="hidden" data-audio="off" data-melody="motif" data-ensemble="chamber" data-tempo="120" data-time="realtime" data-embers="always" data-paused="false" data-renderer="webgl2" data-particles="0">
   <canvas id="horizon-gl" aria-hidden="true"></canvas>
   <canvas id="horizon" aria-label="Monochrome Earth Web Mercator HDR generative wavefield and 8,000,000 aging population particles"></canvas>
 
@@ -461,6 +461,18 @@
             </div>
             <div class="legend-item">
               <svg class="legend-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="8" cy="14" r="1.4" fill="rgba(235,42,42,0.85)"/>
+                <circle cx="15" cy="9" r="1.1" fill="rgba(235,42,42,0.55)"/>
+                <circle cx="13" cy="16" r="1.6" fill="rgba(255,52,48,0.95)"/>
+                <circle cx="17" cy="14" r="1.0" fill="rgba(235,42,42,0.45)"/>
+              </svg>
+              <div class="legend-copy">
+                <span class="legend-label" style="color: #e84844;">VIOLENCE EMBERS</span>
+                <span class="legend-desc">Non-fatal violence (global or inside aperture)</span>
+              </div>
+            </div>
+            <div class="legend-item">
+              <svg class="legend-icon" viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M2 12 Q6 7 10 12 T18 12 T22 12" fill="none" stroke="rgba(220,226,238,0.8)" stroke-width="1.1"/>
                 <path d="M2 16 Q6 13 10 16 T18 16 T22 16" fill="none" stroke="rgba(220,226,238,0.38)" stroke-width="0.9"/>
               </svg>
@@ -523,6 +535,14 @@
               <button id="btn-time-1s1yr" type="button" class="btn" aria-pressed="false" style="min-height: 30px; padding: 4px 10px; font-size: 10px;">[1S = 1YR]</button>
             </div>
           </div>
+          <div class="slider-row">
+            <span>VIOLENCE EMBERS</span>
+            <div class="controls" role="group" aria-label="Non-fatal violence embers">
+              <button id="btn-emb-always" type="button" class="btn btn-primary" aria-pressed="true" style="min-height: 30px; padding: 4px 9px; font-size: 10px;">[GLOBAL]</button>
+              <button id="btn-emb-aperture" type="button" class="btn" aria-pressed="false" style="min-height: 30px; padding: 4px 9px; font-size: 10px;">[APERTURE]</button>
+              <button id="btn-emb-off" type="button" class="btn" aria-pressed="false" style="min-height: 30px; padding: 4px 9px; font-size: 10px;">[OFF]</button>
+            </div>
+          </div>
           <div class="controls">
             <button id="btn-dialog-audio" type="button" class="btn btn-primary">[ENABLE SOUND]</button>
             <button id="btn-dialog-pause" type="button" class="btn">[PAUSE]</button>
@@ -551,6 +571,8 @@
     var DEATH_RATE = 1.999360;
     // Real-world UCDP/ACLED global armed conflict fatalities (~252,000/yr ≈ 0.008/sec)
     var WAR_RATE = 0.008;
+    // Scaled non-fatal interpersonal violence embers (~24/sec globally)
+    var EMBER_RATE = 24.0;
     var IGNITE_SEC = 1.9;
     var EXTINGUISH_SEC = 2.25;
     var TARGET_GPU_COUNT = 8000000;
@@ -633,25 +655,26 @@
       var pChild = 0.004 + Math.pow(leNorm, 2.05) * 0.27;
       var pAcc = 0.048 + leNorm * 0.018;
       var pSelf = 0.0145 - leNorm * 0.0055;
-      // Real-world regional homicide share of total deaths (UNODC / WHO / CDC)
-      var inCenAmCarib = lon >= -118 && lon <= -58 && lat >= 5 && lat <= 32;
+      // Real-world regional homicide share of total deaths (UNODC / WHO / CDC — calibrated to ~0.87/min globally)
+      var inUSA = (lon >= -125 && lon <= -66.5 && lat >= 32 && lat <= 49.5)
+               || (lon >= -106.5 && lon <= -80 && lat >= 25.5 && lat < 32);
+      var inCenAmCarib = !inUSA && lon >= -118 && lon <= -58 && lat >= 5 && lat <= 32;
       var inSouthAm = lon >= -82 && lon <= -32 && lat >= -42 && lat < 5;
       var inSouthAf = lon >= 14 && lon <= 34 && lat >= -35 && lat <= -20;
       var inSubSahAf = lon >= -18 && lon <= 48 && lat > -20 && lat <= 16;
-      var inUSA = lon >= -125 && lon <= -66.5 && lat >= 24.5 && lat <= 49.5;
       var inLowHom = (lon >= -11 && lon <= 24 && lat >= 36 && lat <= 71)
                   || (lon >= 120 && lon <= 146 && lat >= 22 && lat <= 46)
                   || (lon >= 112 && lon <= 179 && lat >= -47 && lat <= -10)
                   || (lon >= -141 && lon <= -52 && lat > 49.5 && lat <= 70);
       var inEastEurRus = lon > 24 && lon <= 140 && lat >= 40 && lat <= 71;
-      var pViol = inSouthAf ? 0.045
-                : inCenAmCarib ? 0.042
-                : inSouthAm ? 0.026
-                : inSubSahAf ? 0.013
+      var pViol = inSouthAf ? 0.044
+                : inCenAmCarib ? 0.040
+                : inSouthAm ? 0.025
+                : inSubSahAf ? 0.012
                 : inUSA ? 0.0068
-                : inEastEurRus ? 0.0055
+                : inEastEurRus ? 0.0052
                 : inLowHom ? 0.0009
-                : 0.0042;
+                : 0.0040;
       var u = Math.random();
       if (u < pChild) return { category: 'child', ageYears: 0.05 + Math.random() * Math.random() * 4.8, fullLife: false };
       var acc = pChild + pAcc;
@@ -2422,7 +2445,9 @@
     var nextBirth = sampleExp(BIRTH_RATE) * 0.35;
     var nextDeath = sampleExp(DEATH_RATE) * 0.5;
     var nextWar = sampleExp(WAR_RATE) * 0.35;
-    var elapsed = 0, paused = false, timeMode = 'realtime', guiVisible = false, hudHovered = false, notesOpen = false, guiIdleTimer = null;
+    var nextEmber = sampleExp(EMBER_RATE);
+    var embers = [];
+    var elapsed = 0, paused = false, timeMode = 'realtime', emberMode = 'always', guiVisible = false, hudHovered = false, notesOpen = false, guiIdleTimer = null;
 
     // Silent spatial Witness Lens pointer tracking (auto-fades after 4.2s of stillness)
     var lensTargetX = 0.5, lensTargetY = 0.5, lensX = 0.5, lensY = 0.5, lensAlpha = 0, lastPtrMs = -10000;
@@ -2502,6 +2527,7 @@
     };
     var btnTempo120 = document.getElementById('btn-tempo-120'), btnTempo60 = document.getElementById('btn-tempo-60');
     var btnTime = document.getElementById('btn-time'), btnTimeReal = document.getElementById('btn-time-real'), btnTime1s1yr = document.getElementById('btn-time-1s1yr');
+    var btnEmbAlways = document.getElementById('btn-emb-always'), btnEmbAperture = document.getElementById('btn-emb-aperture'), btnEmbOff = document.getElementById('btn-emb-off');
     var btnNotes = document.getElementById('btn-notes');
     var btnCloseNotes = document.getElementById('btn-close-notes'), btnDialogPause = document.getElementById('btn-dialog-pause');
     var notesDialog = document.getElementById('notes-dialog'), pausedTag = document.getElementById('paused-tag');
@@ -2531,6 +2557,7 @@
       document.body.setAttribute('data-ensemble', audio.ensemble);
       document.body.setAttribute('data-tempo', audio.tempoMode);
       document.body.setAttribute('data-time', timeMode);
+      document.body.setAttribute('data-embers', emberMode);
       document.body.setAttribute('data-gui', showGui ? 'visible' : 'hidden');
       document.body.setAttribute('data-paused', paused ? 'true' : 'false');
       topbar.setAttribute('aria-hidden', String(!showGui));
@@ -2566,6 +2593,12 @@
       btnTimeReal.setAttribute('aria-pressed', String(timeMode === 'realtime'));
       btnTime1s1yr.className = timeMode === '1s1yr' ? 'btn btn-primary' : 'btn';
       btnTime1s1yr.setAttribute('aria-pressed', String(timeMode === '1s1yr'));
+      btnEmbAlways.className = emberMode === 'always' ? 'btn btn-primary' : 'btn';
+      btnEmbAlways.setAttribute('aria-pressed', String(emberMode === 'always'));
+      btnEmbAperture.className = emberMode === 'aperture' ? 'btn btn-primary' : 'btn';
+      btnEmbAperture.setAttribute('aria-pressed', String(emberMode === 'aperture'));
+      btnEmbOff.className = emberMode === 'off' ? 'btn btn-primary' : 'btn';
+      btnEmbOff.setAttribute('aria-pressed', String(emberMode === 'off'));
       btnNotes.setAttribute('aria-expanded', String(notesOpen));
       btnNotes.className = notesOpen ? 'btn btn-primary' : 'btn';
       notesDialog.className = notesOpen ? 'dialog-backdrop open' : 'dialog-backdrop';
@@ -2613,6 +2646,12 @@
       syncUi();
     }
 
+    function setEmberMode(mode) {
+      emberMode = mode;
+      if (mode === 'off') embers.length = 0;
+      syncUi();
+    }
+
     function setEnsemble(id) {
       audio.setEnsemble(id);
       syncUi();
@@ -2638,6 +2677,9 @@
     btnTime.addEventListener('click', function () { setTimeMode(timeMode === 'realtime' ? '1s1yr' : 'realtime'); });
     btnTimeReal.addEventListener('click', function () { setTimeMode('realtime'); });
     btnTime1s1yr.addEventListener('click', function () { setTimeMode('1s1yr'); });
+    btnEmbAlways.addEventListener('click', function () { setEmberMode('always'); });
+    btnEmbAperture.addEventListener('click', function () { setEmberMode('aperture'); });
+    btnEmbOff.addEventListener('click', function () { setEmberMode('off'); });
     canvas.addEventListener('click', function () { if (!audio.enabled && !notesOpen) audio.enable().then(syncUi); });
     btnNotes.addEventListener('click', function () { notesOpen = !notesOpen; syncUi(); });
     btnCloseNotes.addEventListener('click', function () { notesOpen = false; syncUi(); });
@@ -2756,6 +2798,51 @@
         if (frameImpulses.length < 8) frameImpulses.push({ x: wX, y: wY, strength: -0.52, radius: 0.016 });
         audio.ping('death', wX, wTi, lensFocusFor(wX, wY), 'war');
         nextWar += sampleExp(WAR_RATE);
+      }
+
+      for (var ei = embers.length - 1; ei >= 0; ei--) {
+        embers[ei].age += dt;
+        if (embers[ei].age >= embers[ei].dur) embers.splice(ei, 1);
+      }
+      if (emberMode !== 'off') {
+        nextEmber -= dt;
+        var se = 0;
+        while (nextEmber <= 0 && se < 6) {
+          se++;
+          if (emberMode === 'always' && embers.length < 90) {
+            var ep = sampleFromCdf(popCdf);
+            embers.push({
+              x: (ep.lon + 180) / 360,
+              y: latToMercY(ep.lat),
+              age: 0,
+              dur: 0.55 + Math.random() * 0.45,
+              r: 1.0 + Math.random() * 0.85,
+              localOnly: false
+            });
+          }
+          nextEmber += sampleExp(EMBER_RATE);
+        }
+        // In Aperture mode (or when Witness Aperture hovers in Global mode), uncover dense local non-fatal violence on inhabited land
+        if (lensAlpha > 0.15 && embers.length < 130 && width > 0 && height > 0) {
+          var localChance = emberMode === 'aperture' ? 0.68 : 0.28;
+          if (Math.random() < localChance * Math.min(1, dt * 60)) {
+            var ang = Math.random() * Math.PI * 2;
+            var radPx = Math.sqrt(Math.random()) * 78;
+            var lx = lensX + (Math.cos(ang) * radPx) / width;
+            var ly = lensY + (Math.sin(ang) * radPx) / height;
+            if (lx >= 0 && lx <= 1 && ly >= MERC_TOP_PAD && ly <= MERC_TOP_PAD + MERC_SPAN_Y) {
+              var eLon = lx * 360 - 180, eLat = mercYToLat(ly);
+              if (!popGridSampler || popGridSampler.isLand(eLat, eLon)) {
+                embers.push({
+                  x: lx, y: ly, age: 0,
+                  dur: 0.48 + Math.random() * 0.42,
+                  r: 1.05 + Math.random() * 0.85,
+                  localOnly: emberMode === 'aperture'
+                });
+              }
+            }
+          }
+        }
       }
     }
 
@@ -2903,6 +2990,27 @@
             ctx.strokeStyle = 'rgba(' + rgbStr + sA.toFixed(3) + ')';
             ctx.beginPath(); ctx.arc(ra.px, ra.py, Math.max(0.5, rJ), ang, ang + aStep * (1 - deco * 0.35)); ctx.stroke();
           }
+        }
+      }
+
+      if (emberMode !== 'off' && embers.length > 0) {
+        var lCx = lensX * width, lCy = lensY * height;
+        for (var emI = 0; emI < embers.length; emI++) {
+          var em = embers[emI];
+          var emX = em.x * width, emY = em.y * height;
+          var dLens = lensAlpha > 0.01 ? Math.hypot(emX - lCx, emY - lCy) : 9999;
+          var inAp = dLens < 84 ? (1 - smootherstep(52, 84, dLens)) * lensAlpha : 0;
+          if (emberMode === 'aperture' && inAp <= 0.01) continue;
+          var emProg = Math.min(1, em.age / em.dur);
+          var emEnv = (emProg < 0.14 ? emProg / 0.14 : Math.pow(1 - (emProg - 0.14) / 0.86, 1.55));
+          var emAlpha = emberMode === 'aperture'
+            ? emEnv * inAp * 0.88
+            : emEnv * (0.46 + inAp * 0.44);
+          if (emAlpha <= 0.01) continue;
+          ctx.fillStyle = 'rgba(242,40,38,' + emAlpha.toFixed(3) + ')';
+          ctx.beginPath();
+          ctx.arc(emX, emY, em.r, 0, Math.PI * 2);
+          ctx.fill();
         }
       }
 
