@@ -504,7 +504,7 @@
     }
 
     .reckoning-val.amber {
-      color: #e49e56;
+      color: #ffe636;
     }
 
     .reckoning-lbl {
@@ -689,11 +689,11 @@
             </div>
             <div class="legend-item">
               <svg class="legend-icon" viewBox="0 0 24 24" aria-hidden="true">
-                <polygon points="12,4 20,12 12,20 4,12" fill="none" stroke="#e49e56" stroke-width="1.2"/>
-                <polygon points="12,8 16,12 12,16 8,12" fill="none" stroke="rgba(228,158,86,0.55)" stroke-width="0.9"/>
+                <polygon points="12,4 20,12 12,20 4,12" fill="none" stroke="#ffe636" stroke-width="1.2"/>
+                <polygon points="12,8 16,12 12,16 8,12" fill="none" stroke="rgba(255,230,54,0.55)" stroke-width="0.9"/>
               </svg>
               <div class="legend-copy">
-                <span class="legend-label" style="color: #e49e56;">HATE CRIMES (◇)</span>
+                <span class="legend-label" style="color: #ffe636;">HATE CRIMES (◇)</span>
                 <span class="legend-desc">Real-time racism, misogyny, sexuality &amp; bias (~13/min)</span>
               </div>
             </div>
@@ -3038,8 +3038,8 @@
       var c = document.createElement('canvas'); c.width = 64; c.height = 64;
       var gctx = c.getContext('2d');
       var gr = gctx.createRadialGradient(32, 32, 0, 32, 32, 32);
-      gr.addColorStop(0, 'rgba(240,176,98,0.92)'); gr.addColorStop(0.28, 'rgba(224,148,74,0.48)');
-      gr.addColorStop(0.62, 'rgba(186,108,44,0.14)'); gr.addColorStop(1, 'rgba(186,108,44,0)');
+      gr.addColorStop(0, 'rgba(255,240,80,0.88)'); gr.addColorStop(0.28, 'rgba(255,226,48,0.42)');
+      gr.addColorStop(0.62, 'rgba(245,204,28,0.12)'); gr.addColorStop(1, 'rgba(245,204,28,0)');
       gctx.fillStyle = gr; gctx.fillRect(0, 0, 64, 64);
       return c;
     })();
@@ -3444,7 +3444,7 @@
         }
         var hx = (hp.lon + 180) / 360, hy = latToMercY(hp.lat);
         if (hateCrimes.length >= 64) hateCrimes.shift();
-        hateCrimes.push({ x: hx, y: hy, age: 0, dur: 2.6 + Math.random() * 0.9 });
+        hateCrimes.push({ x: hx, y: hy, age: 0, dur: 3.0 });
         sessionHate++;
         if (frameImpulses.length < 8) frameImpulses.push({ x: hx, y: hy, strength: -0.22, radius: 0.011 });
         nextHate += sampleExp(HATE_RATE);
@@ -3802,13 +3802,13 @@
           var hAlpha = hIn * hOut * 0.88 * prH.vis;
           if (hAlpha <= 0.01) continue;
           var hxPx = prH.px, hyPx = prH.py, hSc = prH.scale;
-          var gRad = (10 + (1 - hProg) * 8) * hSc;
-          ctx.globalAlpha = Math.min(1, hAlpha * 0.48);
+          var gRad = (9 + (1 - hProg) * 6) * hSc;
+          ctx.globalAlpha = Math.min(1, hAlpha * 0.38);
           ctx.drawImage(amberGlowSprite, hxPx - gRad, hyPx - gRad, gRad * 2, gRad * 2);
           ctx.globalAlpha = 1;
           var dR = (4.2 + (1 - Math.pow(1 - hProg, 2.2)) * 3.8) * hSc;
-          ctx.strokeStyle = 'rgba(228,158,86,' + hAlpha.toFixed(3) + ')';
-          ctx.lineWidth = 1.05;
+          ctx.strokeStyle = 'rgba(255,232,54,' + hAlpha.toFixed(3) + ')';
+          ctx.lineWidth = 1.1;
           ctx.beginPath();
           ctx.moveTo(hxPx, hyPx - dR);
           ctx.lineTo(hxPx + dR, hyPx);
@@ -3819,7 +3819,7 @@
           var echoR = (4.5 + (1 - Math.pow(1 - hProg, 2.5)) * 12.5) * hSc;
           var echoA = hAlpha * 0.45 * (1 - hProg);
           if (echoA > 0.01) {
-            ctx.strokeStyle = 'rgba(228,158,86,' + echoA.toFixed(3) + ')';
+            ctx.strokeStyle = 'rgba(255,232,54,' + echoA.toFixed(3) + ')';
             ctx.lineWidth = 0.7;
             ctx.beginPath();
             ctx.moveTo(hxPx, hyPx - echoR);
