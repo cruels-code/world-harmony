@@ -709,6 +709,18 @@
             </div>
             <div class="legend-item">
               <svg class="legend-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M19 15 Q13 13 6 9" fill="none" stroke="rgba(224,232,246,0.75)" stroke-width="1.2" stroke-linecap="round"/>
+                <circle cx="6" cy="9" r="1.8" fill="#f4f8ff"/>
+                <path d="M20 18 Q14 17 9 14" fill="none" stroke="rgba(200,210,228,0.45)" stroke-width="0.9" stroke-linecap="round"/>
+                <circle cx="9" cy="14" r="1.2" fill="rgba(235,242,255,0.75)"/>
+              </svg>
+              <div class="legend-copy">
+                <span class="legend-label">REFUGEE CORRIDORS</span>
+                <span class="legend-desc">Forced displacement streams leaving conflict zones</span>
+              </div>
+            </div>
+            <div class="legend-item">
+              <svg class="legend-icon" viewBox="0 0 24 24" aria-hidden="true">
                 <circle cx="12" cy="12" r="8" fill="none" stroke="rgba(255,255,255,0.4)" stroke-width="0.9"/>
                 <line x1="2" y1="12" x2="6" y2="12" stroke="#ffffff" stroke-width="0.9"/>
                 <line x1="18" y1="12" x2="22" y2="12" stroke="#ffffff" stroke-width="0.9"/>
@@ -2920,17 +2932,35 @@
     var hateCrimes = [];
     var ghostScars = [];
     var displacedTrails = [];
-    var nextDisplaced = 0.8, nextFaultPulse = 0.32;
-    function spawnDisplacedTrail(x, y, dx, dy) {
-      if (displacedTrails.length >= 130) displacedTrails.shift();
-      var ang = Math.atan2(dy || 0, dx || -1) + (Math.random() - 0.5) * 0.72;
-      var spd = 0.0014 + Math.random() * 0.0016;
-      displacedTrails.push({
-        x: x, y: y, ox: x, oy: y,
+    var nextDisplaced = 0.12, nextFaultPulse = 0.32;
+    function spawnDisplacedTrail(x, y, dx, dy, preAge) {
+      if (displacedTrails.length >= 280) displacedTrails.shift();
+      var ang = Math.atan2(dy || 0, dx || -1) + (Math.random() - 0.5) * 0.56;
+      var spd = 0.0042 + Math.random() * 0.0036;
+      var tr = {
+        x: x, y: y,
         vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd,
         sway: Math.random() * Math.PI * 2,
-        age: 0, dur: 9.0 + Math.random() * 6.0
-      });
+        age: 0, dur: 10.0 + Math.random() * 6.0,
+        pts: [{ x: x, y: y }], sampleT: 0
+      };
+      if (preAge && preAge > 0) {
+        var steps = Math.min(20, Math.floor(preAge / 0.25));
+        for (var ps = 0; ps < steps; ps++) {
+          var pdt = 0.25;
+          tr.age += pdt;
+          var sw0 = Math.sin(tr.age * 0.85 + tr.sway) * 0.00028;
+          tr.x += (tr.vx - tr.vy * sw0 * 110) * pdt;
+          tr.y += (tr.vy + tr.vx * sw0 * 110) * pdt;
+          tr.pts.push({ x: tr.x, y: tr.y });
+          if (tr.pts.length > 14) tr.pts.shift();
+        }
+      }
+      displacedTrails.push(tr);
+    }
+    for (var preD = 0; preD < 48; preD++) {
+      var pz0 = sampleWarZone();
+      spawnDisplacedTrail((pz0.lon + 180) / 360, latToMercY(pz0.lat), pz0.dispX, pz0.dispY, 0.8 + Math.random() * 5.0);
     }
     var sessionSec = 0, sessionBorn = 0, sessionDied = 0, sessionHomicides = 0, sessionConflict = 0, sessionHate = 0, sessionViolenceFloat = 0;
     var elapsed = 0, paused = false, kioskMode = false, sphereMode = false, userMutedAudio = false, timeMode = '1s1yr', emberMode = 'always', guiVisible = false, hudHovered = false, notesOpen = false, guiIdleTimer = null, kioskToastTimer = null;
@@ -3385,25 +3415,31 @@
         sessionConflict++;
         if (ghostScars.length >= 260) ghostScars.shift();
         ghostScars.push({ x: wX, y: wY, age: 0, dur: 70 + Math.random() * 20, isWar: true });
-        for (var dtI = 0; dtI < 3; dtI++) spawnDisplacedTrail(wX, wY, wp.dispX, wp.dispY);
+        for (var dtI = 0; dtI < 8; dtI++) spawnDisplacedTrail(wX, wY, wp.dispX, wp.dispY);
         audio.ping('death', wX, wTi, lensFocusFor(wX, wY), 'war');
         nextWar += sampleExp(WAR_RATE);
       }
 
-      // Ambient forced-displacement trickle from active conflict zones
+      // Continuous forced-displacement corridors streaming from active conflict zones
       nextDisplaced -= dt;
-      if (nextDisplaced <= 0) {
+      while (nextDisplaced <= 0) {
         var dpz = sampleWarZone();
         spawnDisplacedTrail((dpz.lon + 180) / 360, latToMercY(dpz.lat), dpz.dispX, dpz.dispY);
-        nextDisplaced = 0.7 + Math.random() * 1.1;
+        nextDisplaced += 0.14 + Math.random() * 0.18;
       }
       for (var dti = displacedTrails.length - 1; dti >= 0; dti--) {
         var tr = displacedTrails[dti];
         tr.age += dt;
         if (tr.age >= tr.dur) { displacedTrails.splice(dti, 1); continue; }
-        var sw = Math.sin(tr.age * 0.9 + tr.sway) * 0.00022;
-        tr.x += (tr.vx - tr.vy * sw * 120) * dt;
-        tr.y += (tr.vy + tr.vx * sw * 120) * dt;
+        var sw = Math.sin(tr.age * 0.85 + tr.sway) * 0.00028;
+        tr.x += (tr.vx - tr.vy * sw * 110) * dt;
+        tr.y += (tr.vy + tr.vx * sw * 110) * dt;
+        tr.sampleT += dt;
+        if (tr.sampleT >= 0.22) {
+          tr.sampleT = 0;
+          tr.pts.push({ x: tr.x, y: tr.y });
+          if (tr.pts.length > 14) tr.pts.shift();
+        }
       }
 
       // Contested border fault-line micro-fractures in the 2D wavefield
@@ -3595,22 +3631,38 @@
         ctx.restore();
       }
 
-      // Displacement & refugee trails: quiet ash-grey streams drifting away from conflict scars
+      // Displacement & refugee corridors: luminous tapered silver-ash streams flowing out of conflict zones
       if (displacedTrails.length > 0) {
         ctx.save();
-        ctx.lineWidth = 0.7;
+        ctx.lineCap = 'round';
         for (var tri = 0; tri < displacedTrails.length; tri++) {
           var trD = displacedTrails[tri];
           var trP = Math.min(1, trD.age / trD.dur);
-          var trEnv = (trP < 0.14 ? trP / 0.14 : Math.pow(1 - (trP - 0.14) / 0.86, 1.4));
+          var trEnv = (trP < 0.10 ? trP / 0.10 : Math.pow(1 - (trP - 0.10) / 0.90, 1.25));
           var prHead = projectMapToScreen(trD.x, trD.y);
-          var trA = trEnv * 0.34 * prHead.vis;
-          if (trA <= 0.008) continue;
-          var prTail = projectMapToScreen(trD.x - trD.vx * 1.8, trD.y - trD.vy * 1.8);
-          ctx.strokeStyle = 'rgba(188,192,202,' + (trA * 0.65).toFixed(3) + ')';
-          ctx.beginPath(); ctx.moveTo(prTail.px, prTail.py); ctx.lineTo(prHead.px, prHead.py); ctx.stroke();
-          ctx.fillStyle = 'rgba(212,215,224,' + trA.toFixed(3) + ')';
-          ctx.beginPath(); ctx.arc(prHead.px, prHead.py, 0.85 * prHead.scale, 0, Math.PI * 2); ctx.fill();
+          var trA = trEnv * 0.72 * prHead.vis;
+          if (trA <= 0.01) continue;
+          var ptsArr = trD.pts, nPts = ptsArr.length;
+          if (nPts > 0) {
+            var prevP = projectMapToScreen(ptsArr[0].x, ptsArr[0].y);
+            for (var piT = 1; piT <= nPts; piT++) {
+              var curP = piT < nPts ? projectMapToScreen(ptsArr[piT].x, ptsArr[piT].y) : prHead;
+              var frac = piT / nPts;
+              var segA = trA * frac * frac * 0.78;
+              if (segA > 0.008 && Math.hypot(curP.px - prevP.px, curP.py - prevP.py) < width * 0.25) {
+                ctx.strokeStyle = 'rgba(222,230,245,' + segA.toFixed(3) + ')';
+                ctx.lineWidth = (0.55 + frac * 0.95) * prHead.scale;
+                ctx.beginPath(); ctx.moveTo(prevP.px, prevP.py); ctx.lineTo(curP.px, curP.py); ctx.stroke();
+              }
+              prevP = curP;
+            }
+          }
+          var hGlowR = 6.5 * prHead.scale;
+          ctx.globalAlpha = Math.min(1, trA * 0.42);
+          ctx.drawImage(glowSprite, prHead.px - hGlowR, prHead.py - hGlowR, hGlowR * 2, hGlowR * 2);
+          ctx.globalAlpha = 1;
+          ctx.fillStyle = 'rgba(244,248,255,' + Math.min(1, trA * 1.15).toFixed(3) + ')';
+          ctx.beginPath(); ctx.arc(prHead.px, prHead.py, 1.55 * prHead.scale, 0, Math.PI * 2); ctx.fill();
         }
         ctx.restore();
       }
