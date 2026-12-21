@@ -409,7 +409,7 @@
       <div class="dialog-body">
         <p style="color: rgba(255,255,255,0.92);">An 8,000,000-particle monochrome HDR Web Mercator installation synchronized to Earth's live day and night terminator right now.</p>
         <p>In Real Time mode, every particle holds a demographic age across NASA SEDAC GPWv4 2020 land density while ~4.18 births/sec permanently ignite into the field and ~2.00 deaths/sec permanently extinguish out of it; in 1s = 1yr mode, all 8,000,000 lives continuously cycle across their regional WHO life expectancy (54–85s). Over a breathing 1f–5f additive harmonic bed, phrased Karplus-Strong plucked births, reversed 3-beat bass deaths, and bowed waveguide strings for completed full natural lives dissolve through a stereo ping-pong delay into a 4.5s hall reverb, while premature losses shape rare accents and macro dynamics.</p>
-        <p>Deaths caused by armed conflict—including the ongoing war caused by Russia's illegal invasion of Ukraine alongside other active global conflict zones—fracture the monochrome field with sharp diagonal scars and darkened harmonic dips.</p>
+        <p>Deaths caused by armed conflict (including Russia's illegal invasion of Ukraine and other active global conflict zones) and murder break the monochrome field in bright red with diagonal scars and darkened harmonic dips.</p>
         <p>Glide your pointer across the horizon to open a silent optical aperture—lifting local light and audio intimacy.</p>
         <p style="font-size: 10px; color: rgba(255,255,255,0.45); letter-spacing: 0.1em;">OFFLINE DATA: NASA SEDAC GPWv4 2020 / UN DESA WPP 2024 / WHO (8.16B POP · MERCATOR)</p>
         <div class="dialog-section" aria-label="Visual legend">
@@ -450,13 +450,13 @@
             </div>
             <div class="legend-item">
               <svg class="legend-icon" viewBox="0 0 24 24" aria-hidden="true">
-                <circle cx="12" cy="12" r="9" fill="none" stroke="rgba(236,240,248,0.65)" stroke-width="1.1"/>
-                <line x1="7.5" y1="7.5" x2="16.5" y2="16.5" stroke="#ffffff" stroke-width="1.2"/>
-                <line x1="7.5" y1="16.5" x2="16.5" y2="7.5" stroke="#ffffff" stroke-width="1.2"/>
+                <circle cx="12" cy="12" r="9" fill="none" stroke="rgba(255,42,42,0.85)" stroke-width="1.2"/>
+                <line x1="7.5" y1="7.5" x2="16.5" y2="16.5" stroke="#ff2e2a" stroke-width="1.35"/>
+                <line x1="7.5" y1="16.5" x2="16.5" y2="7.5" stroke="#ff2e2a" stroke-width="1.35"/>
               </svg>
               <div class="legend-copy">
-                <span class="legend-label">ARMED CONFLICT (×)</span>
-                <span class="legend-desc">Diagonal scar, dual rings &amp; harmonic dip</span>
+                <span class="legend-label" style="color: #ff4440;">WAR &amp; MURDER (RED ×)</span>
+                <span class="legend-desc">Bright red scar, rings &amp; harmonic dip</span>
               </div>
             </div>
             <div class="legend-item">
@@ -2433,6 +2433,15 @@
       gctx.fillStyle = gr; gctx.fillRect(0, 0, 64, 64);
       return c;
     })();
+    var redGlowSprite = (function () {
+      var c = document.createElement('canvas'); c.width = 64; c.height = 64;
+      var gctx = c.getContext('2d');
+      var gr = gctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+      gr.addColorStop(0, 'rgba(255,68,60,1)'); gr.addColorStop(0.24, 'rgba(255,32,32,0.72)');
+      gr.addColorStop(0.56, 'rgba(220,16,16,0.22)'); gr.addColorStop(1, 'rgba(220,16,16,0)');
+      gctx.fillStyle = gr; gctx.fillRect(0, 0, 64, 64);
+      return c;
+    })();
 
     var backdropCanvas = null, atmoCanvas = null, backdropW = 0, backdropH = 0, lastBackdropMs = -10000, fallbackProfile = [];
     function ensureFallbackBackdrop(solar, nowMs) {
@@ -2811,42 +2820,44 @@
         } else {
           var isFull = p.deathCategory === 'natural-full';
           var isWar = p.deathCategory === 'war';
-          var isSud = p.deathCategory === 'child' || p.deathCategory === 'accident' || p.deathCategory === 'violence';
-          var eDur2 = isFull ? EXTINGUISH_SEC * 1.25 : isWar ? EXTINGUISH_SEC * 1.1 : isSud ? EXTINGUISH_SEC * 0.72 : EXTINGUISH_SEC;
+          var isMurder = p.deathCategory === 'violence';
+          var isRed = isWar || isMurder;
+          var isSud = p.deathCategory === 'child' || p.deathCategory === 'accident' || isMurder;
+          var eDur2 = isFull ? EXTINGUISH_SEC * 1.25 : isWar ? EXTINGUISH_SEC * 1.1 : isMurder ? EXTINGUISH_SEC * 0.95 : isSud ? EXTINGUISH_SEC * 0.72 : EXTINGUISH_SEC;
           var eProg = Math.min(1, p.phaseAge / eDur2);
-          var collapse = 1 - Math.pow(eProg, isSud ? 1.45 : isWar ? 1.35 : 1.18), fd = Math.pow(1 - eProg, isFull ? 1.35 : isWar ? 1.4 : 1.65);
+          var collapse = 1 - Math.pow(eProg, isSud ? 1.45 : isWar ? 1.35 : 1.18), fd = Math.pow(1 - eProg, isFull ? 1.35 : isRed ? 1.35 : 1.65);
           var rIn = Math.min(1, eProg / 0.14), rOut = Math.pow(1 - eProg, 0.85);
-          var maxDR = isFull ? (reducedMotion ? 28 : 54) : isWar ? (reducedMotion ? 20 : 38) : isSud ? (reducedMotion ? 16 : 30) : (reducedMotion ? 24 : 44);
-          rRad = Math.max(0.5, collapse * maxDR); rA = rIn * rOut * (isWar ? 0.68 : isFull ? 0.48 : 0.36);
-          alpha = Math.max(0, (isWar ? 0.92 : isFull ? 0.72 : Math.max(0.2, p.baseLuminance * ageFactor)) * fd);
-          cRad = p.radius * (isWar ? 0.55 + 1.15 * fd : isFull ? 0.4 + 1.05 * fd : 0.2 + 0.75 * fd);
-          hRad = (isWar ? 10 + collapse * 22 : isFull ? 10 + (1 - eProg) * 26 : 4 + collapse * 18) * fd; hA = rIn * fd * (isWar ? 0.66 : isFull ? 0.54 : 0.34);
+          var maxDR = isFull ? (reducedMotion ? 28 : 54) : isRed ? (reducedMotion ? 20 : 38) : isSud ? (reducedMotion ? 16 : 30) : (reducedMotion ? 24 : 44);
+          rRad = Math.max(0.5, collapse * maxDR); rA = rIn * rOut * (isRed ? 0.85 : isFull ? 0.48 : 0.36);
+          alpha = Math.max(0, (isRed ? 1.0 : isFull ? 0.72 : Math.max(0.2, p.baseLuminance * ageFactor)) * fd);
+          cRad = p.radius * (isRed ? 0.65 + 1.25 * fd : isFull ? 0.4 + 1.05 * fd : 0.2 + 0.75 * fd);
+          hRad = (isRed ? 12 + collapse * 24 : isFull ? 10 + (1 - eProg) * 26 : 4 + collapse * 18) * fd; hA = rIn * fd * (isRed ? 0.82 : isFull ? 0.54 : 0.34);
           if (isFull || isWar) {
             var oR = 4 + (1 - Math.pow(1 - eProg, 2.4)) * (reducedMotion ? 22 : isWar ? 36 : 44);
-            var oA = rIn * Math.pow(1 - eProg, 1.35) * (isWar ? 0.52 : 0.42);
-            if (oR > 0.5 && oA > 0.006) activeRings.push({ px: px, py: py, r: oR, alpha: oA, isDeath: true, isFull: isFull, isWar: isWar, seed: p.shimmerPhase + 1.7 });
+            var oA = rIn * Math.pow(1 - eProg, 1.35) * (isWar ? 0.68 : 0.42);
+            if (oR > 0.5 && oA > 0.006) activeRings.push({ px: px, py: py, r: oR, alpha: oA, isDeath: true, isFull: isFull, isRed: isRed, seed: p.shimmerPhase + 1.7 });
           }
         }
 
-        var isWarPt = p.phase === 'extinguishing' && p.deathCategory === 'war';
-        if (hRad > 0.5 && hA > 0.006) { ctx.globalAlpha = Math.min(1, hA); ctx.drawImage(glowSprite, px - hRad, py - hRad, hRad * 2, hRad * 2); ctx.globalAlpha = 1; }
+        var isRedPt = p.phase === 'extinguishing' && (p.deathCategory === 'war' || p.deathCategory === 'violence');
+        if (hRad > 0.5 && hA > 0.006) { ctx.globalAlpha = Math.min(1, hA); ctx.drawImage(isRedPt ? redGlowSprite : glowSprite, px - hRad, py - hRad, hRad * 2, hRad * 2); ctx.globalAlpha = 1; }
         if (rRad > 0.5 && rA > 0.006) {
-          activeRings.push({ px: px, py: py, r: rRad, alpha: rA, isDeath: p.phase === 'extinguishing', isFull: p.phase === 'extinguishing' && p.deathCategory === 'natural-full', isWar: isWarPt, seed: p.shimmerPhase });
+          activeRings.push({ px: px, py: py, r: rRad, alpha: rA, isDeath: p.phase === 'extinguishing', isFull: p.phase === 'extinguishing' && p.deathCategory === 'natural-full', isRed: isRedPt, seed: p.shimmerPhase });
         }
         if (p.phase === 'igniting' && p.phaseAge < 0.55) {
           var gA = Math.pow(1 - p.phaseAge / 0.55, 1.6) * 0.65, arm = 5 + (1 - p.phaseAge / 0.55) * 6;
           ctx.strokeStyle = 'rgba(255,255,255,' + gA.toFixed(3) + ')'; ctx.lineWidth = 0.75;
           ctx.beginPath(); ctx.moveTo(px - arm, py); ctx.lineTo(px + arm, py); ctx.moveTo(px, py - arm); ctx.lineTo(px, py + arm); ctx.stroke();
         }
-        if (isWarPt && p.phaseAge < 0.85) {
-          var wA = Math.pow(1 - p.phaseAge / 0.85, 1.45) * 0.78, wArm = 4.5 + (1 - p.phaseAge / 0.85) * 5.5;
-          ctx.strokeStyle = 'rgba(232,236,244,' + wA.toFixed(3) + ')'; ctx.lineWidth = 1.0;
+        if (isRedPt && p.phaseAge < 0.9) {
+          var wA = Math.pow(1 - p.phaseAge / 0.9, 1.35) * 0.96, wArm = 5.0 + (1 - p.phaseAge / 0.9) * 6.0;
+          ctx.strokeStyle = 'rgba(255,42,42,' + wA.toFixed(3) + ')'; ctx.lineWidth = 1.25;
           ctx.beginPath();
           ctx.moveTo(px - wArm, py - wArm); ctx.lineTo(px + wArm, py + wArm);
           ctx.moveTo(px - wArm, py + wArm); ctx.lineTo(px + wArm, py - wArm);
           ctx.stroke();
         }
-        if (alpha > 0.004) { ctx.fillStyle = 'rgba(252,253,255,' + alpha.toFixed(3) + ')'; ctx.beginPath(); ctx.arc(px, py, Math.max(0.55, cRad), 0, Math.PI * 2); ctx.fill(); }
+        if (alpha > 0.004) { ctx.fillStyle = isRedPt ? ('rgba(255,48,44,' + alpha.toFixed(3) + ')') : ('rgba(252,253,255,' + alpha.toFixed(3) + ')'); ctx.beginPath(); ctx.arc(px, py, Math.max(0.55, cRad), 0, Math.PI * 2); ctx.fill(); }
       }
 
       for (var ri = 0; ri < activeRings.length; ri++) {
@@ -2856,8 +2867,8 @@
           var rb = activeRings[rj];
           if (Math.hypot(ra.px - rb.px, ra.py - rb.py) < ra.r + rb.r + 3) { hasOv = true; break; }
         }
-        var rgbStr = ra.isWar ? '236,240,248,' : ra.isFull ? '255,255,255,' : ra.isDeath ? '196,202,212,' : '248,250,255,';
-        ctx.lineWidth = ra.isWar ? 1.15 : ra.isFull ? 1.15 : ra.isDeath ? 0.85 : 1.0;
+        var rgbStr = ra.isRed ? '255,42,42,' : ra.isFull ? '255,255,255,' : ra.isDeath ? '196,202,212,' : '248,250,255,';
+        ctx.lineWidth = ra.isRed ? 1.3 : ra.isFull ? 1.15 : ra.isDeath ? 0.85 : 1.0;
         if (!hasOv || reducedMotion) {
           ctx.strokeStyle = 'rgba(' + rgbStr + ra.alpha.toFixed(3) + ')';
           ctx.beginPath(); ctx.arc(ra.px, ra.py, ra.r, 0, Math.PI * 2); ctx.stroke();
