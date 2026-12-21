@@ -3007,11 +3007,11 @@
             ctx.beginPath();
             ctx.arc(lensX * width, lensY * height, 84, 0, Math.PI * 2);
             ctx.clip();
-            ctx.globalAlpha = 0.88 * lensAlpha;
+            ctx.globalAlpha = 0.26 * lensAlpha;
             ctx.drawImage(heatCanvas, 0, 0, width, height);
           }
         } else {
-          ctx.globalAlpha = 0.78;
+          ctx.globalAlpha = 0.23;
           ctx.drawImage(heatCanvas, 0, 0, width, height);
         }
         ctx.restore();
