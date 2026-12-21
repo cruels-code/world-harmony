@@ -563,7 +563,7 @@
     }
   </style>
 </head>
-<body data-gui="hidden" data-kiosk="false" data-audio="off" data-melody="motif" data-ensemble="chamber" data-tempo="120" data-time="realtime" data-embers="always" data-paused="false" data-renderer="webgl2" data-particles="0">
+<body data-gui="hidden" data-kiosk="false" data-audio="on" data-melody="voice-led" data-ensemble="chamber" data-tempo="120" data-time="1s1yr" data-embers="always" data-paused="false" data-renderer="webgl2" data-particles="0">
   <canvas id="horizon-gl" aria-hidden="true"></canvas>
   <canvas id="horizon" aria-label="Monochrome Earth Web Mercator HDR generative wavefield and 8,000,000 aging population particles"></canvas>
 
@@ -592,9 +592,9 @@
       <span id="paused-tag" class="paused-tag">[PAUSED]</span>
     </div>
     <nav class="controls" aria-label="Installation controls">
-      <button id="btn-audio" type="button" class="btn btn-primary" aria-pressed="false">[ENABLE SOUND]</button>
-      <button id="btn-melody" type="button" class="btn">[MELODY: MOTIF]</button>
-      <button id="btn-time" type="button" class="btn">[TIME: REAL]</button>
+      <button id="btn-audio" type="button" class="btn" aria-pressed="true">[SOUND: ON]</button>
+      <button id="btn-melody" type="button" class="btn">[MELODY: VOICE LED]</button>
+      <button id="btn-time" type="button" class="btn">[TIME: 1S=1YR]</button>
       <button id="btn-notes" type="button" class="btn" aria-expanded="false">[SETTINGS]</button>
     </nav>
   </header>
@@ -726,8 +726,8 @@
           <div class="slider-row">
             <span>MELODY ENGINE</span>
             <div class="controls">
-              <button id="btn-mode-motif" type="button" class="btn btn-primary" aria-pressed="true" style="min-height: 30px; padding: 4px 10px; font-size: 10px;">[MOTIF]</button>
-              <button id="btn-mode-voice" type="button" class="btn" aria-pressed="false" style="min-height: 30px; padding: 4px 10px; font-size: 10px;">[VOICE LED]</button>
+              <button id="btn-mode-motif" type="button" class="btn" aria-pressed="false" style="min-height: 30px; padding: 4px 10px; font-size: 10px;">[MOTIF]</button>
+              <button id="btn-mode-voice" type="button" class="btn btn-primary" aria-pressed="true" style="min-height: 30px; padding: 4px 10px; font-size: 10px;">[VOICE LED]</button>
             </div>
           </div>
           <div class="slider-row">
@@ -740,8 +740,8 @@
           <div class="slider-row">
             <span>TIME SCALE</span>
             <div class="controls">
-              <button id="btn-time-real" type="button" class="btn btn-primary" aria-pressed="true" style="min-height: 30px; padding: 4px 10px; font-size: 10px;">[REAL TIME]</button>
-              <button id="btn-time-1s1yr" type="button" class="btn" aria-pressed="false" style="min-height: 30px; padding: 4px 10px; font-size: 10px;">[1S = 1YR]</button>
+              <button id="btn-time-real" type="button" class="btn" aria-pressed="false" style="min-height: 30px; padding: 4px 10px; font-size: 10px;">[REAL TIME]</button>
+              <button id="btn-time-1s1yr" type="button" class="btn btn-primary" aria-pressed="true" style="min-height: 30px; padding: 4px 10px; font-size: 10px;">[1S = 1YR]</button>
             </div>
           </div>
           <div class="slider-row">
@@ -1856,7 +1856,7 @@
       beatSlotSec: -1, beatSlotPitches: [],
       padVoices: [], activePadChord: -1,
       birthBufs: [], deathBufs: [], stringBufs: [], childBufs: [], fracBufs: [], warBufs: [], rimBuf: null,
-      enabled: false, volume: 0.55, melodyMode: 'motif', voices: 0, maxVoices: 28, strVoices: 0, maxStrVoices: 3,
+      enabled: false, volume: 0.55, melodyMode: 'voice-led', voices: 0, maxVoices: 28, strVoices: 0, maxStrVoices: 3,
       clockOrigin: 0, lastBirthSlot: -1, lastDeathSlot: -1, lastBassEmit: -10, lastStrTrig: -10, hushStart: -1, hushEnd: -1, breathDipUntil: -1,
       composer: { lastMel: 10, lastBass: 0, lastStep: 0, recent: [], queue: [], sinceEcho: 0 },
       phraseGate: { notesInPhrase: 0, phraseTarget: 4, restUntilSec: -1, lastEmittedSec: -10 },
@@ -2754,7 +2754,7 @@
     var embers = [];
     var ghostScars = [];
     var sessionSec = 0, sessionBorn = 0, sessionDied = 0, sessionHomicides = 0, sessionConflict = 0, sessionViolenceFloat = 0;
-    var elapsed = 0, paused = false, kioskMode = false, timeMode = 'realtime', emberMode = 'always', guiVisible = false, hudHovered = false, notesOpen = false, guiIdleTimer = null, kioskToastTimer = null;
+    var elapsed = 0, paused = false, kioskMode = false, userMutedAudio = false, timeMode = '1s1yr', emberMode = 'always', guiVisible = false, hudHovered = false, notesOpen = false, guiIdleTimer = null, kioskToastTimer = null;
 
     // Silent spatial Witness Lens pointer tracking (auto-fades after 4.2s of stillness)
     var lensTargetX = 0.5, lensTargetY = 0.5, lensX = 0.5, lensY = 0.5, lensAlpha = 0, lastPtrMs = -10000;
@@ -2998,7 +2998,8 @@
     topbar.addEventListener('mouseleave', function () { hudHovered = false; if (!notesOpen) scheduleGuiHide(); });
 
     function toggleAudio() {
-      if (audio.enabled) { audio.disable(); syncUi(); } else { audio.enable().then(syncUi); }
+      if (audio.enabled) { userMutedAudio = true; audio.disable(); syncUi(); }
+      else { userMutedAudio = false; audio.enable().then(syncUi); }
     }
 
     function setMelodyMode(mode) {
@@ -3479,6 +3480,28 @@
     }
 
     syncUi();
+    // Default sound ON: attempt immediate playback, and auto-unlock on first user gesture if browser autoplay policy suspends AudioContext
+    audio.enable().then(function (ok) {
+      syncUi();
+      if (!ok || !audio.ctx || audio.ctx.state !== 'running') {
+        var unlockAudio = function () {
+          if (userMutedAudio || audio.enabled) {
+            window.removeEventListener('pointerdown', unlockAudio);
+            window.removeEventListener('keydown', unlockAudio);
+            return;
+          }
+          audio.enable().then(function (started) {
+            syncUi();
+            if (started) {
+              window.removeEventListener('pointerdown', unlockAudio);
+              window.removeEventListener('keydown', unlockAudio);
+            }
+          });
+        };
+        window.addEventListener('pointerdown', unlockAudio, { passive: true });
+        window.addEventListener('keydown', unlockAudio, { passive: true });
+      }
+    });
     window.requestAnimationFrame(render);
   })();
   </script>
