@@ -367,16 +367,225 @@
       color: rgba(255, 255, 255, 0.45);
     }
 
+    body[data-kiosk="true"] .topbar,
+    body[data-kiosk="true"] .footer {
+      opacity: 0 !important;
+      pointer-events: none !important;
+    }
+
+    #title-ritual {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(6, 6, 6, 0.96);
+      opacity: 1;
+      transition: opacity 1400ms cubic-bezier(0.16, 1, 0.30, 1);
+      cursor: pointer;
+    }
+
+    #title-ritual.dissolving {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    #title-ritual.gone {
+      display: none;
+    }
+
+    .ritual-wordmark {
+      font-size: clamp(20px, 3.6vw, 44px);
+      letter-spacing: 0.28em;
+      color: rgba(255, 255, 255, 0.94);
+      text-align: center;
+      padding: 0 24px;
+      user-select: none;
+      animation: ritualIn 1200ms cubic-bezier(0.16, 1, 0.30, 1) forwards,
+                 ritualDrift 4200ms ease-out forwards;
+      transition: opacity 1300ms cubic-bezier(0.16, 1, 0.30, 1),
+                  letter-spacing 1400ms cubic-bezier(0.16, 1, 0.30, 1),
+                  filter 1400ms cubic-bezier(0.16, 1, 0.30, 1);
+    }
+
+    #title-ritual.dissolving .ritual-wordmark {
+      opacity: 0;
+      letter-spacing: 0.36em;
+      filter: blur(6px);
+    }
+
+    @keyframes ritualIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes ritualDrift {
+      from { transform: scale(1); }
+      to   { transform: scale(1.022); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .ritual-wordmark { animation: none; }
+      #title-ritual.dissolving .ritual-wordmark { letter-spacing: 0.28em; filter: none; }
+    }
+
+    #pause-reckoning {
+      position: fixed;
+      inset: 0;
+      z-index: 25;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background: rgba(6, 6, 6, 0.76);
+      backdrop-filter: blur(3px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 360ms cubic-bezier(0.16, 1, 0.30, 1);
+    }
+
+    #pause-reckoning.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .reckoning-card {
+      width: min(740px, 100%);
+      border-top: 1px solid rgba(255, 255, 255, 0.16);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.16);
+      padding: 28px 20px;
+      text-align: center;
+    }
+
+    .reckoning-eyebrow {
+      font-size: 10px;
+      letter-spacing: 0.24em;
+      color: rgba(255, 255, 255, 0.48);
+      margin-bottom: 22px;
+    }
+
+    .reckoning-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 18px 12px;
+      margin-bottom: 24px;
+    }
+
+    .reckoning-cell {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .reckoning-val {
+      font-size: clamp(16px, 2.4vw, 26px);
+      letter-spacing: 0.06em;
+      color: rgba(255, 255, 255, 0.94);
+    }
+
+    .reckoning-val.muted {
+      color: rgba(212, 218, 228, 0.78);
+    }
+
+    .reckoning-val.red {
+      color: #e84844;
+    }
+
+    .reckoning-lbl {
+      font-size: 9px;
+      letter-spacing: 0.14em;
+      color: rgba(255, 255, 255, 0.45);
+      line-height: 1.4;
+    }
+
+    .reckoning-hint {
+      font-size: 10px;
+      letter-spacing: 0.18em;
+      color: rgba(255, 255, 255, 0.42);
+      background: transparent;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      padding: 7px 14px;
+      font-family: inherit;
+      cursor: pointer;
+      transition: border-color 140ms ease, color 140ms ease;
+    }
+
+    .reckoning-hint:hover {
+      border-color: #ffffff;
+      color: #ffffff;
+    }
+
+    .settings-reckoning {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 10px 8px;
+      padding: 10px 0 4px;
+      text-align: center;
+    }
+
+    .settings-reckoning .reckoning-val {
+      font-size: 13px;
+    }
+
+    .settings-reckoning .reckoning-lbl {
+      font-size: 8px;
+    }
+
+    #kiosk-toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 35;
+      font-size: 10px;
+      letter-spacing: 0.18em;
+      color: rgba(255, 255, 255, 0.72);
+      background: rgba(10, 10, 10, 0.86);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      padding: 7px 14px;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 400ms ease;
+    }
+
+    #kiosk-toast.show {
+      opacity: 1;
+    }
+
     @media (max-width: 640px) {
       .topbar, .footer { padding: 10px 14px; }
       .btn { font-size: 10px; padding: 6px 10px; }
       .hide-sm { display: none; }
+      .reckoning-grid, .settings-reckoning { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
   </style>
 </head>
-<body data-gui="hidden" data-audio="off" data-melody="motif" data-ensemble="chamber" data-tempo="120" data-time="realtime" data-embers="always" data-paused="false" data-renderer="webgl2" data-particles="0">
+<body data-gui="hidden" data-kiosk="false" data-audio="off" data-melody="motif" data-ensemble="chamber" data-tempo="120" data-time="realtime" data-embers="always" data-paused="false" data-renderer="webgl2" data-particles="0">
   <canvas id="horizon-gl" aria-hidden="true"></canvas>
   <canvas id="horizon" aria-label="Monochrome Earth Web Mercator HDR generative wavefield and 8,000,000 aging population particles"></canvas>
+
+  <div id="title-ritual" aria-label="World Harmony opening title">
+    <div class="ritual-wordmark">WORLD HARMONY</div>
+  </div>
+
+  <div id="pause-reckoning" role="status" aria-live="polite" aria-hidden="true">
+    <div class="reckoning-card">
+      <div class="reckoning-eyebrow">WHILE YOU WATCHED · <span id="rec-time">00:00</span></div>
+      <div class="reckoning-grid">
+        <div class="reckoning-cell"><span id="rec-born" class="reckoning-val">0</span><span class="reckoning-lbl">BORN</span></div>
+        <div class="reckoning-cell"><span id="rec-died" class="reckoning-val muted">0</span><span class="reckoning-lbl">DIED</span></div>
+        <div class="reckoning-cell"><span id="rec-homicides" class="reckoning-val red">0</span><span class="reckoning-lbl">HOMICIDES</span></div>
+        <div class="reckoning-cell"><span id="rec-conflict" class="reckoning-val red">0</span><span class="reckoning-lbl">CONFLICT</span></div>
+        <div class="reckoning-cell"><span id="rec-violence" class="reckoning-val red">0</span><span class="reckoning-lbl">ACTS OF VIOLENCE</span></div>
+      </div>
+      <button id="btn-reckoning-resume" type="button" class="reckoning-hint">[SPACE] RESUME</button>
+    </div>
+  </div>
+
+  <div id="kiosk-toast" aria-hidden="true">KIOSK MODE · [H] TO EXIT</div>
 
   <header id="topbar" class="topbar" aria-hidden="true">
     <div class="brand-group">
@@ -548,12 +757,23 @@
             <button id="btn-dialog-pause" type="button" class="btn">[PAUSE]</button>
           </div>
         </div>
+        <div class="dialog-section" aria-label="Session tally">
+          <div class="legend-title">[WHILE YOU WATCHED · <span id="set-rec-time">00:00</span>]</div>
+          <div class="settings-reckoning">
+            <div class="reckoning-cell"><span id="set-rec-born" class="reckoning-val">0</span><span class="reckoning-lbl">BORN</span></div>
+            <div class="reckoning-cell"><span id="set-rec-died" class="reckoning-val muted">0</span><span class="reckoning-lbl">DIED</span></div>
+            <div class="reckoning-cell"><span id="set-rec-homicides" class="reckoning-val red">0</span><span class="reckoning-lbl">HOMICIDES</span></div>
+            <div class="reckoning-cell"><span id="set-rec-conflict" class="reckoning-val red">0</span><span class="reckoning-lbl">CONFLICT</span></div>
+            <div class="reckoning-cell"><span id="set-rec-violence" class="reckoning-val red">0</span><span class="reckoning-lbl">VIOLENCE</span></div>
+          </div>
+        </div>
         <div class="dialog-section shortcuts">
           <span>[M] SOUND</span>
           <span>[V] MELODY</span>
           <span>[E] ORCHESTRA</span>
           <span>[B] 60 BPM</span>
           <span>[T] TIME</span>
+          <span>[H] KIOSK</span>
           <span>[SPACE] PAUSE</span>
           <span>[ESC] CLOSE</span>
         </div>
@@ -2263,12 +2483,15 @@
         var rBuf = ctx.createBuffer(1, rLen, sr); rBuf.getChannelData(0).set(rArr);
         this.rimBuf = rBuf;
       },
+      paused: false,
+      setPaused: function (p) { this.paused = !!p; this.syncGain(); },
       syncGain: function () {
         if (!this.ctx || !this.master) return;
         var now = this.ctx.currentTime;
-        var target = this.enabled ? Math.max(0.0001, this.volume * 0.44) : 0.0001;
+        var active = this.enabled && !this.paused;
+        var target = active ? Math.max(0.0001, this.volume * 0.44) : 0.0001;
         this.master.gain.cancelScheduledValues(now);
-        this.master.gain.setTargetAtTime(target, now, this.enabled ? 0.45 : 0.14);
+        this.master.gain.setTargetAtTime(target, now, active ? 0.45 : 0.16);
       },
       updateDynamics: function (now, category) {
         var score = category === 'natural-full' ? 1.0 : category === 'natural-adult' ? 0.55 : 0.0;
@@ -2518,7 +2741,9 @@
     var nextWar = sampleExp(WAR_RATE) * 0.35;
     var nextEmber = sampleExp(EMBER_RATE);
     var embers = [];
-    var elapsed = 0, paused = false, timeMode = 'realtime', emberMode = 'always', guiVisible = false, hudHovered = false, notesOpen = false, guiIdleTimer = null;
+    var ghostScars = [];
+    var sessionSec = 0, sessionBorn = 0, sessionDied = 0, sessionHomicides = 0, sessionConflict = 0, sessionViolenceFloat = 0;
+    var elapsed = 0, paused = false, kioskMode = false, timeMode = 'realtime', emberMode = 'always', guiVisible = false, hudHovered = false, notesOpen = false, guiIdleTimer = null, kioskToastTimer = null;
 
     // Silent spatial Witness Lens pointer tracking (auto-fades after 4.2s of stillness)
     var lensTargetX = 0.5, lensTargetY = 0.5, lensX = 0.5, lensY = 0.5, lensAlpha = 0, lastPtrMs = -10000;
@@ -2602,6 +2827,57 @@
     var btnNotes = document.getElementById('btn-notes');
     var btnCloseNotes = document.getElementById('btn-close-notes'), btnDialogPause = document.getElementById('btn-dialog-pause');
     var notesDialog = document.getElementById('notes-dialog'), pausedTag = document.getElementById('paused-tag');
+    var titleRitual = document.getElementById('title-ritual');
+    var pauseReckoning = document.getElementById('pause-reckoning'), btnReckoningResume = document.getElementById('btn-reckoning-resume');
+    var kioskToast = document.getElementById('kiosk-toast');
+    var recTime = document.getElementById('rec-time'), recBorn = document.getElementById('rec-born'), recDied = document.getElementById('rec-died');
+    var recHomicides = document.getElementById('rec-homicides'), recConflict = document.getElementById('rec-conflict'), recViolence = document.getElementById('rec-violence');
+    var setRecTime = document.getElementById('set-rec-time'), setRecBorn = document.getElementById('set-rec-born'), setRecDied = document.getElementById('set-rec-died');
+    var setRecHomicides = document.getElementById('set-rec-homicides'), setRecConflict = document.getElementById('set-rec-conflict'), setRecViolence = document.getElementById('set-rec-violence');
+
+    var ritualDismissed = false;
+    function dismissTitleRitual(enableAudioOnClick) {
+      if (ritualDismissed) return;
+      ritualDismissed = true;
+      if (titleRitual) {
+        titleRitual.classList.add('dissolving');
+        setTimeout(function () { if (titleRitual) titleRitual.classList.add('gone'); }, 1500);
+      }
+      if (enableAudioOnClick && !audio.enabled) {
+        audio.enable().then(syncUi);
+      }
+    }
+    if (titleRitual) {
+      titleRitual.addEventListener('click', function () { dismissTitleRitual(true); });
+      setTimeout(function () { dismissTitleRitual(false); }, 3000);
+    }
+
+    function fmtSessionTime(sec) {
+      var s = Math.max(0, Math.floor(sec));
+      var h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), r = s % 60;
+      return h > 0 ? (pad2(h) + ':' + pad2(m) + ':' + pad2(r)) : (pad2(m) + ':' + pad2(r));
+    }
+
+    function syncReckoningUi() {
+      var tStr = fmtSessionTime(sessionSec);
+      var bStr = sessionBorn.toLocaleString();
+      var dStr = sessionDied.toLocaleString();
+      var hStr = sessionHomicides.toLocaleString();
+      var cStr = sessionConflict.toLocaleString();
+      var vStr = Math.floor(sessionViolenceFloat).toLocaleString();
+      if (recTime) recTime.textContent = tStr;
+      if (recBorn) recBorn.textContent = bStr;
+      if (recDied) recDied.textContent = dStr;
+      if (recHomicides) recHomicides.textContent = hStr;
+      if (recConflict) recConflict.textContent = cStr;
+      if (recViolence) recViolence.textContent = vStr;
+      if (setRecTime) setRecTime.textContent = tStr;
+      if (setRecBorn) setRecBorn.textContent = bStr;
+      if (setRecDied) setRecDied.textContent = dStr;
+      if (setRecHomicides) setRecHomicides.textContent = hStr;
+      if (setRecConflict) setRecConflict.textContent = cStr;
+      if (setRecViolence) setRecViolence.textContent = vStr;
+    }
     var metaUtc = document.getElementById('meta-utc'), metaLon = document.getElementById('meta-lon'), metaDecl = document.getElementById('meta-decl');
     var volSlider = document.getElementById('vol-slider'), volLabel = document.getElementById('vol-label');
 
@@ -2622,13 +2898,14 @@
     syncMasterVolumeUi(audio.volume);
 
     function syncUi() {
-      var showGui = guiVisible || notesOpen;
+      var showGui = !kioskMode && (guiVisible || notesOpen);
       document.body.setAttribute('data-audio', audio.enabled ? 'on' : 'off');
       document.body.setAttribute('data-melody', audio.melodyMode);
       document.body.setAttribute('data-ensemble', audio.ensemble);
       document.body.setAttribute('data-tempo', audio.tempoMode);
       document.body.setAttribute('data-time', timeMode);
       document.body.setAttribute('data-embers', emberMode);
+      document.body.setAttribute('data-kiosk', kioskMode ? 'true' : 'false');
       document.body.setAttribute('data-gui', showGui ? 'visible' : 'hidden');
       document.body.setAttribute('data-paused', paused ? 'true' : 'false');
       topbar.setAttribute('aria-hidden', String(!showGui));
@@ -2675,6 +2952,12 @@
       notesDialog.className = notesOpen ? 'dialog-backdrop open' : 'dialog-backdrop';
       pausedTag.style.display = paused ? 'inline' : 'none';
       btnDialogPause.textContent = paused ? '[RESUME]' : '[PAUSE]';
+      if (pauseReckoning) {
+        var showRec = paused && !notesOpen;
+        pauseReckoning.className = showRec ? 'open' : '';
+        pauseReckoning.setAttribute('aria-hidden', String(!showRec));
+      }
+      if (paused || notesOpen) syncReckoningUi();
     }
 
     function scheduleGuiHide() {
@@ -2733,6 +3016,30 @@
       syncUi();
     }
 
+    function setPausedState(nextPaused) {
+      paused = !!nextPaused;
+      audio.setPaused(paused);
+      syncReckoningUi();
+      syncUi();
+    }
+
+    function toggleKioskMode() {
+      kioskMode = !kioskMode;
+      if (kioskMode) {
+        notesOpen = false;
+        guiVisible = false;
+        if (kioskToast) {
+          kioskToast.classList.add('show');
+          clearTimeout(kioskToastTimer);
+          kioskToastTimer = setTimeout(function () { kioskToast.classList.remove('show'); }, 1800);
+        }
+      } else if (kioskToast) {
+        clearTimeout(kioskToastTimer);
+        kioskToast.classList.remove('show');
+      }
+      syncUi();
+    }
+
     btnAudio.addEventListener('click', toggleAudio);
     btnDialogAudio.addEventListener('click', toggleAudio);
     btnMelody.addEventListener('click', function () { setMelodyMode(audio.melodyMode === 'motif' ? 'voice-led' : 'motif'); });
@@ -2755,20 +3062,26 @@
     btnNotes.addEventListener('click', function () { notesOpen = !notesOpen; syncUi(); });
     btnCloseNotes.addEventListener('click', function () { notesOpen = false; syncUi(); });
     notesDialog.addEventListener('click', function (e) { if (e.target === notesDialog) { notesOpen = false; syncUi(); } });
-    btnDialogPause.addEventListener('click', function () { paused = !paused; syncUi(); });
+    btnDialogPause.addEventListener('click', function () { setPausedState(!paused); });
+    if (btnReckoningResume) btnReckoningResume.addEventListener('click', function () { setPausedState(false); });
     volSlider.addEventListener('input', function () {
       var v = parseFloat(volSlider.value); audio.volume = v; audio.syncGain();
       syncMasterVolumeUi(v);
     });
     window.addEventListener('keydown', function (e) {
       if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+      if (!ritualDismissed) dismissTitleRitual(false);
       if (e.key === 'm' || e.key === 'M') toggleAudio();
       else if (e.key === 'v' || e.key === 'V') setMelodyMode(audio.melodyMode === 'motif' ? 'voice-led' : 'motif');
       else if (e.key === 'e' || e.key === 'E') { var nxtE = ENSEMBLE_ORDER[(ENSEMBLE_ORDER.indexOf(audio.ensemble) + 1) % ENSEMBLE_ORDER.length]; setEnsemble(nxtE); }
       else if (e.key === 'b' || e.key === 'B') setTempoMode(audio.tempoMode === '60' ? '120' : '60');
       else if (e.key === 't' || e.key === 'T') setTimeMode(timeMode === 'realtime' ? '1s1yr' : 'realtime');
-      else if (e.key === ' ') { e.preventDefault(); paused = !paused; syncUi(); }
-      else if (e.key === 'Escape' && notesOpen) { notesOpen = false; syncUi(); }
+      else if (e.key === 'h' || e.key === 'H') toggleKioskMode();
+      else if (e.key === ' ') { e.preventDefault(); setPausedState(!paused); }
+      else if (e.key === 'Escape') {
+        if (notesOpen) { notesOpen = false; syncUi(); }
+        else if (kioskMode) { toggleKioskMode(); }
+      }
     });
 
     function fmtLon(lon) { var n = normalizeLon(lon); return String(Math.abs(n).toFixed(1)).padStart(5, '0') + '°' + (n >= 0 ? 'E' : 'W'); }
@@ -2818,6 +3131,7 @@
           toneIndex: bTi, shimmerPhase: Math.random() * Math.PI * 2
         });
         if (frameImpulses.length < 8) frameImpulses.push({ x: x, y: y, strength: 0.42, radius: 0.011 });
+        sessionBorn++;
         audio.ping('birth', x, bTi, lensFocusFor(x, y));
         nextBirth += sampleExp(BIRTH_RATE);
       }
@@ -2848,6 +3162,13 @@
           else if (dProf.category === 'violence' || dProf.category === 'accident') frameImpulses.push({ x: dAnchorX, y: dAnchorY, strength: -0.44, radius: 0.013 });
           else frameImpulses.push({ x: dAnchorX, y: dAnchorY, strength: -0.34, radius: 0.02 });
         }
+        sessionDied++;
+        if (dProf.category === 'violence') sessionHomicides++;
+        else if (dProf.category === 'war') sessionConflict++;
+        if (dProf.category === 'violence' || dProf.category === 'war') {
+          if (ghostScars.length >= 260) ghostScars.shift();
+          ghostScars.push({ x: dAnchorX, y: dAnchorY, age: 0, dur: 65 + Math.random() * 25, isWar: dProf.category === 'war' });
+        }
         audio.ping('death', dAnchorX, dAnchorTi, lensFocusFor(dAnchorX, dAnchorY), dProf.category);
         nextDeath += sampleExp(DEATH_RATE);
       }
@@ -2867,8 +3188,19 @@
           toneIndex: wTi, shimmerPhase: Math.random() * Math.PI * 2, deathCategory: 'war', ukraineWar: wp.ukraine
         });
         if (frameImpulses.length < 8) frameImpulses.push({ x: wX, y: wY, strength: -0.52, radius: 0.016 });
+        sessionDied++;
+        sessionConflict++;
+        if (ghostScars.length >= 260) ghostScars.shift();
+        ghostScars.push({ x: wX, y: wY, age: 0, dur: 70 + Math.random() * 20, isWar: true });
         audio.ping('death', wX, wTi, lensFocusFor(wX, wY), 'war');
         nextWar += sampleExp(WAR_RATE);
+      }
+
+      sessionSec += dt;
+      sessionViolenceFloat += EMBER_RATE * dt;
+      for (var gi = ghostScars.length - 1; gi >= 0; gi--) {
+        ghostScars[gi].age += dt;
+        if (ghostScars[gi].age >= ghostScars[gi].dur) ghostScars.splice(gi, 1);
       }
 
       for (var ei = embers.length - 1; ei >= 0; ei--) {
@@ -2960,6 +3292,28 @@
         ensureFallbackBackdrop(solar, nowMs);
         profile = fallbackProfile;
         if (backdropCanvas) ctx.drawImage(backdropCanvas, 0, 0, width, height);
+      }
+
+      if (ghostScars.length > 0) {
+        ctx.save();
+        ctx.lineWidth = 0.85;
+        for (var gsi = 0; gsi < ghostScars.length; gsi++) {
+          var gs = ghostScars[gsi];
+          if (gs.age < 2.2) continue;
+          var gFadeIn = Math.min(1, (gs.age - 2.2) / 1.4);
+          var gRem = Math.max(0, 1 - (gs.age - 2.2) / Math.max(1, gs.dur - 2.2));
+          var gAlpha = gFadeIn * Math.pow(gRem, 1.35) * (gs.isWar ? 0.25 : 0.19);
+          if (gAlpha <= 0.008) continue;
+          var gx = gs.x * width, gy = gs.y * height, gSz = gs.isWar ? 3.1 : 2.5;
+          ctx.strokeStyle = gs.isWar
+            ? ('rgba(186,66,64,' + gAlpha.toFixed(3) + ')')
+            : ('rgba(164,84,84,' + gAlpha.toFixed(3) + ')');
+          ctx.beginPath();
+          ctx.moveTo(gx - gSz, gy - gSz); ctx.lineTo(gx + gSz, gy + gSz);
+          ctx.moveTo(gx + gSz, gy - gSz); ctx.lineTo(gx - gSz, gy + gSz);
+          ctx.stroke();
+        }
+        ctx.restore();
       }
 
       var cols = profile.length, activeRings = [];
@@ -3101,6 +3455,7 @@
         metaUtc.textContent = pad2(nowDate.getUTCHours()) + ':' + pad2(nowDate.getUTCMinutes()) + ':' + pad2(nowDate.getUTCSeconds()) + ' UTC';
         metaLon.textContent = 'SOLAR NOON ' + fmtLon(solar.subsolarLonDeg);
         metaDecl.textContent = 'DECL ' + (solar.declinationDeg >= 0 ? '+' : '-') + Math.abs(solar.declinationDeg).toFixed(1) + '°';
+        if (notesOpen || paused) syncReckoningUi();
       }
 
       window.requestAnimationFrame(render);
