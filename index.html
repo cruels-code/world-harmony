@@ -807,7 +807,7 @@
       );
 
       var pProg = link(
-        '#version 300 es\nprecision highp float;layout(location=0) in float a_x;layout(location=1) in float a_y;layout(location=2) in float a_phase;layout(location=3) in float a_life;layout(location=4) in float a_seed;uniform sampler2D u_waveTex;uniform ivec2 u_waveSize;uniform float u_t;uniform vec2 u_res;uniform float u_dpr;uniform float u_as;uniform float u_rm;uniform vec3 u_lens;uniform float u_hdr;uniform float u_rt;out float v_a;out float v_sp;float h11(float p){p=fract(p*0.1031);p*=p+33.33;p*=p+p;return fract(p);}float u16(vec2 rg){return ((rg.r*255.0*256.0+rg.g*255.0)/65534.0)*2.0-1.0;}void main(){if(a_life<0.002){gl_Position=vec4(2.0,2.0,0.0,1.0);gl_PointSize=0.0;v_a=0.0;v_sp=0.0;return;}float life=12.0+((a_life*255.0-1.0)/254.0)*94.0;float ar;float sp;float ef;float jx=0.0;float jy=0.0;if(u_rt>0.5){ar=clamp(a_phase+u_t/(life*31557600.0),0.0,1.0);sp=0.0;ef=1.0;}else{float tt=u_t+a_phase*life;float cy=floor(tt/life);float ag=tt-cy*life;ar=clamp(ag/life,0.0,1.0);jx=cy>0.0?(h11(a_seed*91.7+cy*13.3)-0.5)*0.0024:0.0;jy=cy>0.0?(h11(a_seed*47.3+cy*29.1)-0.5)*0.0032:0.0;sp=pow(1.0-clamp(ag/1.35,0.0,1.0),2.35);ef=1.0-smoothstep(0.955,1.0,ar);}float dr=(1.0-u_rm)*sin(u_t*0.22+a_seed*6.2831853)*0.00022;float xn=fract(a_x+jx+dr+1.0);float yn=clamp(a_y+jy,0.03,0.97);gl_Position=vec4(xn*2.0-1.0,1.0-yn*2.0,0.0,1.0);ivec2 wc=ivec2(clamp(int(xn*float(u_waveSize.x)),0,u_waveSize.x-1),clamp(int((1.0-yn)*float(u_waveSize.y)),0,u_waveSize.y-1));float wH=u16(texelFetch(u_waveTex,wc,0).rg);float wB=clamp(wH*1.1,-0.15,0.55);float lB=0.0;if(u_lens.z>0.01){float dL=length((vec2(xn,yn)-u_lens.xy)*u_res);lB=(1.0-smoothstep(24.0,96.0,dL))*u_lens.z*0.48;}float al=pow(1.0-ar,u_rt>0.5?1.55:1.85);float sh=1.0+(1.0-u_rm)*sin(u_t*(u_rt>0.5?0.85:1.15)+a_seed*18.85)*(u_rt>0.5?0.065:0.09);float bA=(0.024*al+0.005*(1.0-ar))*sh*ef*(1.0+wB+lB);float rawA=(bA+0.28*sp)*u_as;v_a=u_hdr>0.5?min(rawA,1.8):clamp(rawA,0.0,0.88);v_sp=clamp(sp+max(0.0,wB)*0.32,0.0,1.0);gl_PointSize=clamp((0.88+a_seed*0.62+al*0.42+max(0.0,wH)*0.65+sp*(u_rm>0.5?0.95:1.75))*u_dpr,1.0,6.2);}',
+        '#version 300 es\nprecision highp float;layout(location=0) in float a_x;layout(location=1) in float a_y;layout(location=2) in float a_phase;layout(location=3) in float a_life;layout(location=4) in float a_seed;uniform sampler2D u_waveTex;uniform ivec2 u_waveSize;uniform float u_t;uniform vec2 u_res;uniform float u_dpr;uniform float u_as;uniform float u_rm;uniform vec3 u_lens;uniform float u_hdr;uniform float u_rt;out float v_a;out float v_sp;float h11(float p){p=fract(p*0.1031);p*=p+33.33;p*=p+p;return fract(p);}float u16(vec2 rg){return ((rg.r*255.0*256.0+rg.g*255.0)/65534.0)*2.0-1.0;}void main(){if(a_life<0.002){gl_Position=vec4(2.0,2.0,0.0,1.0);gl_PointSize=0.0;v_a=0.0;v_sp=0.0;return;}float life=12.0+((a_life*255.0-1.0)/254.0)*94.0;float ar;float sp;float ef;float jx=0.0;float jy=0.0;bool isLiveBirth=(u_rt>0.5&&a_phase<0.000008);if(u_rt>0.5){ar=clamp(a_phase+u_t/(life*31557600.0),0.0,1.0);sp=0.0;ef=1.0;}else{float tt=u_t+a_phase*life;float cy=floor(tt/life);float ag=tt-cy*life;ar=clamp(ag/life,0.0,1.0);jx=cy>0.0?(h11(a_seed*91.7+cy*13.3)-0.5)*0.0024:0.0;jy=cy>0.0?(h11(a_seed*47.3+cy*29.1)-0.5)*0.0032:0.0;sp=pow(1.0-clamp(ag/1.35,0.0,1.0),2.35);ef=1.0-smoothstep(0.955,1.0,ar);}float dr=(1.0-u_rm)*sin(u_t*0.22+a_seed*6.2831853)*0.00022;float xn=fract(a_x+jx+dr+1.0);float yn=clamp(a_y+jy,0.03,0.97);gl_Position=vec4(xn*2.0-1.0,1.0-yn*2.0,0.0,1.0);ivec2 wc=ivec2(clamp(int(xn*float(u_waveSize.x)),0,u_waveSize.x-1),clamp(int((1.0-yn)*float(u_waveSize.y)),0,u_waveSize.y-1));float wH=u16(texelFetch(u_waveTex,wc,0).rg);float wB=clamp(wH*1.1,-0.15,0.55);float lB=0.0;if(u_lens.z>0.01){float dL=length((vec2(xn,yn)-u_lens.xy)*u_res);lB=(1.0-smoothstep(24.0,96.0,dL))*u_lens.z*0.48;}float al=pow(1.0-ar,u_rt>0.5?1.55:1.85);float sh=1.0+(1.0-u_rm)*sin(u_t*(u_rt>0.5?0.85:1.15)+a_seed*18.85)*(u_rt>0.5?0.065:0.09);float bA=(0.024*al+0.005*(1.0-ar))*sh*ef*(1.0+wB+lB);float rawA=isLiveBirth?(0.55*sh*(1.0+wB*0.5+lB)):((bA+0.28*sp)*u_as);v_a=u_hdr>0.5?min(rawA,1.8):clamp(rawA,0.0,0.88);v_sp=isLiveBirth?0.72:clamp(sp+max(0.0,wB)*0.32,0.0,1.0);gl_PointSize=isLiveBirth?clamp((1.45+max(0.0,wH)*0.5)*u_dpr,1.4,4.8):clamp((0.88+a_seed*0.62+al*0.42+max(0.0,wH)*0.65+sp*(u_rm>0.5?0.95:1.75))*u_dpr,1.0,6.2);}',
         '#version 300 es\nprecision highp float;in float v_a;in float v_sp;uniform float u_hdr;out vec4 outColor;void main(){vec2 c=gl_PointCoord-vec2(0.5);float r2=dot(c,c)*4.0;if(r2>1.0)discard;float a=v_a*exp(-r2*3.5)*(1.0-r2);if(a<=0.00018)discard;vec3 baseC=mix(vec3(0.84,0.87,0.92),vec3(0.99,0.995,1.0),v_sp);if(u_hdr>0.5){float gain=1.15+v_sp*2.1;outColor=vec4(pow(baseC,vec3(2.2))*gain,a);}else{outColor=vec4(baseC,a);}}'
       );
 
@@ -888,7 +888,7 @@
       gl.enableVertexAttribArray(4); gl.vertexAttribPointer(4, 1, gl.UNSIGNED_BYTE, true, 8, 7);
       gl.bindVertexArray(null);
       var readyCount = 0, maxSlots = 0, liveCount = 0;
-      var freeSlots = [];
+      var freeSlots = [], liveBirths = [];
       var oneRecBuf = new ArrayBuffer(8), oneRecU16 = new Uint16Array(oneRecBuf), oneRecU8 = new Uint8Array(oneRecBuf);
       var deadRecU8 = new Uint8Array(8);
       var MIRROR_N = 32768;
@@ -903,7 +903,7 @@
         return p - Math.floor(p);
       }
 
-      function spawnRealtimeBirth(xNorm, yNorm, lifeS) {
+      function spawnRealtimeBirth(xNorm, yNorm, lifeS, lat, lon, lifeExp) {
         if (maxSlots === 0) return;
         var slot = freeSlots.length > 0 ? freeSlots.pop() : (readyCount < maxSlots ? readyCount++ : -1);
         if (slot < 0) return;
@@ -911,18 +911,34 @@
         var y16 = Math.max(0, Math.min(65535, Math.round(yNorm * 65535)));
         var lClamp = Math.max(12, Math.min(106, lifeS));
         var lifeU8 = 1 + Math.round(((lClamp - 12) / 94) * 254);
+        var seedU8 = (Math.random() * 256) | 0;
         oneRecU16[0] = x16;
         oneRecU16[1] = y16;
-        oneRecU16[2] = 0; // newborn age = 0
+        oneRecU16[2] = 0; // phase = 0 marks persistent live real-time newborn
         oneRecU8[6] = lifeU8;
-        oneRecU8[7] = (Math.random() * 256) | 0;
+        oneRecU8[7] = seedU8;
         gl.bindBuffer(gl.ARRAY_BUFFER, pBuf);
         gl.bufferSubData(gl.ARRAY_BUFFER, slot * 8, oneRecU8);
         gl.bindBuffer(gl.ARRAY_BUFFER, null);
         liveCount++;
+        if (liveBirths.length < 4096) {
+          liveBirths.push({ slot: slot, x: x16 / 65535, y: y16 / 65535, lat: lat, lon: lon, lifeExp: lifeExp, life: lClamp, seed: seedU8 / 255 });
+        }
       }
 
       function extinguishRealtimeParticle(simT, rm) {
+        if (liveBirths.length > 8 && Math.random() < 0.12) {
+          var lbIdx = (Math.random() * liveBirths.length) | 0;
+          var lb = liveBirths.splice(lbIdx, 1)[0];
+          gl.bindBuffer(gl.ARRAY_BUFFER, pBuf);
+          gl.bufferSubData(gl.ARRAY_BUFFER, lb.slot * 8, deadRecU8);
+          gl.bindBuffer(gl.ARRAY_BUFFER, null);
+          freeSlots.push(lb.slot);
+          liveCount = Math.max(0, liveCount - 1);
+          var drL = (rm ? 0 : 1) * Math.sin(simT * 0.22 + lb.seed * 6.2831853) * 0.00022;
+          var xnL = lb.x + drL + 1.0; xnL = xnL - Math.floor(xnL);
+          return { x: xnL, y: lb.y, lon: lb.lon, lat: lb.lat, lifeExp: lb.lifeExp, life: lb.life };
+        }
         if (mCount === 0) return null;
         var bestIdx = -1, bestScore = -1e9;
         for (var tries = 0; tries < 40; tries++) {
@@ -1030,7 +1046,7 @@
             if (x16 > 65535) x16 = 65535;
             if (y16 > 65535) y16 = 65535;
             seed ^= seed << 13; seed ^= seed >>> 17; seed ^= seed << 5;
-            var phaseU16 = seed >>> 16;
+            var phaseU16 = (seed >>> 16) || 1;
             var regK = cReg[k];
             var lifeS = rLam[regK] * lifeLut[seed & 2047];
             if (lifeS < 12) lifeS = 12; else if (lifeS > 106) lifeS = 106;
@@ -1072,7 +1088,7 @@
             var mIdx = ((lat + 56) * mercScale) | 0;
             var yNorm = mercLut[mIdx];
             seed ^= seed << 13; seed ^= seed >>> 17; seed ^= seed << 5;
-            var phaseU16b = seed >>> 16;
+            var phaseU16b = (seed >>> 16) || 1;
             var lifeSb = rLam[rIdx] * lifeLut[seed & 2047];
             if (lifeSb < 12) lifeSb = 12; else if (lifeSb > 106) lifeSb = 106;
             seed ^= seed << 13; seed ^= seed >>> 17; seed ^= seed << 5;
@@ -2143,7 +2159,7 @@
         var bTi = Math.floor(Math.random() * 7);
         var bLife = bp.life || sampleLifespan(bp.lifeExp, Math.random);
         if (timeMode === 'realtime' && hasWebGL) {
-          glRenderer.spawnRealtimeBirth(x, y, bLife);
+          glRenderer.spawnRealtimeBirth(x, y, bLife, bp.lat, bp.lon, bp.lifeExp);
         }
         points.push({
           latDeg: bp.lat, lonDeg: bp.lon, x: x, y: y,
