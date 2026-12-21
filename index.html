@@ -170,10 +170,63 @@
 
     .dialog-panel {
       width: 100%;
-      max-width: 512px;
+      max-width: 560px;
+      max-height: calc(100vh - 32px);
+      overflow-y: auto;
       background: #0d0d0d;
       border: 1px solid rgba(255, 255, 255, 0.25);
       color: #ffffff;
+    }
+
+    .legend-title {
+      margin: 0 0 10px 0;
+      font-size: 10px;
+      letter-spacing: 0.14em;
+      color: rgba(255, 255, 255, 0.52);
+    }
+
+    .legend-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px 14px;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    .legend-icon {
+      flex: 0 0 24px;
+      width: 24px;
+      height: 24px;
+      margin-top: 1px;
+    }
+
+    .legend-copy {
+      min-width: 0;
+    }
+
+    .legend-label {
+      display: block;
+      font-size: 10px;
+      letter-spacing: 0.1em;
+      color: rgba(255, 255, 255, 0.92);
+      line-height: 1.35;
+    }
+
+    .legend-desc {
+      display: block;
+      font-size: 9px;
+      letter-spacing: 0.04em;
+      color: rgba(255, 255, 255, 0.56);
+      line-height: 1.45;
+      margin-top: 2px;
+    }
+
+    @media (max-width: 520px) {
+      .legend-grid { grid-template-columns: 1fr; }
     }
 
     .dialog-head {
@@ -333,7 +386,7 @@
       <button id="btn-audio" type="button" class="btn btn-primary" aria-pressed="false">[ENABLE SOUND]</button>
       <button id="btn-melody" type="button" class="btn">[MELODY: MOTIF]</button>
       <button id="btn-time" type="button" class="btn">[TIME: REAL]</button>
-      <button id="btn-notes" type="button" class="btn" aria-expanded="false">[NOTES]</button>
+      <button id="btn-notes" type="button" class="btn" aria-expanded="false">[LEGEND]</button>
     </nav>
   </header>
 
@@ -358,7 +411,79 @@
         <p>In Real Time mode, every particle holds a demographic age across NASA SEDAC GPWv4 2020 land density while ~4.18 births/sec permanently ignite into the field and ~2.00 deaths/sec permanently extinguish out of it; in 1s = 1yr mode, all 8,000,000 lives continuously cycle across their regional WHO life expectancy (54–85s). Over a breathing 1f–5f additive harmonic bed, phrased Karplus-Strong plucked births, reversed 3-beat bass deaths, and bowed waveguide strings for completed full natural lives dissolve through a stereo ping-pong delay into a 4.5s hall reverb, while premature losses shape rare accents and macro dynamics.</p>
         <p>Deaths caused by armed conflict—including the ongoing war caused by Russia's illegal invasion of Ukraine alongside other active global conflict zones—fracture the monochrome field with sharp diagonal scars and darkened harmonic dips.</p>
         <p>Glide your pointer across the horizon to open a silent optical aperture—lifting local light and audio intimacy.</p>
-        <p style="font-size: 10px; color: rgba(255,255,255,0.45); letter-spacing: 0.1em;">OFFLINE DATA: NASA SEDAC GPWv4 2020 / UN DESA WPP 2024 / WHO (8.16B POP · MERCATOR · 1S = 1YR)</p>
+        <p style="font-size: 10px; color: rgba(255,255,255,0.45); letter-spacing: 0.1em;">OFFLINE DATA: NASA SEDAC GPWv4 2020 / UN DESA WPP 2024 / WHO (8.16B POP · MERCATOR)</p>
+        <div class="dialog-section" aria-label="Visual legend">
+          <div class="legend-title">[VISUAL LEGEND]</div>
+          <div class="legend-grid">
+            <div class="legend-item">
+              <svg class="legend-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="12" cy="12" r="8.5" fill="none" stroke="rgba(255,255,255,0.65)" stroke-width="1"/>
+                <line x1="12" y1="6.5" x2="12" y2="17.5" stroke="#ffffff" stroke-width="1"/>
+                <line x1="6.5" y1="12" x2="17.5" y2="12" stroke="#ffffff" stroke-width="1"/>
+                <circle cx="12" cy="12" r="1.6" fill="#ffffff"/>
+              </svg>
+              <div class="legend-copy">
+                <span class="legend-label">BIRTH (+ &amp; RING)</span>
+                <span class="legend-desc">Outward ring &amp; plucked note (~4.18/s)</span>
+              </div>
+            </div>
+            <div class="legend-item">
+              <svg class="legend-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="12" cy="12" r="7.5" fill="none" stroke="rgba(200,206,216,0.72)" stroke-width="1" stroke-dasharray="2.5 2"/>
+                <circle cx="12" cy="12" r="1.5" fill="rgba(215,220,228,0.85)"/>
+              </svg>
+              <div class="legend-copy">
+                <span class="legend-label">DEATH (INWARD RING)</span>
+                <span class="legend-desc">Collapsing ring &amp; reversed bass (~2.0/s)</span>
+              </div>
+            </div>
+            <div class="legend-item">
+              <svg class="legend-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="12" cy="12" r="9.5" fill="none" stroke="rgba(255,255,255,0.55)" stroke-width="1"/>
+                <circle cx="12" cy="12" r="5.5" fill="none" stroke="#ffffff" stroke-width="1.15"/>
+                <circle cx="12" cy="12" r="1.5" fill="#ffffff"/>
+              </svg>
+              <div class="legend-copy">
+                <span class="legend-label">FULL NATURAL LIFE</span>
+                <span class="legend-desc">Double ring (inward + outward) &amp; bowed strings</span>
+              </div>
+            </div>
+            <div class="legend-item">
+              <svg class="legend-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="12" cy="12" r="9" fill="none" stroke="rgba(236,240,248,0.65)" stroke-width="1.1"/>
+                <line x1="7.5" y1="7.5" x2="16.5" y2="16.5" stroke="#ffffff" stroke-width="1.2"/>
+                <line x1="7.5" y1="16.5" x2="16.5" y2="7.5" stroke="#ffffff" stroke-width="1.2"/>
+              </svg>
+              <div class="legend-copy">
+                <span class="legend-label">ARMED CONFLICT (×)</span>
+                <span class="legend-desc">Diagonal scar, dual rings &amp; harmonic dip</span>
+              </div>
+            </div>
+            <div class="legend-item">
+              <svg class="legend-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M2 12 Q6 7 10 12 T18 12 T22 12" fill="none" stroke="rgba(220,226,238,0.8)" stroke-width="1.1"/>
+                <path d="M2 16 Q6 13 10 16 T18 16 T22 16" fill="none" stroke="rgba(220,226,238,0.38)" stroke-width="0.9"/>
+              </svg>
+              <div class="legend-copy">
+                <span class="legend-label">WAVEFIELD RIPPLES</span>
+                <span class="legend-desc">Live 2D interference from births &amp; deaths</span>
+              </div>
+            </div>
+            <div class="legend-item">
+              <svg class="legend-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="12" cy="12" r="8" fill="none" stroke="rgba(255,255,255,0.4)" stroke-width="0.9"/>
+                <line x1="2" y1="12" x2="6" y2="12" stroke="#ffffff" stroke-width="0.9"/>
+                <line x1="18" y1="12" x2="22" y2="12" stroke="#ffffff" stroke-width="0.9"/>
+                <line x1="12" y1="2" x2="12" y2="6" stroke="#ffffff" stroke-width="0.9"/>
+                <line x1="12" y1="18" x2="12" y2="22" stroke="#ffffff" stroke-width="0.9"/>
+              </svg>
+              <div class="legend-copy">
+                <span class="legend-label">WITNESS APERTURE</span>
+                <span class="legend-desc">Pointer lifts local light &amp; audio intimacy</span>
+              </div>
+            </div>
+          </div>
+        </div>
         <div class="dialog-section">
           <div class="slider-row">
             <label id="vol-label" for="vol-slider">AUDIO LEVEL (55%)</label>
