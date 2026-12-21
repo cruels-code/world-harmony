@@ -3640,10 +3640,9 @@
         ctx.restore();
       }
 
-      // Displacement & refugee corridors: luminous tapered silver-ash streams flowing out of conflict zones
+      // Displacement & refugee corridors: drifting silver-white particles flowing out of conflict zones
       if (displacedTrails.length > 0) {
         ctx.save();
-        ctx.lineCap = 'round';
         for (var tri = 0; tri < displacedTrails.length; tri++) {
           var trD = displacedTrails[tri];
           var trP = Math.min(1, trD.age / trD.dur);
@@ -3651,21 +3650,6 @@
           var prHead = projectMapToScreen(trD.x, trD.y);
           var trA = trEnv * 0.72 * prHead.vis;
           if (trA <= 0.01) continue;
-          var ptsArr = trD.pts, nPts = ptsArr.length;
-          if (nPts > 0) {
-            var prevP = projectMapToScreen(ptsArr[0].x, ptsArr[0].y);
-            for (var piT = 1; piT <= nPts; piT++) {
-              var curP = piT < nPts ? projectMapToScreen(ptsArr[piT].x, ptsArr[piT].y) : prHead;
-              var frac = piT / nPts;
-              var segA = trA * frac * frac * 0.78;
-              if (segA > 0.008 && Math.hypot(curP.px - prevP.px, curP.py - prevP.py) < width * 0.25) {
-                ctx.strokeStyle = 'rgba(222,230,245,' + segA.toFixed(3) + ')';
-                ctx.lineWidth = (0.55 + frac * 0.95) * prHead.scale;
-                ctx.beginPath(); ctx.moveTo(prevP.px, prevP.py); ctx.lineTo(curP.px, curP.py); ctx.stroke();
-              }
-              prevP = curP;
-            }
-          }
           var hGlowR = 6.5 * prHead.scale;
           ctx.globalAlpha = Math.min(1, trA * 0.42);
           ctx.drawImage(glowSprite, prHead.px - hGlowR, prHead.py - hGlowR, hGlowR * 2, hGlowR * 2);
