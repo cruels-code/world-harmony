@@ -762,17 +762,28 @@
     ];
     var PING_DUR = 1.5;
     var STR_DUR = 4.0;
-    // Active armed conflict zones weighted by UCDP/ACLED 2024-2025 global fatality shares (~252k/yr total)
+    // Active armed conflict zones weighted by UCDP/ACLED 2024-2025 global fatality shares (~252k/yr total) + forced displacement headings
     var WAR_ZONES = [
-      { lat: 48.35, lon: 37.65, sLat: 0.75, sLon: 0.85, weight: 0.20, ukraine: true }, // Donbas / Donetsk-Luhansk front
-      { lat: 49.75, lon: 37.25, sLat: 0.55, sLon: 0.80, weight: 0.10, ukraine: true }, // Kharkiv / Kupiansk front
-      { lat: 47.15, lon: 34.80, sLat: 0.55, sLon: 1.45, weight: 0.10, ukraine: true }, // Zaporizhzhia / Kherson front
-      { lat: 49.45, lon: 31.80, sLat: 1.10, sLon: 2.60, weight: 0.05, ukraine: true }, // Wider Ukraine missile/drone strikes
-      { lat: 15.10, lon: 30.80, sLat: 2.10, sLon: 3.40, weight: 0.18, ukraine: false }, // Sudan (Khartoum / Darfur / Gezira)
-      { lat: 31.42, lon: 34.38, sLat: 0.35, sLon: 0.35, weight: 0.15, ukraine: false }, // Gaza / Levant
-      { lat: 21.80, lon: 96.10, sLat: 2.20, sLon: 1.60, weight: 0.10, ukraine: false }, // Myanmar
-      { lat: 14.60, lon: -1.80, sLat: 1.90, sLon: 3.60, weight: 0.07, ukraine: false }, // Sahel (Burkina Faso / Mali / Niger)
-      { lat: -1.65, lon: 29.05, sLat: 1.80, sLon: 1.60, weight: 0.05, ukraine: false }  // Eastern DRC / Horn of Africa
+      { lat: 48.35, lon: 37.65, sLat: 0.75, sLon: 0.85, weight: 0.20, ukraine: true,  dispX: -1.0, dispY: -0.15 }, // Donbas -> West toward Poland/EU
+      { lat: 49.75, lon: 37.25, sLat: 0.55, sLon: 0.80, weight: 0.10, ukraine: true,  dispX: -1.0, dispY: -0.05 }, // Kharkiv -> West
+      { lat: 47.15, lon: 34.80, sLat: 0.55, sLon: 1.45, weight: 0.10, ukraine: true,  dispX: -0.95, dispY: -0.22 }, // Zaporizhzhia -> West/NW
+      { lat: 49.45, lon: 31.80, sLat: 1.10, sLon: 2.60, weight: 0.05, ukraine: true,  dispX: -1.0, dispY: -0.10 }, // Wider Ukraine -> West
+      { lat: 15.10, lon: 30.80, sLat: 2.10, sLon: 3.40, weight: 0.18, ukraine: false, dispX: -0.82, dispY: 0.45 }, // Sudan -> Chad / South Sudan
+      { lat: 31.42, lon: 34.38, sLat: 0.35, sLon: 0.35, weight: 0.15, ukraine: false, dispX: -0.55, dispY: 0.75 }, // Gaza -> South / Sinai
+      { lat: 21.80, lon: 96.10, sLat: 2.20, sLon: 1.60, weight: 0.10, ukraine: false, dispX: -0.85, dispY: 0.35 }, // Myanmar -> Bangladesh / Thailand
+      { lat: 14.60, lon: -1.80, sLat: 1.90, sLon: 3.60, weight: 0.07, ukraine: false, dispX: -0.25, dispY: 0.90 }, // Sahel -> Coastal West Africa
+      { lat: -1.65, lon: 29.05, sLat: 1.80, sLon: 1.60, weight: 0.05, ukraine: false, dispX: 0.75, dispY: -0.35 }  // Eastern DRC -> Uganda / Rwanda
+    ];
+
+    // Contested & militarized border tension fault lines (lat/lon polylines for subtle wavefield static)
+    var FAULT_LINES = [
+      [[50.2, 36.8], [48.7, 38.0], [47.2, 37.5], [46.6, 32.8]], // Ukraine-Russia front
+      [[37.95, 126.6], [38.25, 127.4], [38.6, 128.35]],         // Korean DMZ
+      [[34.6, 74.1], [33.8, 74.8], [32.7, 74.6]],               // India-Pakistan LoC
+      [[33.3, 35.4], [31.5, 34.45], [31.2, 34.25]],             // Levant / Gaza
+      [[15.8, 32.5], [13.6, 25.3], [12.0, 23.0]],               // Sudan Khartoum-Darfur
+      [[25.2, 119.6], [23.8, 119.1], [22.4, 119.8]],            // Taiwan Strait
+      [[24.5, 97.5], [21.5, 98.2], [18.5, 97.4]]                // Myanmar borderlands
     ];
 
     function sampleWarZone() {
@@ -796,7 +807,9 @@
         lat: lat,
         lon: lon,
         lifeExp: z.ukraine ? 72.5 : 65.5,
-        ukraine: z.ukraine
+        ukraine: z.ukraine,
+        dispX: z.dispX,
+        dispY: z.dispY
       };
     }
 
@@ -1778,13 +1791,52 @@
       aether: { label: 'AETHER', desc: 'RHODES BELL · SUB SWELL · SPECTRAL CHOIR', padCutoff: 860, padWaves: ['sawtooth', 'triangle', 'sine', 'triangle', 'sine', 'sine'] }
     };
     var ENSEMBLE_ORDER = ['chamber', 'nocturne', 'felt', 'marimba', 'aether'];
+    // 1D Perlin Gradient Noise for ultra-slow organic timbre & mix modulation
+    var PERLIN_G = (function () {
+      var g = new Float32Array(256), s = 1337;
+      for (var i = 0; i < 256; i++) { s = (s * 16807) % 2147483647; g[i] = (s / 2147483647) * 2 - 1; }
+      return g;
+    })();
+    function perlin1D(x) {
+      var xi = Math.floor(x), xf = x - xi;
+      var u = xf * xf * xf * (xf * (xf * 6 - 15) + 10);
+      var i0 = ((xi % 256) + 256) % 256, i1 = (i0 + 1) & 255;
+      return PERLIN_G[i0] * xf * (1 - u) + PERLIN_G[i1] * (xf - 1) * u;
+    }
+
+    // Euclidean trigger generator E(k, n) for incommensurate polyrhythmic player layers
+    function euclidPattern(k, n) {
+      var pat = new Array(n);
+      for (var i = 0; i < n; i++) pat[i] = (Math.floor(((i + 1) * k) / n) - Math.floor((i * k) / n)) > 0;
+      return pat;
+    }
+
+    // Macro-Form Conductor: 6 Markov-chained harmonic worlds shifting every 1–4 minutes
+    var CONDUCTOR_MODES = [
+      { name: 'D LYDIAN',    rootRatio: 1.0000, transposeCents: 0,    density: 0.72, next: [1, 4, 2] },
+      { name: 'B AEOLIAN',   rootRatio: 0.8409, transposeCents: -300, density: 0.56, next: [5, 0, 4] },
+      { name: 'G MAJOR 9',   rootRatio: 0.6674, transposeCents: -700, density: 0.84, next: [0, 4, 5] },
+      { name: 'F# PHRYGIAN', rootRatio: 0.6299, transposeCents: -800, density: 0.42, next: [1, 5, 4] },
+      { name: 'A DORIAN',    rootRatio: 0.7492, transposeCents: -500, density: 0.66, next: [0, 2, 1] },
+      { name: 'E MINOR 9',   rootRatio: 0.5612, transposeCents: -1000, density: 0.50, next: [3, 1, 2] }
+    ];
+
     var audio = {
-      ctx: null, master: null, filt: null, dry: null, delaySend: null, reverbSend: null, stringsBus: null, padBus: null, padLevel: null, padFilt: null, delayL: null, delayR: null,
+      ctx: null, master: null, filt: null, dry: null, delaySend: null, reverbSend: null, shimmerSend: null, stringsBus: null, padBus: null, padLevel: null, padFilt: null, delayL: null, delayR: null,
       birthsBus: null,
       sections: { bed: 0.30, births: 1.15, deaths: 1.0, strings: 0.85 },
       ensemble: 'chamber',
       sectionEns: { bed: 'chamber', births: 'chamber', deaths: 'chamber', strings: 'chamber' },
       morph: { active: false, target: null, step: 0, nextSwapAt: 180, nextMorphAt: 180, order: ['bed', 'births', 'deaths', 'strings'] },
+      conductor: { modeIdx: 0, nextShiftAt: 95, density: 0.72, transposeCents: 0, rootRatio: 1.0 },
+      players: [
+        { name: 'cantus',       pat: euclidPattern(5, 13), step: 0, stepSec: 0.50,  nextAt: 2.0,  prob: 0.68, gain: 0.46, shim: 0.48 },
+        { name: 'counterpoint', pat: euclidPattern(7, 17), step: 0, stepSec: 0.375, nextAt: 3.5,  prob: 0.56, gain: 0.38, shim: 0.35 },
+        { name: 'pulse',        pat: euclidPattern(3, 11), step: 0, stepSec: 0.75,  nextAt: 4.0,  prob: 0.62, gain: 0.52, shim: 0.12 },
+        { name: 'halo',         pat: euclidPattern(2, 19), step: 0, stepSec: 1.00,  nextAt: 6.0,  prob: 0.74, gain: 0.42, shim: 0.88 }
+      ],
+      perlinDecay: 1.0,
+      lastPerlinMs: 0,
       padSwapTimer: null,
       tempoMode: '120',
       beatSlotSec: -1, beatSlotPitches: [],
@@ -1931,6 +1983,81 @@
             m.nextSwapAt = relNow + eightBars;
           }
           if (onUiChange) onUiChange();
+        }
+      },
+      tickGenerative: function () {
+        if (!this.enabled || this.paused || !this.windowFocused || !this.ctx || this.ctx.state !== 'running') return;
+        var ctx = this.ctx, now = ctx.currentTime, relNow = Math.max(0, now - this.clockOrigin);
+
+        // 1. Macro-Form Conductor (Markov chain shifting scale/chord root & density every 1–4 minutes)
+        var cond = this.conductor;
+        if (relNow >= cond.nextShiftAt) {
+          var curMode = CONDUCTOR_MODES[cond.modeIdx];
+          var nextIdx = curMode.next[Math.floor(Math.random() * curMode.next.length)];
+          var nm = CONDUCTOR_MODES[nextIdx];
+          cond.modeIdx = nextIdx;
+          cond.density = nm.density;
+          cond.transposeCents = nm.transposeCents;
+          cond.rootRatio = nm.rootRatio;
+          cond.nextShiftAt = relNow + 60 + Math.random() * 180;
+          this.syncPadChord(now, this.activePadChord >= 0 ? this.activePadChord : 0, false, true);
+        }
+
+        // 2. Very slow Perlin noise modulating filter cutoffs, send levels, shimmer, & envelope decay feel
+        if (relNow - this.lastPerlinMs >= 0.08) {
+          this.lastPerlinMs = relNow;
+          var pFilt = perlin1D(relNow * 0.019);
+          var pSend = perlin1D(relNow * 0.013 + 31.7);
+          var pShim = perlin1D(relNow * 0.023 + 73.1);
+          var pDec  = perlin1D(relNow * 0.011 + 119.3);
+          this.perlinDecay = 1.0 + pDec * 0.22;
+          var ensSpec = ENSEMBLE_SPECS[this.sectionEns.bed || this.ensemble] || ENSEMBLE_SPECS.chamber;
+          if (this.padFilt) {
+            this.padFilt.frequency.setTargetAtTime(Math.max(280, ensSpec.padCutoff * (1.0 + pFilt * 0.38)), now, 0.9);
+          }
+          if (this.filt && now >= this.breathDipUntil) {
+            var baseCut = 2150 + pFilt * 780;
+            this.filt.frequency.setTargetAtTime(Math.max(950, baseCut), now, 1.1);
+          }
+          if (this.delaySend) this.delaySend.gain.setTargetAtTime(0.85 + pSend * 0.38, now, 0.9);
+          if (this.reverbSend) this.reverbSend.gain.setTargetAtTime(0.50 + pSend * 0.22, now, 0.9);
+          if (this.shimmerSend) this.shimmerSend.gain.setTargetAtTime(Math.max(0.10, 0.34 + pShim * 0.28), now, 1.0);
+        }
+
+        // 3. Four incommensurate Euclidean player layers pulling chord tones from the Conductor
+        if (this.birthBufs.length === 0 || this.deathBufs.length === 0) return;
+        var is60 = this.tempoMode === '60';
+        var chordDur = is60 ? 16.0 : 8.0;
+        var lookahead = 0.14;
+        for (var pi = 0; pi < this.players.length; pi++) {
+          var pl = this.players[pi];
+          var stepDur = pl.stepSec * (is60 ? 1.5 : 1.0);
+          if (pl.nextAt < relNow - 0.5) pl.nextAt = Math.ceil(relNow / stepDur) * stepDur;
+          while (pl.nextAt <= relNow + lookahead) {
+            var fire = pl.pat[pl.step % pl.pat.length];
+            pl.step = (pl.step + 1) % pl.pat.length;
+            var schedT = this.clockOrigin + pl.nextAt;
+            var chordIdx = Math.floor(pl.nextAt / chordDur) % CHORD_PALETTES.length;
+            var pal = CHORD_PALETTES[chordIdx];
+            if (fire && Math.random() < pl.prob * cond.density && this.voices < this.maxVoices - 4) {
+              var panDrift = Math.max(-0.92, Math.min(0.92, perlin1D(pl.nextAt * 0.07 + pi * 17.3) * 1.45));
+              var detune = cond.transposeCents + (Math.random() - 0.5) * 6 + (this.perlinDecay - 1.0) * 14;
+              if (pl.name === 'pulse') {
+                var bNote = pal.bass[Math.floor(Math.random() * pal.bass.length)];
+                if (this.deathBufs[bNote]) this.playVoice(this.deathBufs[bNote], schedT, pl.gain, panDrift * 0.55, 0.22, 0.45, detune, 'deaths', 0, pl.shim);
+              } else if (pl.name === 'halo') {
+                var hPool = pal.strong;
+                var hNote = hPool[Math.floor(Math.random() * hPool.length)];
+                if (this.birthBufs[hNote]) this.playVoice(this.birthBufs[hNote], schedT, pl.gain, panDrift, 0.55, 0.78, detune + 1200, 'player', 0, pl.shim);
+              } else {
+                var pool = Math.random() < 0.68 ? pal.strong : pal.scale;
+                var nIdx = pool[Math.floor(Math.random() * pool.length)];
+                var layerPan = pl.name === 'cantus' ? Math.max(-0.95, Math.min(0.95, panDrift - 0.28)) : Math.max(-0.95, Math.min(0.95, panDrift + 0.28));
+                if (this.birthBufs[nIdx]) this.playVoice(this.birthBufs[nIdx], schedT, pl.gain, layerPan, 0.58, 0.55, detune, 'player', 0, pl.shim);
+              }
+            }
+            pl.nextAt += stepDur;
+          }
         }
       },
       shouldEmitPhraseNote: function (schedSec, focusBoost) {
@@ -2101,6 +2228,36 @@
         revSplit.connect(convR, 1); convR.connect(revMerger, 0, 1);
         revMerger.connect(reverbOut);
 
+        // Dual-Mono Shimmer Reverb Bus (5.2s high-passed crystal sheen, zero L/R cross-bleed)
+        var shimmerSend = ctx.createGain(); shimmerSend.gain.value = 0.34;
+        shimmerSend.channelCount = 2; shimmerSend.channelCountMode = 'explicit';
+        var shimHp = ctx.createBiquadFilter(); shimHp.type = 'highpass'; shimHp.frequency.value = 680;
+        shimHp.channelCount = 2; shimHp.channelCountMode = 'explicit';
+        var shimSplit = ctx.createChannelSplitter(2);
+        var shimMerger = ctx.createChannelMerger(2);
+        var shimConvL = ctx.createConvolver(), shimConvR = ctx.createConvolver();
+        var sLen = Math.floor(ctx.sampleRate * 5.2);
+        for (var sch = 0; sch < 2; sch++) {
+          var sBuf = ctx.createBuffer(1, sLen, ctx.sampleRate);
+          var sd = sBuf.getChannelData(0), slp = 0;
+          var modHz = sch === 0 ? 0.37 : 0.43;
+          for (var si = 0; si < sLen; si++) {
+            var st = si / ctx.sampleRate;
+            var sAtt = Math.min(1, st / 0.14);
+            var sEnv = sAtt * Math.pow(1 - si / sLen, 2.1);
+            var grain = 0.65 + 0.35 * Math.sin(2 * Math.PI * modHz * st + sch * 1.7);
+            slp = slp * 0.55 + (Math.random() * 2 - 1) * 0.45;
+            sd[si] = slp * sEnv * grain * 0.28;
+          }
+          if (sch === 0) shimConvL.buffer = sBuf; else shimConvR.buffer = sBuf;
+        }
+        var shimmerOut = ctx.createGain(); shimmerOut.gain.value = 0.58;
+        shimmerSend.connect(shimHp);
+        shimHp.connect(shimSplit);
+        shimSplit.connect(shimConvL, 0); shimConvL.connect(shimMerger, 0, 0);
+        shimSplit.connect(shimConvR, 1); shimConvR.connect(shimMerger, 0, 1);
+        shimMerger.connect(shimmerOut);
+
         var stringsBus = ctx.createGain(); stringsBus.gain.value = 0.64;
         stringsBus.channelCount = 2; stringsBus.channelCountMode = 'explicit';
         var stringsLevel = ctx.createGain(); stringsLevel.gain.value = this.sections.strings;
@@ -2162,7 +2319,7 @@
         }
         this.activePadChord = 0;
 
-        dry.connect(filt); delayOutGain.connect(filt); reverbOut.connect(filt);
+        dry.connect(filt); delayOutGain.connect(filt); reverbOut.connect(filt); shimmerOut.connect(filt);
         if (typeof ctx.createDynamicsCompressor === 'function') {
           var lim = ctx.createDynamicsCompressor();
           lim.threshold.value = -14; lim.knee.value = 14; lim.ratio.value = 4; lim.attack.value = 0.008; lim.release.value = 0.22;
@@ -2172,16 +2329,16 @@
         }
         master.connect(ctx.destination);
         this.master = master; this.filt = filt; this.dry = dry; this.delaySend = delaySend;
-        this.reverbSend = reverbSend; this.stringsBus = stringsBus; this.padBus = padBus; this.padLevel = padLevel; this.padFilt = padFilt;
+        this.reverbSend = reverbSend; this.shimmerSend = shimmerSend; this.stringsBus = stringsBus; this.padBus = padBus; this.padLevel = padLevel; this.padFilt = padFilt;
         this.delayL = delayL; this.delayR = delayR;
         this.birthsBus = birthsBus;
       },
-      syncPadChord: function (now, chordIdx, immediate) {
+      syncPadChord: function (now, chordIdx, immediate, forceGlide) {
         if (!this.ctx || this.padVoices.length === 0) return;
-        if (!immediate && chordIdx === this.activePadChord) return;
+        if (!immediate && !forceGlide && chordIdx === this.activePadChord) return;
         this.activePadChord = chordIdx;
-        var rootHz = CHORD_PALETTES[chordIdx].padRootHz;
-        var tc = immediate ? 0.05 : 1.35;
+        var rootHz = CHORD_PALETTES[chordIdx].padRootHz * (this.conductor ? this.conductor.rootRatio : 1.0);
+        var tc = immediate ? 0.05 : forceGlide ? 3.2 : 1.35;
         for (var i = 0; i < this.padVoices.length; i++) {
           var v = this.padVoices[i];
           var detF = i === 1 ? 1.0022 : i === 0 ? 0.9985 : 1.0;
@@ -2472,10 +2629,45 @@
         if (this.filt && now >= this.breathDipUntil) this.filt.frequency.setTargetAtTime(cutoff, now, 1.1);
         return cutoff;
       },
-      playVoice: function (buf, startT, gainLvl, panVal, delayAmt, revAmt, cents, section) {
+      playChildOvertone: function (freqHz, startT, panVal, focusBoost) {
+        if (!this.ctx || !this.dry) return;
+        var ctx = this.ctx, fb = Math.max(0, Math.min(1, focusBoost || 0));
+        var osc = ctx.createOscillator(), osc2 = ctx.createOscillator();
+        osc.type = 'sine'; osc2.type = 'sine';
+        var ratio = Math.pow(2, (this.conductor ? this.conductor.transposeCents : 0) / 1200);
+        osc.frequency.setValueAtTime(freqHz * ratio, startT);
+        osc2.frequency.setValueAtTime(freqHz * ratio * 1.5, startT);
+        var env = ctx.createGain();
+        // Delicate high harmonic overtone that cuts off abruptly mid-decay at 0.38s (life cut short)
+        env.gain.setValueAtTime(0.0001, startT);
+        env.gain.linearRampToValueAtTime(0.11 * (1 + fb * 0.35), startT + 0.025);
+        env.gain.exponentialRampToValueAtTime(0.045, startT + 0.37);
+        env.gain.linearRampToValueAtTime(0.0001, startT + 0.385);
+        var g2 = ctx.createGain(); g2.gain.setValueAtTime(0.28, startT);
+        osc.connect(env); osc2.connect(g2); g2.connect(env);
+        var normP = Math.max(-1.0, Math.min(1.0, panVal));
+        var rawL = Math.pow(Math.max(0, (1 - normP) * 0.5), 1.45);
+        var rawR = Math.pow(Math.max(0, (1 + normP) * 0.5), 1.45);
+        var energy = Math.sqrt(rawL * rawL + rawR * rawR) || 1;
+        var gL = ctx.createGain(), gR = ctx.createGain(), pm = ctx.createChannelMerger(2);
+        gL.gain.setValueAtTime(rawL / energy, startT); gR.gain.setValueAtTime(rawR / energy, startT);
+        env.connect(gL); env.connect(gR); gL.connect(pm, 0, 0); gR.connect(pm, 0, 1);
+        pm.connect(this.dry);
+        var wet = ctx.createGain(); wet.gain.setValueAtTime(Math.max(0.06, 0.35 * (1 - fb * 0.85)), startT);
+        pm.connect(wet); wet.connect(this.reverbSend);
+        osc.onended = function () { osc.disconnect(); osc2.disconnect(); g2.disconnect(); env.disconnect(); gL.disconnect(); gR.disconnect(); pm.disconnect(); wet.disconnect(); };
+        osc.start(startT); osc2.start(startT);
+        osc.stop(startT + 0.42); osc2.stop(startT + 0.42);
+      },
+      playVoice: function (buf, startT, gainLvl, panVal, delayAmt, revAmt, cents, section, focusBoost, shimAmt) {
         var ctx = this.ctx, src = ctx.createBufferSource();
         src.buffer = buf;
-        if (cents) src.playbackRate.setValueAtTime(Math.pow(2, cents / 1200), startT);
+        var totalCents = (cents || 0) + (section !== 'player' && this.conductor ? this.conductor.transposeCents : 0);
+        if (totalCents) src.playbackRate.setValueAtTime(Math.pow(2, totalCents / 1200), startT);
+        var fb = Math.max(0, Math.min(1, focusBoost || 0));
+        // Acoustic Witness Aperture: looking closely strips away dreamy reverb/delay into stark close-mic intimacy
+        var wetScale = Math.max(0.08, 1.0 - fb * 0.88);
+        var dryScale = 1.0 + fb * 0.42;
         var vg = ctx.createGain();
         vg.gain.setValueAtTime(gainLvl, startT);
         src.connect(vg);
@@ -2492,27 +2684,33 @@
         gainR.connect(panMerger, 0, 1);
         var self = this;
         var cleanupPan = function () { src.disconnect(); vg.disconnect(); gainL.disconnect(); gainR.disconnect(); panMerger.disconnect(); };
-        if (section === 'strings' && this.stringsBus) {
+        if (section === 'strings' && this.stringsBus && fb <= 0.12) {
           panMerger.connect(this.stringsBus);
           this.strVoices++;
           src.onended = function () { self.strVoices = Math.max(0, self.strVoices - 1); cleanupPan(); };
           src.start(startT);
           return;
         }
-        if (section === 'births' && this.birthsBus) {
+        if (section === 'births' && this.birthsBus && fb <= 0.12) {
           panMerger.connect(this.birthsBus);
           this.voices++;
           src.onended = function () { self.voices = Math.max(0, self.voices - 1); cleanupPan(); };
           src.start(startT);
           return;
         }
-        var dSend = ctx.createGain(); dSend.gain.setValueAtTime(delayAmt, startT);
-        var rSend = ctx.createGain(); rSend.gain.setValueAtTime(revAmt, startT);
-        panMerger.connect(this.dry);
+        var dDry = ctx.createGain(); dDry.gain.setValueAtTime(dryScale * (section === 'births' ? this.sections.births : section === 'strings' ? this.sections.strings * 0.6 : 1.0), startT);
+        var dSend = ctx.createGain(); dSend.gain.setValueAtTime((delayAmt || 0) * wetScale, startT);
+        var rSend = ctx.createGain(); rSend.gain.setValueAtTime((revAmt || 0) * wetScale, startT);
+        var sSend = null;
+        panMerger.connect(dDry); dDry.connect(this.dry);
         panMerger.connect(dSend); dSend.connect(this.delaySend);
         panMerger.connect(rSend); rSend.connect(this.reverbSend);
+        if (shimAmt && this.shimmerSend) {
+          sSend = ctx.createGain(); sSend.gain.setValueAtTime(shimAmt * wetScale, startT);
+          panMerger.connect(sSend); sSend.connect(this.shimmerSend);
+        }
         this.voices++;
-        src.onended = function () { self.voices = Math.max(0, self.voices - 1); cleanupPan(); dSend.disconnect(); rSend.disconnect(); };
+        src.onended = function () { self.voices = Math.max(0, self.voices - 1); cleanupPan(); dDry.disconnect(); dSend.disconnect(); rSend.disconnect(); if (sSend) sSend.disconnect(); };
         src.start(startT);
       },
       enable: function () {
@@ -2565,7 +2763,7 @@
             this.beatSlotPitches.push(p60);
             var bPos60 = beatB % barDur, bAcc60 = (bPos60 < 0.08 || bPos60 > barDur - 0.08) ? 1.12 : 1.0;
             var stackTrim = this.beatSlotPitches.length === 1 ? 0.88 : this.beatSlotPitches.length === 2 ? 0.74 : 0.64;
-            this.playVoice(this.birthBufs[p60], start60, stackTrim * focusMult * bAcc60, panVal, 0.72, 0.65, (Math.random() - 0.5) * 4, 'births');
+            this.playVoice(this.birthBufs[p60], start60, stackTrim * focusMult * bAcc60, panVal, 0.72, 0.65, (Math.random() - 0.5) * 4, 'births', focusBoost, 0.25);
             return;
           }
           var nextB = Math.ceil(relNow / 0.25) * 0.25;
@@ -2577,7 +2775,7 @@
           this.lastBirthSlot = relB;
           var bIdx = this.selectPitch('birth', relB, xNorm);
           var bPos = relB % 2.0, bAcc = (bPos < 0.08 || bPos > 1.92) ? 1.12 : 1.0;
-          this.playVoice(this.birthBufs[bIdx], startB, 0.92 * focusMult * bAcc, panVal, 0.72, 0.65, (Math.random() - 0.5) * 5, 'births');
+          this.playVoice(this.birthBufs[bIdx], startB, 0.92 * focusMult * bAcc, panVal, 0.72, 0.65, (Math.random() - 0.5) * 5, 'births', focusBoost, 0.22);
           return;
         }
 
@@ -2594,16 +2792,16 @@
         var dPos = peakClock % barDur, dAcc = (dPos < 0.08 || dPos > barDur - 0.08) ? 1.12 : 1.0;
 
         if (cat === 'child') {
-          if (this.voices < this.maxVoices && this.childBufs[chordIdx]) {
-            this.playVoice(this.childBufs[chordIdx], startT, 0.88 * focusMult, panVal, 0.42, 0.55, 0, 'deaths');
-            this.hushStart = startT + 0.96;
-            this.hushEnd = this.hushStart + 0.26;
+          if (this.voices < this.maxVoices) {
+            this.playChildOvertone(CHORD_PALETTES[chordIdx].childHz, startT, panVal, focusBoost);
+            this.hushStart = startT + 0.42;
+            this.hushEnd = this.hushStart + 0.24;
           }
           return;
         }
         if (cat === 'accident') {
           if (this.voices < this.maxVoices && this.rimBuf) {
-            this.playVoice(this.rimBuf, startT + 0.0625, 0.78 * focusMult, panVal, 0.26, 0.18, (Math.random() - 0.5) * 80, 'deaths');
+            this.playVoice(this.rimBuf, startT + 0.0625, 0.78 * focusMult, panVal, 0.26, 0.18, (Math.random() - 0.5) * 80, 'deaths', focusBoost);
           }
           return;
         }
@@ -2619,7 +2817,7 @@
           if (this.voices < this.maxVoices && relD - this.lastBassEmit >= 0.72) {
             this.lastBassEmit = relD;
             var shIdx = this.selectPitch('death', peakClock, xNorm);
-            this.playVoice(this.deathBufs[shIdx], startT, 0.8 * focusMult, panVal, 0.2, 0.35, 0, 'deaths');
+            this.playVoice(this.deathBufs[shIdx], startT, 0.8 * focusMult, panVal, 0.2, 0.35, 0, 'deaths', focusBoost);
           }
           return;
         }
@@ -2633,13 +2831,13 @@
             this.filt.frequency.setTargetAtTime(restoredCut, startT + 1.65, 0.85);
           }
           if (this.voices < this.maxVoices && this.warBufs[chordIdx]) {
-            this.playVoice(this.warBufs[chordIdx], startT, 0.92 * focusMult, panVal, 0.24, 0.52, 0, 'deaths');
+            this.playVoice(this.warBufs[chordIdx], startT, 0.92 * focusMult, panVal, 0.24, 0.52, 0, 'deaths', focusBoost);
           }
           return;
         }
         if (cat === 'violence') {
           if (this.voices < this.maxVoices && this.fracBufs[chordIdx]) {
-            this.playVoice(this.fracBufs[chordIdx], startT, 0.85 * focusMult, panVal, 0.16, 0.14, 0, 'deaths');
+            this.playVoice(this.fracBufs[chordIdx], startT, 0.85 * focusMult, panVal, 0.16, 0.14, 0, 'deaths', focusBoost);
           }
           return;
         }
@@ -2647,13 +2845,13 @@
         if (this.voices < this.maxVoices && relD - this.lastBassEmit >= (is60 ? 0.95 : 0.75)) {
           this.lastBassEmit = relD;
           var dIdx = this.selectPitch('death', peakClock, xNorm);
-          this.playVoice(this.deathBufs[dIdx], startT, 0.92 * focusMult * dAcc, panVal, 0.25, 0.42, (Math.random() - 0.5) * 5, 'deaths');
+          this.playVoice(this.deathBufs[dIdx], startT, 0.92 * focusMult * dAcc, panVal, 0.25, 0.42, (Math.random() - 0.5) * 5, 'deaths', focusBoost);
         }
         if (cat === 'natural-full' && this.strVoices < this.maxStrVoices && relD - this.lastStrTrig >= 1.85) {
           var sChord = Math.floor((relD + 1.0) / chordDur) % CHORD_PALETTES.length;
           if (this.stringBufs[sChord]) {
             this.lastStrTrig = relD;
-            this.playVoice(this.stringBufs[sChord], startT, 1.0 * focusMult, panVal, 0.34, 0.95, (Math.random() - 0.5) * 4, 'strings');
+            this.playVoice(this.stringBufs[sChord], startT, 1.0 * focusMult, panVal, 0.34, 0.95, (Math.random() - 0.5) * 4, 'strings', focusBoost, 0.38);
           }
         }
       }
@@ -2717,6 +2915,19 @@
     var nextEmber = sampleExp(EMBER_RATE);
     var embers = [];
     var ghostScars = [];
+    var displacedTrails = [];
+    var nextDisplaced = 0.8, nextFaultPulse = 0.32;
+    function spawnDisplacedTrail(x, y, dx, dy) {
+      if (displacedTrails.length >= 130) displacedTrails.shift();
+      var ang = Math.atan2(dy || 0, dx || -1) + (Math.random() - 0.5) * 0.72;
+      var spd = 0.0014 + Math.random() * 0.0016;
+      displacedTrails.push({
+        x: x, y: y, ox: x, oy: y,
+        vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd,
+        sway: Math.random() * Math.PI * 2,
+        age: 0, dur: 9.0 + Math.random() * 6.0
+      });
+    }
     var sessionSec = 0, sessionBorn = 0, sessionDied = 0, sessionHomicides = 0, sessionConflict = 0, sessionViolenceFloat = 0;
     var elapsed = 0, paused = false, kioskMode = false, userMutedAudio = false, timeMode = '1s1yr', emberMode = 'always', guiVisible = false, hudHovered = false, notesOpen = false, guiIdleTimer = null, kioskToastTimer = null;
 
@@ -3082,8 +3293,39 @@
         sessionConflict++;
         if (ghostScars.length >= 260) ghostScars.shift();
         ghostScars.push({ x: wX, y: wY, age: 0, dur: 70 + Math.random() * 20, isWar: true });
+        for (var dtI = 0; dtI < 3; dtI++) spawnDisplacedTrail(wX, wY, wp.dispX, wp.dispY);
         audio.ping('death', wX, wTi, lensFocusFor(wX, wY), 'war');
         nextWar += sampleExp(WAR_RATE);
+      }
+
+      // Ambient forced-displacement trickle from active conflict zones
+      nextDisplaced -= dt;
+      if (nextDisplaced <= 0) {
+        var dpz = sampleWarZone();
+        spawnDisplacedTrail((dpz.lon + 180) / 360, latToMercY(dpz.lat), dpz.dispX, dpz.dispY);
+        nextDisplaced = 0.7 + Math.random() * 1.1;
+      }
+      for (var dti = displacedTrails.length - 1; dti >= 0; dti--) {
+        var tr = displacedTrails[dti];
+        tr.age += dt;
+        if (tr.age >= tr.dur) { displacedTrails.splice(dti, 1); continue; }
+        var sw = Math.sin(tr.age * 0.9 + tr.sway) * 0.00022;
+        tr.x += (tr.vx - tr.vy * sw * 120) * dt;
+        tr.y += (tr.vy + tr.vx * sw * 120) * dt;
+      }
+
+      // Contested border fault-line micro-fractures in the 2D wavefield
+      nextFaultPulse -= dt;
+      if (nextFaultPulse <= 0) {
+        nextFaultPulse = 0.24 + Math.random() * 0.22;
+        if (frameImpulses.length < 8) {
+          var fl = FAULT_LINES[Math.floor(Math.random() * FAULT_LINES.length)];
+          var seg = Math.floor(Math.random() * (fl.length - 1));
+          var uF = Math.random();
+          var fLat = fl[seg][0] + (fl[seg + 1][0] - fl[seg][0]) * uF;
+          var fLon = fl[seg][1] + (fl[seg + 1][1] - fl[seg][1]) * uF;
+          frameImpulses.push({ x: (fLon + 180) / 360, y: latToMercY(fLat), strength: (Math.random() < 0.5 ? -0.18 : 0.16), radius: 0.0065 });
+        }
       }
 
       sessionSec += dt;
@@ -3177,6 +3419,7 @@
       if (!paused) {
         step(dt, solar);
         audio.tickEvolution(syncUi);
+        audio.tickGenerative();
       }
 
       var profile;
@@ -3188,6 +3431,58 @@
         ensureFallbackBackdrop(solar, nowMs);
         profile = fallbackProfile;
         if (backdropCanvas) ctx.drawImage(backdropCanvas, 0, 0, width, height);
+      }
+
+      // Border tension fault-line silent static (subtle fractured micro-ticks where peace refuses to settle)
+      if (!reducedMotion) {
+        ctx.save();
+        ctx.lineWidth = 0.6;
+        for (var fli = 0; fli < FAULT_LINES.length; fli++) {
+          var flPts = FAULT_LINES[fli];
+          for (var fsi = 0; fsi < flPts.length - 1; fsi++) {
+            var x0 = ((flPts[fsi][1] + 180) / 360) * width, y0 = latToMercY(flPts[fsi][0]) * height;
+            var x1 = ((flPts[fsi + 1][1] + 180) / 360) * width, y1 = latToMercY(flPts[fsi + 1][0]) * height;
+            var dxF = x1 - x0, dyF = y1 - y0, lenF = Math.hypot(dxF, dyF);
+            if (lenF < 2) continue;
+            var nxF = -dyF / lenF, nyF = dxF / lenF;
+            var ticks = Math.max(3, Math.min(10, Math.floor(lenF / 5)));
+            for (var tk = 0; tk < ticks; tk++) {
+              var hS = Math.sin(fli * 41.3 + fsi * 19.7 + tk * 12.9898 + Math.floor(elapsed * 9) * 3.17) * 43758.5453;
+              var rndS = hS - Math.floor(hS);
+              if (rndS < 0.56) continue;
+              var tF = (tk + rndS) / ticks;
+              var fx = x0 + dxF * tF, fy = y0 + dyF * tF;
+              var jit = (rndS - 0.56) * 8.5;
+              var fAlpha = (rndS - 0.56) * 0.26;
+              ctx.strokeStyle = 'rgba(218,222,232,' + fAlpha.toFixed(3) + ')';
+              ctx.beginPath();
+              ctx.moveTo(fx - nxF * jit, fy - nyF * jit);
+              ctx.lineTo(fx + nxF * jit, fy + nyF * jit);
+              ctx.stroke();
+            }
+          }
+        }
+        ctx.restore();
+      }
+
+      // Displacement & refugee trails: quiet ash-grey streams drifting away from conflict scars
+      if (displacedTrails.length > 0) {
+        ctx.save();
+        ctx.lineWidth = 0.7;
+        for (var tri = 0; tri < displacedTrails.length; tri++) {
+          var trD = displacedTrails[tri];
+          var trP = Math.min(1, trD.age / trD.dur);
+          var trEnv = (trP < 0.14 ? trP / 0.14 : Math.pow(1 - (trP - 0.14) / 0.86, 1.4));
+          var trA = trEnv * 0.34;
+          if (trA <= 0.008) continue;
+          var tx = trD.x * width, ty = trD.y * height;
+          var tailX = (trD.x - trD.vx * 1.8) * width, tailY = (trD.y - trD.vy * 1.8) * height;
+          ctx.strokeStyle = 'rgba(188,192,202,' + (trA * 0.65).toFixed(3) + ')';
+          ctx.beginPath(); ctx.moveTo(tailX, tailY); ctx.lineTo(tx, ty); ctx.stroke();
+          ctx.fillStyle = 'rgba(212,215,224,' + trA.toFixed(3) + ')';
+          ctx.beginPath(); ctx.arc(tx, ty, 0.85, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.restore();
       }
 
       if (ghostScars.length > 0) {
@@ -3241,28 +3536,40 @@
           var isFull = p.deathCategory === 'natural-full';
           var isWar = p.deathCategory === 'war';
           var isMurder = p.deathCategory === 'violence';
+          var isChild = p.deathCategory === 'child';
           var isRed = isWar || isMurder;
-          var isSud = p.deathCategory === 'child' || p.deathCategory === 'accident' || isMurder;
-          var eDur2 = isFull ? EXTINGUISH_SEC * 1.25 : isWar ? EXTINGUISH_SEC * 1.1 : isMurder ? EXTINGUISH_SEC * 0.95 : isSud ? EXTINGUISH_SEC * 0.72 : EXTINGUISH_SEC;
+          var isSud = isChild || p.deathCategory === 'accident' || isMurder;
+          var eDur2 = isFull ? EXTINGUISH_SEC * 1.25 : isWar ? EXTINGUISH_SEC * 1.1 : isMurder ? EXTINGUISH_SEC * 0.95 : isChild ? EXTINGUISH_SEC * 0.92 : isSud ? EXTINGUISH_SEC * 0.72 : EXTINGUISH_SEC;
           var eProg = Math.min(1, p.phaseAge / eDur2);
-          var collapse = 1 - Math.pow(eProg, isSud ? 1.45 : isWar ? 1.35 : 1.18), fd = Math.pow(1 - eProg, isFull ? 1.35 : isRed ? 1.35 : 1.65);
-          var rIn = Math.min(1, eProg / 0.14), rOut = Math.pow(1 - eProg, 0.85);
-          var maxDR = isFull ? (reducedMotion ? 28 : 54) : isRed ? (reducedMotion ? 20 : 38) : isSud ? (reducedMotion ? 16 : 30) : (reducedMotion ? 24 : 44);
-          rRad = Math.max(0.5, collapse * maxDR); rA = rIn * rOut * (isRed ? 0.85 : isFull ? 0.48 : 0.36);
-          alpha = Math.max(0, (isRed ? 1.0 : isFull ? 0.72 : Math.max(0.2, p.baseLuminance * ageFactor)) * fd);
-          cRad = p.radius * (isRed ? 0.65 + 1.25 * fd : isFull ? 0.4 + 1.05 * fd : 0.2 + 0.75 * fd);
-          hRad = (isRed ? 12 + collapse * 24 : isFull ? 10 + (1 - eProg) * 26 : 4 + collapse * 18) * fd; hA = rIn * fd * (isRed ? 0.82 : isFull ? 0.54 : 0.34);
-          if (isFull || isWar) {
-            var oR = 4 + (1 - Math.pow(1 - eProg, 2.4)) * (reducedMotion ? 22 : isWar ? 36 : 44);
-            var oA = rIn * Math.pow(1 - eProg, 1.35) * (isWar ? 0.68 : 0.42);
-            if (oR > 0.5 && oA > 0.006) activeRings.push({ px: px, py: py, r: oR, alpha: oA, isDeath: true, isFull: isFull, isRed: isRed, seed: p.shimmerPhase + 1.7 });
+          if (isChild) {
+            // Preventable child mortality: fragile, tiny hollow ring that barely expands before vanishing
+            var cOut = 1 - Math.pow(1 - eProg, 2.2);
+            rRad = 1.4 + cOut * (reducedMotion ? 4.5 : 7.0);
+            rA = Math.min(1, eProg / 0.12) * Math.pow(1 - eProg, 1.55) * 0.56;
+            alpha = Math.pow(1 - eProg, 2.1) * 0.42;
+            cRad = 0.65 * (1 - eProg * 0.5);
+            hRad = 0; hA = 0;
+          } else {
+            var collapse = 1 - Math.pow(eProg, isSud ? 1.45 : isWar ? 1.35 : 1.18), fd = Math.pow(1 - eProg, isFull ? 1.35 : isRed ? 1.35 : 1.65);
+            var rIn = Math.min(1, eProg / 0.14), rOut = Math.pow(1 - eProg, 0.85);
+            var maxDR = isFull ? (reducedMotion ? 28 : 54) : isRed ? (reducedMotion ? 20 : 38) : isSud ? (reducedMotion ? 16 : 30) : (reducedMotion ? 24 : 44);
+            rRad = Math.max(0.5, collapse * maxDR); rA = rIn * rOut * (isRed ? 0.85 : isFull ? 0.48 : 0.36);
+            alpha = Math.max(0, (isRed ? 1.0 : isFull ? 0.72 : Math.max(0.2, p.baseLuminance * ageFactor)) * fd);
+            cRad = p.radius * (isRed ? 0.65 + 1.25 * fd : isFull ? 0.4 + 1.05 * fd : 0.2 + 0.75 * fd);
+            hRad = (isRed ? 12 + collapse * 24 : isFull ? 10 + (1 - eProg) * 26 : 4 + collapse * 18) * fd; hA = rIn * fd * (isRed ? 0.82 : isFull ? 0.54 : 0.34);
+            if (isFull || isWar) {
+              var oR = 4 + (1 - Math.pow(1 - eProg, 2.4)) * (reducedMotion ? 22 : isWar ? 36 : 44);
+              var oA = rIn * Math.pow(1 - eProg, 1.35) * (isWar ? 0.68 : 0.42);
+              if (oR > 0.5 && oA > 0.006) activeRings.push({ px: px, py: py, r: oR, alpha: oA, isDeath: true, isFull: isFull, isRed: isRed, seed: p.shimmerPhase + 1.7 });
+            }
           }
         }
 
         var isRedPt = p.phase === 'extinguishing' && (p.deathCategory === 'war' || p.deathCategory === 'violence');
+        var isChildPt = p.phase === 'extinguishing' && p.deathCategory === 'child';
         if (hRad > 0.5 && hA > 0.006) { ctx.globalAlpha = Math.min(1, hA); ctx.drawImage(isRedPt ? redGlowSprite : glowSprite, px - hRad, py - hRad, hRad * 2, hRad * 2); ctx.globalAlpha = 1; }
         if (rRad > 0.5 && rA > 0.006) {
-          activeRings.push({ px: px, py: py, r: rRad, alpha: rA, isDeath: p.phase === 'extinguishing', isFull: p.phase === 'extinguishing' && p.deathCategory === 'natural-full', isRed: isRedPt, seed: p.shimmerPhase });
+          activeRings.push({ px: px, py: py, r: rRad, alpha: rA, isDeath: p.phase === 'extinguishing', isFull: p.phase === 'extinguishing' && p.deathCategory === 'natural-full', isRed: isRedPt, isChild: isChildPt, seed: p.shimmerPhase });
         }
         if (p.phase === 'igniting' && p.phaseAge < 0.55) {
           var gA = Math.pow(1 - p.phaseAge / 0.55, 1.6) * 0.65, arm = 5 + (1 - p.phaseAge / 0.55) * 6;
@@ -3287,8 +3594,8 @@
           var rb = activeRings[rj];
           if (Math.hypot(ra.px - rb.px, ra.py - rb.py) < ra.r + rb.r + 3) { hasOv = true; break; }
         }
-        var rgbStr = ra.isRed ? '255,42,42,' : ra.isFull ? '255,255,255,' : ra.isDeath ? '196,202,212,' : '248,250,255,';
-        ctx.lineWidth = ra.isRed ? 1.3 : ra.isFull ? 1.15 : ra.isDeath ? 0.85 : 1.0;
+        var rgbStr = ra.isRed ? '255,42,42,' : ra.isChild ? '232,236,245,' : ra.isFull ? '255,255,255,' : ra.isDeath ? '196,202,212,' : '248,250,255,';
+        ctx.lineWidth = ra.isRed ? 1.3 : ra.isChild ? 0.65 : ra.isFull ? 1.15 : ra.isDeath ? 0.85 : 1.0;
         if (!hasOv || reducedMotion) {
           ctx.strokeStyle = 'rgba(' + rgbStr + ra.alpha.toFixed(3) + ')';
           ctx.beginPath(); ctx.arc(ra.px, ra.py, ra.r, 0, Math.PI * 2); ctx.stroke();
