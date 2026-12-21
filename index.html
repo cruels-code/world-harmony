@@ -593,9 +593,7 @@
     </div>
     <nav class="controls" aria-label="Installation controls">
       <button id="btn-audio" type="button" class="btn" aria-pressed="true">[SOUND: ON]</button>
-      <button id="btn-melody" type="button" class="btn">[MELODY: VOICE LED]</button>
-      <button id="btn-time" type="button" class="btn">[TIME: 1S=1YR]</button>
-      <button id="btn-notes" type="button" class="btn" aria-expanded="false">[SETTINGS]</button>
+      <button id="btn-notes" type="button" class="btn" aria-expanded="false">[ABOUT]</button>
     </nav>
   </header>
 
@@ -616,12 +614,7 @@
         <button id="btn-close-notes" type="button" class="btn" aria-label="Close installation notes">[CLOSE]</button>
       </div>
       <div class="dialog-body">
-        <p style="color: rgba(255,255,255,0.92);">An 8,000,000-particle monochrome HDR Web Mercator installation synchronized to Earth's live day and night terminator right now.</p>
-        <p>In Real Time mode, every particle holds a demographic age across NASA SEDAC GPWv4 2020 land density while ~4.18 births/sec permanently ignite into the field and ~2.00 deaths/sec permanently extinguish out of it; in 1s = 1yr mode, all 8,000,000 lives continuously cycle across their regional WHO life expectancy (54–85s). Over a breathing 1f–5f additive harmonic bed, phrased Karplus-Strong plucked births, reversed 3-beat bass deaths, and bowed waveguide strings for completed full natural lives dissolve through a stereo ping-pong delay into a 4.5s hall reverb, while premature losses shape rare accents and macro dynamics.</p>
-        <p>Deaths caused by armed conflict (including Russia's illegal invasion of Ukraine and other active global conflict zones) and murder break the monochrome field in bright red with diagonal scars and darkened harmonic dips.</p>
-        <p>Glide your pointer across the horizon to open a silent optical aperture—lifting local light and audio intimacy.</p>
-        <p style="font-size: 10px; color: rgba(255,255,255,0.45); letter-spacing: 0.1em;">OFFLINE DATA: NASA SEDAC GPWv4 2020 / UN WPP 2024 / WHO / UNODC / UCDP-ACLED</p>
-        <div class="dialog-section" aria-label="Visual legend">
+        <div class="dialog-section" style="border-top: none; padding-top: 0;" aria-label="Visual legend">
           <div class="legend-title">[VISUAL LEGEND]</div>
           <div class="legend-grid">
             <div class="legend-item">
@@ -705,58 +698,6 @@
             </div>
           </div>
         </div>
-        <div class="dialog-section">
-          <div class="slider-row">
-            <label id="vol-label" for="vol-slider">AUDIO LEVEL (55%)</label>
-            <input id="vol-slider" type="range" min="0" max="1" step="0.05" value="0.55" />
-          </div>
-          <div class="slider-row" style="align-items: flex-start; flex-direction: column; gap: 8px;">
-            <div style="width: 100%; display: flex; justify-content: space-between; align-items: baseline; gap: 10px;">
-              <span>ORCHESTRA</span>
-              <span id="ensemble-desc" style="font-size: 9px; color: rgba(255,255,255,0.48); letter-spacing: 0.06em;">PLUCKED STRINGS · REVERSED BASS · BOWED STRINGS</span>
-            </div>
-            <div class="controls" role="group" aria-label="Orchestra ensemble">
-              <button id="btn-ens-chamber" type="button" class="btn btn-primary" aria-pressed="true" style="min-height: 30px; padding: 4px 9px; font-size: 10px;">[CHAMBER]</button>
-              <button id="btn-ens-nocturne" type="button" class="btn" aria-pressed="false" style="min-height: 30px; padding: 4px 9px; font-size: 10px;">[NOCTURNE]</button>
-              <button id="btn-ens-felt" type="button" class="btn" aria-pressed="false" style="min-height: 30px; padding: 4px 9px; font-size: 10px;">[FELT]</button>
-              <button id="btn-ens-marimba" type="button" class="btn" aria-pressed="false" style="min-height: 30px; padding: 4px 9px; font-size: 10px;">[MARIMBA]</button>
-              <button id="btn-ens-aether" type="button" class="btn" aria-pressed="false" style="min-height: 30px; padding: 4px 9px; font-size: 10px;">[AETHER]</button>
-            </div>
-          </div>
-          <div class="slider-row">
-            <span>MELODY ENGINE</span>
-            <div class="controls">
-              <button id="btn-mode-motif" type="button" class="btn" aria-pressed="false" style="min-height: 30px; padding: 4px 10px; font-size: 10px;">[MOTIF]</button>
-              <button id="btn-mode-voice" type="button" class="btn btn-primary" aria-pressed="true" style="min-height: 30px; padding: 4px 10px; font-size: 10px;">[VOICE LED]</button>
-            </div>
-          </div>
-          <div class="slider-row">
-            <span>TEMPO / HARMONY</span>
-            <div class="controls">
-              <button id="btn-tempo-120" type="button" class="btn btn-primary" aria-pressed="true" style="min-height: 30px; padding: 4px 10px; font-size: 10px;">[120 BPM]</button>
-              <button id="btn-tempo-60" type="button" class="btn" aria-pressed="false" style="min-height: 30px; padding: 4px 10px; font-size: 10px;">[60 BPM CHORD]</button>
-            </div>
-          </div>
-          <div class="slider-row">
-            <span>TIME SCALE</span>
-            <div class="controls">
-              <button id="btn-time-real" type="button" class="btn" aria-pressed="false" style="min-height: 30px; padding: 4px 10px; font-size: 10px;">[REAL TIME]</button>
-              <button id="btn-time-1s1yr" type="button" class="btn btn-primary" aria-pressed="true" style="min-height: 30px; padding: 4px 10px; font-size: 10px;">[1S = 1YR]</button>
-            </div>
-          </div>
-          <div class="slider-row">
-            <span>VIOLENCE EMBERS</span>
-            <div class="controls" role="group" aria-label="Non-fatal violence embers">
-              <button id="btn-emb-always" type="button" class="btn btn-primary" aria-pressed="true" style="min-height: 30px; padding: 4px 9px; font-size: 10px;">[GLOBAL]</button>
-              <button id="btn-emb-aperture" type="button" class="btn" aria-pressed="false" style="min-height: 30px; padding: 4px 9px; font-size: 10px;">[APERTURE]</button>
-              <button id="btn-emb-off" type="button" class="btn" aria-pressed="false" style="min-height: 30px; padding: 4px 9px; font-size: 10px;">[OFF]</button>
-            </div>
-          </div>
-          <div class="controls">
-            <button id="btn-dialog-audio" type="button" class="btn btn-primary">[ENABLE SOUND]</button>
-            <button id="btn-dialog-pause" type="button" class="btn">[PAUSE]</button>
-          </div>
-        </div>
         <div class="dialog-section" aria-label="Session tally">
           <div class="legend-title">[WHILE YOU WATCHED · <span id="set-rec-time">00:00</span>]</div>
           <div class="settings-reckoning">
@@ -768,14 +709,7 @@
           </div>
         </div>
         <div class="dialog-section shortcuts">
-          <span>[M] SOUND</span>
-          <span>[V] MELODY</span>
-          <span>[E] ORCHESTRA</span>
-          <span>[B] 60 BPM</span>
-          <span>[T] TIME</span>
-          <span>[H] KIOSK</span>
-          <span>[SPACE] PAUSE</span>
-          <span>[ESC] CLOSE</span>
+          <span>[H] KIOSK MODE</span>
         </div>
       </div>
     </div>
@@ -2822,21 +2756,9 @@
     }
 
     var topbar = document.getElementById('topbar'), footer = document.getElementById('footer');
-    var btnAudio = document.getElementById('btn-audio'), btnDialogAudio = document.getElementById('btn-dialog-audio');
-    var btnMelody = document.getElementById('btn-melody'), btnModeMotif = document.getElementById('btn-mode-motif'), btnModeVoice = document.getElementById('btn-mode-voice');
-    var ensembleDesc = document.getElementById('ensemble-desc');
-    var ensembleBtns = {
-      chamber: document.getElementById('btn-ens-chamber'),
-      nocturne: document.getElementById('btn-ens-nocturne'),
-      felt: document.getElementById('btn-ens-felt'),
-      marimba: document.getElementById('btn-ens-marimba'),
-      aether: document.getElementById('btn-ens-aether')
-    };
-    var btnTempo120 = document.getElementById('btn-tempo-120'), btnTempo60 = document.getElementById('btn-tempo-60');
-    var btnTime = document.getElementById('btn-time'), btnTimeReal = document.getElementById('btn-time-real'), btnTime1s1yr = document.getElementById('btn-time-1s1yr');
-    var btnEmbAlways = document.getElementById('btn-emb-always'), btnEmbAperture = document.getElementById('btn-emb-aperture'), btnEmbOff = document.getElementById('btn-emb-off');
+    var btnAudio = document.getElementById('btn-audio');
     var btnNotes = document.getElementById('btn-notes');
-    var btnCloseNotes = document.getElementById('btn-close-notes'), btnDialogPause = document.getElementById('btn-dialog-pause');
+    var btnCloseNotes = document.getElementById('btn-close-notes');
     var notesDialog = document.getElementById('notes-dialog'), pausedTag = document.getElementById('paused-tag');
     var titleRitual = document.getElementById('title-ritual');
     var pauseReckoning = document.getElementById('pause-reckoning'), btnReckoningResume = document.getElementById('btn-reckoning-resume');
@@ -2890,23 +2812,6 @@
       if (setRecViolence) setRecViolence.textContent = vStr;
     }
     var metaUtc = document.getElementById('meta-utc'), metaLon = document.getElementById('meta-lon'), metaDecl = document.getElementById('meta-decl');
-    var volSlider = document.getElementById('vol-slider'), volLabel = document.getElementById('vol-label');
-
-    function syncRangeVisual(slider) {
-      slider.style.setProperty('--attr-min', slider.min || '0');
-      slider.style.setProperty('--attr-max', slider.max || '1');
-      slider.style.setProperty('--control-value', slider.value);
-    }
-
-    function syncMasterVolumeUi(v) {
-      var pct = Math.round(v * 100) + '%';
-      volSlider.value = String(v);
-      volSlider.setAttribute('aria-valuetext', pct);
-      volLabel.textContent = 'AUDIO LEVEL (' + pct + ')';
-      syncRangeVisual(volSlider);
-    }
-
-    syncMasterVolumeUi(audio.volume);
 
     function syncUi() {
       var showGui = !kioskMode && (guiVisible || notesOpen);
@@ -2924,45 +2829,10 @@
       btnAudio.textContent = audio.enabled ? '[SOUND: ON]' : '[ENABLE SOUND]';
       btnAudio.setAttribute('aria-pressed', String(audio.enabled));
       btnAudio.className = audio.enabled ? 'btn' : 'btn btn-primary';
-      btnDialogAudio.textContent = audio.enabled ? '[MUTE SOUND]' : '[ENABLE SOUND]';
-      btnDialogAudio.className = audio.enabled ? 'btn' : 'btn btn-primary';
-      btnMelody.textContent = audio.melodyMode === 'motif' ? '[MELODY: MOTIF]' : '[MELODY: VOICE LED]';
-      btnModeMotif.className = audio.melodyMode === 'motif' ? 'btn btn-primary' : 'btn';
-      btnModeMotif.setAttribute('aria-pressed', String(audio.melodyMode === 'motif'));
-      btnModeVoice.className = audio.melodyMode === 'voice-led' ? 'btn btn-primary' : 'btn';
-      btnModeVoice.setAttribute('aria-pressed', String(audio.melodyMode === 'voice-led'));
-      for (var ei = 0; ei < ENSEMBLE_ORDER.length; ei++) {
-        var ek = ENSEMBLE_ORDER[ei], eb = ensembleBtns[ek];
-        if (!eb) continue;
-        var activeE = audio.ensemble === ek;
-        eb.className = activeE ? 'btn btn-primary' : 'btn';
-        eb.setAttribute('aria-pressed', String(activeE));
-      }
-      if (ensembleDesc && ENSEMBLE_SPECS[audio.ensemble]) {
-        ensembleDesc.textContent = audio.morph.active && audio.morph.target
-          ? ('FADING → ' + ENSEMBLE_SPECS[audio.morph.target].label + ' (' + audio.morph.step + '/4)')
-          : ENSEMBLE_SPECS[audio.ensemble].desc;
-      }
-      btnTempo120.className = audio.tempoMode === '120' ? 'btn btn-primary' : 'btn';
-      btnTempo120.setAttribute('aria-pressed', String(audio.tempoMode === '120'));
-      btnTempo60.className = audio.tempoMode === '60' ? 'btn btn-primary' : 'btn';
-      btnTempo60.setAttribute('aria-pressed', String(audio.tempoMode === '60'));
-      btnTime.textContent = timeMode === 'realtime' ? '[TIME: REAL]' : '[TIME: 1S=1YR]';
-      btnTimeReal.className = timeMode === 'realtime' ? 'btn btn-primary' : 'btn';
-      btnTimeReal.setAttribute('aria-pressed', String(timeMode === 'realtime'));
-      btnTime1s1yr.className = timeMode === '1s1yr' ? 'btn btn-primary' : 'btn';
-      btnTime1s1yr.setAttribute('aria-pressed', String(timeMode === '1s1yr'));
-      btnEmbAlways.className = emberMode === 'always' ? 'btn btn-primary' : 'btn';
-      btnEmbAlways.setAttribute('aria-pressed', String(emberMode === 'always'));
-      btnEmbAperture.className = emberMode === 'aperture' ? 'btn btn-primary' : 'btn';
-      btnEmbAperture.setAttribute('aria-pressed', String(emberMode === 'aperture'));
-      btnEmbOff.className = emberMode === 'off' ? 'btn btn-primary' : 'btn';
-      btnEmbOff.setAttribute('aria-pressed', String(emberMode === 'off'));
       btnNotes.setAttribute('aria-expanded', String(notesOpen));
       btnNotes.className = notesOpen ? 'btn btn-primary' : 'btn';
       notesDialog.className = notesOpen ? 'dialog-backdrop open' : 'dialog-backdrop';
       pausedTag.style.display = paused ? 'inline' : 'none';
-      btnDialogPause.textContent = paused ? '[RESUME]' : '[PAUSE]';
       if (pauseReckoning) {
         var showRec = paused && !notesOpen;
         pauseReckoning.className = showRec ? 'open' : '';
@@ -3053,43 +2923,15 @@
     }
 
     btnAudio.addEventListener('click', toggleAudio);
-    btnDialogAudio.addEventListener('click', toggleAudio);
-    btnMelody.addEventListener('click', function () { setMelodyMode(audio.melodyMode === 'motif' ? 'voice-led' : 'motif'); });
-    btnModeMotif.addEventListener('click', function () { setMelodyMode('motif'); });
-    btnModeVoice.addEventListener('click', function () { setMelodyMode('voice-led'); });
-    btnTempo120.addEventListener('click', function () { setTempoMode('120'); });
-    btnTempo60.addEventListener('click', function () { setTempoMode('60'); });
-    for (var ebi = 0; ebi < ENSEMBLE_ORDER.length; ebi++) {
-      (function (id) {
-        if (ensembleBtns[id]) ensembleBtns[id].addEventListener('click', function () { setEnsemble(id); });
-      })(ENSEMBLE_ORDER[ebi]);
-    }
-    btnTime.addEventListener('click', function () { setTimeMode(timeMode === 'realtime' ? '1s1yr' : 'realtime'); });
-    btnTimeReal.addEventListener('click', function () { setTimeMode('realtime'); });
-    btnTime1s1yr.addEventListener('click', function () { setTimeMode('1s1yr'); });
-    btnEmbAlways.addEventListener('click', function () { setEmberMode('always'); });
-    btnEmbAperture.addEventListener('click', function () { setEmberMode('aperture'); });
-    btnEmbOff.addEventListener('click', function () { setEmberMode('off'); });
     canvas.addEventListener('click', function () { if (!audio.enabled && !notesOpen) audio.enable().then(syncUi); });
     btnNotes.addEventListener('click', function () { notesOpen = !notesOpen; syncUi(); });
     btnCloseNotes.addEventListener('click', function () { notesOpen = false; syncUi(); });
     notesDialog.addEventListener('click', function (e) { if (e.target === notesDialog) { notesOpen = false; syncUi(); } });
-    btnDialogPause.addEventListener('click', function () { setPausedState(!paused); });
     if (btnReckoningResume) btnReckoningResume.addEventListener('click', function () { setPausedState(false); });
-    volSlider.addEventListener('input', function () {
-      var v = parseFloat(volSlider.value); audio.volume = v; audio.syncGain();
-      syncMasterVolumeUi(v);
-    });
     window.addEventListener('keydown', function (e) {
       if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
       if (!ritualDismissed) dismissTitleRitual(false);
-      if (e.key === 'm' || e.key === 'M') toggleAudio();
-      else if (e.key === 'v' || e.key === 'V') setMelodyMode(audio.melodyMode === 'motif' ? 'voice-led' : 'motif');
-      else if (e.key === 'e' || e.key === 'E') { var nxtE = ENSEMBLE_ORDER[(ENSEMBLE_ORDER.indexOf(audio.ensemble) + 1) % ENSEMBLE_ORDER.length]; setEnsemble(nxtE); }
-      else if (e.key === 'b' || e.key === 'B') setTempoMode(audio.tempoMode === '60' ? '120' : '60');
-      else if (e.key === 't' || e.key === 'T') setTimeMode(timeMode === 'realtime' ? '1s1yr' : 'realtime');
-      else if (e.key === 'h' || e.key === 'H') toggleKioskMode();
-      else if (e.key === ' ') { e.preventDefault(); setPausedState(!paused); }
+      if (e.key === 'h' || e.key === 'H') toggleKioskMode();
       else if (e.key === 'Escape') {
         if (notesOpen) { notesOpen = false; syncUi(); }
         else if (kioskMode) { toggleKioskMode(); }
