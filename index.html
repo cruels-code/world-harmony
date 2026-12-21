@@ -477,8 +477,8 @@
 
     .reckoning-grid {
       display: grid;
-      grid-template-columns: repeat(5, minmax(0, 1fr));
-      gap: 18px 12px;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 18px 10px;
       margin-bottom: 24px;
     }
 
@@ -501,6 +501,10 @@
 
     .reckoning-val.red {
       color: #e84844;
+    }
+
+    .reckoning-val.amber {
+      color: #e49e56;
     }
 
     .reckoning-lbl {
@@ -529,8 +533,8 @@
 
     .settings-reckoning {
       display: grid;
-      grid-template-columns: repeat(5, minmax(0, 1fr));
-      gap: 10px 8px;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 10px 6px;
       padding: 10px 0 4px;
       text-align: center;
     }
@@ -588,6 +592,7 @@
         <div class="reckoning-cell"><span id="rec-died" class="reckoning-val muted">0</span><span class="reckoning-lbl">DIED</span></div>
         <div class="reckoning-cell"><span id="rec-homicides" class="reckoning-val red">0</span><span class="reckoning-lbl">HOMICIDES</span></div>
         <div class="reckoning-cell"><span id="rec-conflict" class="reckoning-val red">0</span><span class="reckoning-lbl">CONFLICT</span></div>
+        <div class="reckoning-cell"><span id="rec-hate" class="reckoning-val amber">0</span><span class="reckoning-lbl">HATE CRIMES</span></div>
         <div class="reckoning-cell"><span id="rec-violence" class="reckoning-val red">0</span><span class="reckoning-lbl">ACTS OF VIOLENCE</span></div>
       </div>
       <button id="btn-reckoning-resume" type="button" class="reckoning-hint">[SPACE] RESUME</button>
@@ -684,6 +689,16 @@
             </div>
             <div class="legend-item">
               <svg class="legend-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <polygon points="12,4 20,12 12,20 4,12" fill="none" stroke="#e49e56" stroke-width="1.2"/>
+                <polygon points="12,8 16,12 12,16 8,12" fill="none" stroke="rgba(228,158,86,0.55)" stroke-width="0.9"/>
+              </svg>
+              <div class="legend-copy">
+                <span class="legend-label" style="color: #e49e56;">HATE CRIMES (◇)</span>
+                <span class="legend-desc">Real-time racism, misogyny, sexuality &amp; bias (~13/min)</span>
+              </div>
+            </div>
+            <div class="legend-item">
+              <svg class="legend-icon" viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M2 12 Q6 7 10 12 T18 12 T22 12" fill="none" stroke="rgba(220,226,238,0.8)" stroke-width="1.1"/>
                 <path d="M2 16 Q6 13 10 16 T18 16 T22 16" fill="none" stroke="rgba(220,226,238,0.38)" stroke-width="0.9"/>
               </svg>
@@ -714,6 +729,7 @@
             <div class="reckoning-cell"><span id="set-rec-died" class="reckoning-val muted">0</span><span class="reckoning-lbl">DIED</span></div>
             <div class="reckoning-cell"><span id="set-rec-homicides" class="reckoning-val red">0</span><span class="reckoning-lbl">HOMICIDES</span></div>
             <div class="reckoning-cell"><span id="set-rec-conflict" class="reckoning-val red">0</span><span class="reckoning-lbl">CONFLICT</span></div>
+            <div class="reckoning-cell"><span id="set-rec-hate" class="reckoning-val amber">0</span><span class="reckoning-lbl">HATE</span></div>
             <div class="reckoning-cell"><span id="set-rec-violence" class="reckoning-val red">0</span><span class="reckoning-lbl">VIOLENCE</span></div>
           </div>
         </div>
@@ -737,6 +753,8 @@
     var WAR_RATE = 0.008;
     // Real-time geolocated non-fatal violence particles (~42/sec ≈ 2,520/min globally)
     var EMBER_RATE = 42.0;
+    // Real-time geolocated hate crimes & bias incidents (racism, misogyny, sexuality, religion ~13/min globally)
+    var HATE_RATE = 0.22;
     var IGNITE_SEC = 1.9;
     var EXTINGUISH_SEC = 2.25;
     var TARGET_GPU_COUNT = 8000000;
@@ -2897,7 +2915,9 @@
     var nextDeath = sampleExp(DEATH_RATE) * 0.5;
     var nextWar = sampleExp(WAR_RATE) * 0.35;
     var nextEmber = sampleExp(EMBER_RATE);
+    var nextHate = sampleExp(HATE_RATE) * 0.4;
     var embers = [];
+    var hateCrimes = [];
     var ghostScars = [];
     var displacedTrails = [];
     var nextDisplaced = 0.8, nextFaultPulse = 0.32;
@@ -2912,7 +2932,7 @@
         age: 0, dur: 9.0 + Math.random() * 6.0
       });
     }
-    var sessionSec = 0, sessionBorn = 0, sessionDied = 0, sessionHomicides = 0, sessionConflict = 0, sessionViolenceFloat = 0;
+    var sessionSec = 0, sessionBorn = 0, sessionDied = 0, sessionHomicides = 0, sessionConflict = 0, sessionHate = 0, sessionViolenceFloat = 0;
     var elapsed = 0, paused = false, kioskMode = false, sphereMode = false, userMutedAudio = false, timeMode = '1s1yr', emberMode = 'always', guiVisible = false, hudHovered = false, notesOpen = false, guiIdleTimer = null, kioskToastTimer = null;
     // 3D Sphere Globe state (toggled via Space bar, transparent with distance fog & fluid 4.2s 3D folding morph)
     var sphereT = 0, sphereMorph = 0, sphereYaw = -0.35, spherePitch = 0.24, sphereVelYaw = 0, sphereVelPitch = 0;
@@ -3014,6 +3034,15 @@
       gctx.fillStyle = gr; gctx.fillRect(0, 0, 64, 64);
       return c;
     })();
+    var amberGlowSprite = (function () {
+      var c = document.createElement('canvas'); c.width = 64; c.height = 64;
+      var gctx = c.getContext('2d');
+      var gr = gctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+      gr.addColorStop(0, 'rgba(240,176,98,0.92)'); gr.addColorStop(0.28, 'rgba(224,148,74,0.48)');
+      gr.addColorStop(0.62, 'rgba(186,108,44,0.14)'); gr.addColorStop(1, 'rgba(186,108,44,0)');
+      gctx.fillStyle = gr; gctx.fillRect(0, 0, 64, 64);
+      return c;
+    })();
 
     var backdropCanvas = null, atmoCanvas = null, backdropW = 0, backdropH = 0, lastBackdropMs = -10000, fallbackProfile = [];
     function ensureFallbackBackdrop(solar, nowMs) {
@@ -3057,9 +3086,9 @@
     var pauseReckoning = document.getElementById('pause-reckoning'), btnReckoningResume = document.getElementById('btn-reckoning-resume');
     var kioskToast = document.getElementById('kiosk-toast');
     var recTime = document.getElementById('rec-time'), recBorn = document.getElementById('rec-born'), recDied = document.getElementById('rec-died');
-    var recHomicides = document.getElementById('rec-homicides'), recConflict = document.getElementById('rec-conflict'), recViolence = document.getElementById('rec-violence');
+    var recHomicides = document.getElementById('rec-homicides'), recConflict = document.getElementById('rec-conflict'), recHate = document.getElementById('rec-hate'), recViolence = document.getElementById('rec-violence');
     var setRecTime = document.getElementById('set-rec-time'), setRecBorn = document.getElementById('set-rec-born'), setRecDied = document.getElementById('set-rec-died');
-    var setRecHomicides = document.getElementById('set-rec-homicides'), setRecConflict = document.getElementById('set-rec-conflict'), setRecViolence = document.getElementById('set-rec-violence');
+    var setRecHomicides = document.getElementById('set-rec-homicides'), setRecConflict = document.getElementById('set-rec-conflict'), setRecHate = document.getElementById('set-rec-hate'), setRecViolence = document.getElementById('set-rec-violence');
 
     var ritualDismissed = false;
     function dismissTitleRitual(enableAudioOnClick) {
@@ -3090,18 +3119,21 @@
       var dStr = sessionDied.toLocaleString();
       var hStr = sessionHomicides.toLocaleString();
       var cStr = sessionConflict.toLocaleString();
+      var htStr = sessionHate.toLocaleString();
       var vStr = Math.floor(sessionViolenceFloat).toLocaleString();
       if (recTime) recTime.textContent = tStr;
       if (recBorn) recBorn.textContent = bStr;
       if (recDied) recDied.textContent = dStr;
       if (recHomicides) recHomicides.textContent = hStr;
       if (recConflict) recConflict.textContent = cStr;
+      if (recHate) recHate.textContent = htStr;
       if (recViolence) recViolence.textContent = vStr;
       if (setRecTime) setRecTime.textContent = tStr;
       if (setRecBorn) setRecBorn.textContent = bStr;
       if (setRecDied) setRecDied.textContent = dStr;
       if (setRecHomicides) setRecHomicides.textContent = hStr;
       if (setRecConflict) setRecConflict.textContent = cStr;
+      if (setRecHate) setRecHate.textContent = htStr;
       if (setRecViolence) setRecViolence.textContent = vStr;
     }
     var metaUtc = document.getElementById('meta-utc'), metaLon = document.getElementById('meta-lon'), metaDecl = document.getElementById('meta-decl');
@@ -3393,6 +3425,29 @@
       for (var gi = ghostScars.length - 1; gi >= 0; gi--) {
         ghostScars[gi].age += dt;
         if (ghostScars[gi].age >= ghostScars[gi].dur) ghostScars.splice(gi, 1);
+      }
+
+      // Real-time geolocated hate crimes (racism, misogyny, sexuality, religion)
+      for (var hi = hateCrimes.length - 1; hi >= 0; hi--) {
+        hateCrimes[hi].age += dt;
+        if (hateCrimes[hi].age >= hateCrimes[hi].dur) hateCrimes.splice(hi, 1);
+      }
+      nextHate -= dt;
+      var shc = 0;
+      while (nextHate <= 0 && shc < 3) {
+        shc++;
+        var hp = null;
+        for (var ht = 0; ht < 5; ht++) {
+          var hCand = popGridSampler ? popGridSampler.sample('pop') : sampleFromCdf(popCdf);
+          if (Math.random() < (0.35 + 0.65 * nocturnalViolenceWeight(hCand.lat, hCand.lon, solar))) { hp = hCand; break; }
+          if (ht === 4) hp = hCand;
+        }
+        var hx = (hp.lon + 180) / 360, hy = latToMercY(hp.lat);
+        if (hateCrimes.length >= 64) hateCrimes.shift();
+        hateCrimes.push({ x: hx, y: hy, age: 0, dur: 2.6 + Math.random() * 0.9 });
+        sessionHate++;
+        if (frameImpulses.length < 8) frameImpulses.push({ x: hx, y: hy, strength: -0.22, radius: 0.011 });
+        nextHate += sampleExp(HATE_RATE);
       }
 
       for (var ei = embers.length - 1; ei >= 0; ei--) {
@@ -3730,6 +3785,50 @@
           ctx.beginPath();
           ctx.arc(emX, emY, em.r * 1.15 * prE.scale, 0, Math.PI * 2);
           ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      // Real-time geolocated hate crimes (scorched amber fractured hollow diamonds)
+      if (hateCrimes.length > 0) {
+        ctx.save();
+        for (var hci = 0; hci < hateCrimes.length; hci++) {
+          var hc = hateCrimes[hci];
+          var prH = projectMapToScreen(hc.x, hc.y);
+          if (prH.vis <= 0.02) continue;
+          var hProg = Math.min(1, hc.age / hc.dur);
+          var hIn = Math.min(1, hProg / 0.12);
+          var hOut = Math.pow(1 - hProg, 1.45);
+          var hAlpha = hIn * hOut * 0.88 * prH.vis;
+          if (hAlpha <= 0.01) continue;
+          var hxPx = prH.px, hyPx = prH.py, hSc = prH.scale;
+          var gRad = (10 + (1 - hProg) * 8) * hSc;
+          ctx.globalAlpha = Math.min(1, hAlpha * 0.48);
+          ctx.drawImage(amberGlowSprite, hxPx - gRad, hyPx - gRad, gRad * 2, gRad * 2);
+          ctx.globalAlpha = 1;
+          var dR = (4.2 + (1 - Math.pow(1 - hProg, 2.2)) * 3.8) * hSc;
+          ctx.strokeStyle = 'rgba(228,158,86,' + hAlpha.toFixed(3) + ')';
+          ctx.lineWidth = 1.05;
+          ctx.beginPath();
+          ctx.moveTo(hxPx, hyPx - dR);
+          ctx.lineTo(hxPx + dR, hyPx);
+          ctx.lineTo(hxPx, hyPx + dR);
+          ctx.lineTo(hxPx - dR, hyPx);
+          ctx.closePath();
+          ctx.stroke();
+          var echoR = (4.5 + (1 - Math.pow(1 - hProg, 2.5)) * 12.5) * hSc;
+          var echoA = hAlpha * 0.45 * (1 - hProg);
+          if (echoA > 0.01) {
+            ctx.strokeStyle = 'rgba(228,158,86,' + echoA.toFixed(3) + ')';
+            ctx.lineWidth = 0.7;
+            ctx.beginPath();
+            ctx.moveTo(hxPx, hyPx - echoR);
+            ctx.lineTo(hxPx + echoR, hyPx);
+            ctx.lineTo(hxPx, hyPx + echoR);
+            ctx.lineTo(hxPx - echoR, hyPx);
+            ctx.closePath();
+            ctx.stroke();
+          }
         }
         ctx.restore();
       }
