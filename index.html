@@ -496,7 +496,7 @@
             </div>
             <div class="controls" role="group" aria-label="Orchestra ensemble">
               <button id="btn-ens-chamber" type="button" class="btn btn-primary" aria-pressed="true" style="min-height: 30px; padding: 4px 9px; font-size: 10px;">[CHAMBER]</button>
-              <button id="btn-ens-glass" type="button" class="btn" aria-pressed="false" style="min-height: 30px; padding: 4px 9px; font-size: 10px;">[GLASS]</button>
+              <button id="btn-ens-nocturne" type="button" class="btn" aria-pressed="false" style="min-height: 30px; padding: 4px 9px; font-size: 10px;">[NOCTURNE]</button>
               <button id="btn-ens-felt" type="button" class="btn" aria-pressed="false" style="min-height: 30px; padding: 4px 9px; font-size: 10px;">[FELT]</button>
               <button id="btn-ens-marimba" type="button" class="btn" aria-pressed="false" style="min-height: 30px; padding: 4px 9px; font-size: 10px;">[MARIMBA]</button>
               <button id="btn-ens-aether" type="button" class="btn" aria-pressed="false" style="min-height: 30px; padding: 4px 9px; font-size: 10px;">[AETHER]</button>
@@ -1500,12 +1500,12 @@
     // Web Audio Engine: 5 Selectable Ambient Orchestras + stereo ping-pong delay -> 4.5s hall reverb
     var ENSEMBLE_SPECS = {
       chamber: { label: 'CHAMBER', desc: 'PLUCKED STRINGS · REVERSED BASS · BOWED STRINGS', padCutoff: 1450, padWaves: ['triangle', 'sine', 'sine', 'triangle', 'sine', 'sine'] },
-      glass: { label: 'GLASS', desc: 'GLASS HARP · SINGING BOWLS · ARMONICA CHOIR', padCutoff: 2150, padWaves: ['sine', 'sine', 'sine', 'sine', 'sine', 'sine'] },
+      nocturne: { label: 'NOCTURNE', desc: 'REVERSED TAPE PIANO · SUB SIGH · DARK CHOIR', padCutoff: 780, padWaves: ['triangle', 'sine', 'triangle', 'sine', 'sine', 'sine'] },
       felt: { label: 'FELT', desc: 'FELT PIANO · UPRIGHT BASS · MUTED CELLOS', padCutoff: 920, padWaves: ['triangle', 'sine', 'triangle', 'sine', 'sine', 'sine'] },
       marimba: { label: 'MARIMBA', desc: 'WOOD MARIMBA · LOG BASS · BAMBOO FLUTES', padCutoff: 1180, padWaves: ['sine', 'triangle', 'sine', 'sine', 'triangle', 'sine'] },
       aether: { label: 'AETHER', desc: 'RHODES BELL · SUB SWELL · SPECTRAL CHOIR', padCutoff: 860, padWaves: ['sawtooth', 'triangle', 'sine', 'triangle', 'sine', 'sine'] }
     };
-    var ENSEMBLE_ORDER = ['chamber', 'glass', 'felt', 'marimba', 'aether'];
+    var ENSEMBLE_ORDER = ['chamber', 'nocturne', 'felt', 'marimba', 'aether'];
     var audio = {
       ctx: null, master: null, filt: null, dry: null, delaySend: null, reverbSend: null, stringsBus: null, padBus: null, padLevel: null, padFilt: null, delayL: null, delayR: null,
       birthsBus: null,
@@ -1599,16 +1599,22 @@
           var nextDeaths = [], nextChildren = [];
           for (var dIdx = 0; dIdx < PITCH_POOL.length; dIdx++) {
             var dFwd = this.synthPing(PITCH_POOL[dIdx], sr, PING_DUR, id);
-            var dRev = new Float32Array(dFwd.length);
-            for (var r = 0; r < dFwd.length; r++) dRev[r] = dFwd[dFwd.length - 1 - r];
-            var dBuf = ctx.createBuffer(1, dRev.length, sr); dBuf.getChannelData(0).set(dRev);
+            var dSrc = dFwd;
+            if (id !== 'nocturne') {
+              dSrc = new Float32Array(dFwd.length);
+              for (var r = 0; r < dFwd.length; r++) dSrc[r] = dFwd[dFwd.length - 1 - r];
+            }
+            var dBuf = ctx.createBuffer(1, dSrc.length, sr); dBuf.getChannelData(0).set(dSrc);
             nextDeaths.push(dBuf);
           }
           for (var cIdx = 0; cIdx < CHORD_PALETTES.length; cIdx++) {
             var cFwd = this.synthPing(CHORD_PALETTES[cIdx].childHz, sr, 1.0, id);
-            var cRev = new Float32Array(cFwd.length);
-            for (var cr = 0; cr < cFwd.length; cr++) cRev[cr] = cFwd[cFwd.length - 1 - cr];
-            var cBuf = ctx.createBuffer(1, cRev.length, sr); cBuf.getChannelData(0).set(cRev);
+            var cSrc = cFwd;
+            if (id !== 'nocturne') {
+              cSrc = new Float32Array(cFwd.length);
+              for (var cr = 0; cr < cFwd.length; cr++) cSrc[cr] = cFwd[cFwd.length - 1 - cr];
+            }
+            var cBuf = ctx.createBuffer(1, cSrc.length, sr); cBuf.getChannelData(0).set(cSrc);
             nextChildren.push(cBuf);
           }
           this.deathBufs = nextDeaths;
@@ -1896,22 +1902,21 @@
         var isBass = f < 270;
         var mode = ens || this.ensemble || 'chamber';
 
-        if (mode === 'glass') {
-          var gArr = new Float32Array(len);
-          var gTrim = isBass ? 0.24 : 0.17;
-          for (var gi = 0; gi < len; gi++) {
-            var gt = gi / sr, gRem = dur - gt;
-            var gFade = gRem < 0.08 ? Math.max(0, gRem / 0.08) : 1.0;
-            var gAtt = gt < 0.022 ? gt / 0.022 : 1.0;
-            var e1 = gAtt * Math.exp((isBass ? -1.8 : -2.5) * gt) * gFade;
-            var e2 = gAtt * Math.exp(-5.8 * gt) * gFade;
-            var e3 = gAtt * Math.exp(-11.0 * gt) * gFade;
-            var s = Math.sin(twoPi * f * gt) * e1
-                  + Math.sin(twoPi * f * (isBass ? 1.004 : 2.756) * gt + 0.4) * (isBass ? 0.42 : 0.22) * e2
-                  + Math.sin(twoPi * f * (isBass ? 2.002 : 5.404) * gt + 1.1) * (isBass ? 0.14 : 0.06) * e3;
-            gArr[gi] = s * gTrim;
+        if (mode === 'nocturne') {
+          // Sombre reversed tape-piano / dark string swell (slow backward bloom -> soft hush)
+          var nArr = new Float32Array(len);
+          var nTrim = isBass ? 0.27 : 0.20;
+          var baseF = isBass ? f * 0.5 : f;
+          for (var ni = 0; ni < len; ni++) {
+            var nt = ni / sr, nProg = nt / dur;
+            var swell = Math.pow(nProg, 2.35) * (nProg > 0.94 ? Math.max(0, (1.0 - nProg) / 0.06) : 1.0);
+            var wow = 1.0 + Math.sin(twoPi * 0.42 * nt + f * 0.01) * 0.0022;
+            var sN = Math.sin(twoPi * baseF * wow * nt) * 0.72
+                   + Math.sin(twoPi * baseF * 2.0 * wow * nt + 0.35) * (isBass ? 0.28 : 0.20) * Math.pow(nProg, 1.4)
+                   + Math.sin(twoPi * baseF * 0.5 * wow * nt + 0.7) * (isBass ? 0.12 : 0.16);
+            nArr[ni] = sN * swell * nTrim;
           }
-          return gArr;
+          return nArr;
         }
 
         if (mode === 'felt') {
@@ -2015,20 +2020,26 @@
         var mode = ens || this.ensemble || 'chamber';
         var vNorm = 0.21 / Math.max(1, Math.sqrt(pal.stringHz.length));
 
-        if (mode === 'glass' || mode === 'marimba' || mode === 'aether') {
+        if (mode === 'nocturne' || mode === 'marimba' || mode === 'aether') {
           var nSeed = 7717;
           for (var v0 = 0; v0 < pal.stringHz.length; v0++) {
-            var fq0 = pal.stringHz[v0] * (mode === 'glass' ? 1.5 : 1.0);
+            var fq0 = pal.stringHz[v0] * (mode === 'nocturne' ? 0.5 : 1.0);
             var brLp1 = 0, brLp2 = 0;
             for (var i0 = 0; i0 < sLen; i0++) {
               var t0 = i0 / sr, e0;
-              if (t0 < 1.15) { var u0 = t0 / 1.15; e0 = u0 * u0 * (3 - 2 * u0); }
-              else if (t0 < 2.25) e0 = 1.0;
-              else e0 = Math.pow(1 - Math.min(1, (t0 - 2.25) / (STR_DUR - 2.25)), 1.75);
+              if (mode === 'nocturne') {
+                // Reversed sombre dark tape-choir swell (long 2.9s backward rise -> gentle dissolve)
+                var np0 = t0 / STR_DUR;
+                e0 = np0 < 0.74 ? Math.pow(np0 / 0.74, 2.2) : Math.pow(Math.max(0, 1 - (np0 - 0.74) / 0.26), 1.6);
+              } else {
+                if (t0 < 1.15) { var u0 = t0 / 1.15; e0 = u0 * u0 * (3 - 2 * u0); }
+                else if (t0 < 2.25) e0 = 1.0;
+                else e0 = Math.pow(1 - Math.min(1, (t0 - 2.25) / (STR_DUR - 2.25)), 1.75);
+              }
               var sig = 0;
-              if (mode === 'glass') {
-                var trem = 0.88 + 0.12 * Math.sin(twoPi * (1.8 + v0 * 0.35) * t0 + v0);
-                sig = (Math.sin(twoPi * fq0 * t0) * 0.68 + Math.sin(twoPi * fq0 * 1.003 * t0 + 0.8) * 0.32 + Math.sin(twoPi * fq0 * 2.0 * t0) * 0.12) * trem * 0.62;
+              if (mode === 'nocturne') {
+                var wow0 = 1.0 + Math.sin(twoPi * (0.32 + v0 * 0.07) * t0 + v0 * 1.1) * 0.0028;
+                sig = (Math.sin(twoPi * fq0 * wow0 * t0) * 0.62 + Math.sin(twoPi * fq0 * 1.003 * wow0 * t0 + 0.7) * 0.34 + Math.sin(twoPi * fq0 * 2.0 * wow0 * t0) * 0.16) * 0.76;
               } else if (mode === 'marimba') {
                 nSeed = (nSeed * 1664525 + 1013904223) >>> 0;
                 var wn = (nSeed / 4294967296) * 2 - 1;
@@ -2081,8 +2092,11 @@
         this.birthBufs = []; this.deathBufs = []; this.stringBufs = []; this.childBufs = []; this.fracBufs = []; this.warBufs = [];
         for (var fIdx = 0; fIdx < PITCH_POOL.length; fIdx++) {
           var fwd = this.synthPing(PITCH_POOL[fIdx], sr, PING_DUR, ens);
-          var rev = new Float32Array(fwd.length);
-          for (var r = 0; r < fwd.length; r++) rev[r] = fwd[fwd.length - 1 - r];
+          var rev = fwd;
+          if (ens !== 'nocturne') {
+            rev = new Float32Array(fwd.length);
+            for (var r = 0; r < fwd.length; r++) rev[r] = fwd[fwd.length - 1 - r];
+          }
           var bBuf = ctx.createBuffer(1, fwd.length, sr); bBuf.getChannelData(0).set(fwd);
           var dBuf = ctx.createBuffer(1, rev.length, sr); dBuf.getChannelData(0).set(rev);
           this.birthBufs.push(bBuf); this.deathBufs.push(dBuf);
@@ -2095,8 +2109,11 @@
 
           // 2-beat fragile high harmonic (reversed) for child mortality
           var cFwd = this.synthPing(pal.childHz, sr, 1.0, ens);
-          var cRev = new Float32Array(cFwd.length);
-          for (var cr = 0; cr < cFwd.length; cr++) cRev[cr] = cFwd[cFwd.length - 1 - cr];
+          var cRev = cFwd;
+          if (ens !== 'nocturne') {
+            cRev = new Float32Array(cFwd.length);
+            for (var cr = 0; cr < cFwd.length; cr++) cRev[cr] = cFwd[cFwd.length - 1 - cr];
+          }
           var cBuf = ctx.createBuffer(1, cRev.length, sr); cBuf.getChannelData(0).set(cRev);
           this.childBufs.push(cBuf);
 
@@ -2456,7 +2473,7 @@
     var ensembleDesc = document.getElementById('ensemble-desc');
     var ensembleBtns = {
       chamber: document.getElementById('btn-ens-chamber'),
-      glass: document.getElementById('btn-ens-glass'),
+      nocturne: document.getElementById('btn-ens-nocturne'),
       felt: document.getElementById('btn-ens-felt'),
       marimba: document.getElementById('btn-ens-marimba'),
       aether: document.getElementById('btn-ens-aether')
