@@ -3063,6 +3063,8 @@
 
       if (emberMode !== 'off' && embers.length > 0) {
         var lCx = lensX * width, lCy = lensY * height;
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
         for (var emI = 0; emI < embers.length; emI++) {
           var em = embers[emI];
           var emX = em.x * width, emY = em.y * height;
@@ -3072,18 +3074,22 @@
           var emProg = Math.min(1, em.age / em.dur);
           var emEnv = (emProg < 0.12 ? emProg / 0.12 : Math.pow(1 - (emProg - 0.12) / 0.88, 1.5));
           var emAlpha = emberMode === 'aperture'
-            ? emEnv * inAp * 0.94
-            : emEnv * (0.62 + inAp * 0.36);
+            ? emEnv * inAp * 0.96
+            : emEnv * (0.72 + inAp * 0.28);
           if (emAlpha <= 0.01) continue;
-          var gR = em.r * 3.4;
-          ctx.globalAlpha = emAlpha * 0.42;
-          ctx.drawImage(redGlowSprite, emX - gR, emY - gR, gR * 2, gR * 2);
+          var outerR = em.r * 13.5;
+          ctx.globalAlpha = Math.min(1, emAlpha * 0.62);
+          ctx.drawImage(redGlowSprite, emX - outerR, emY - outerR, outerR * 2, outerR * 2);
+          var innerR = em.r * 5.2;
+          ctx.globalAlpha = Math.min(1, emAlpha * 0.95);
+          ctx.drawImage(redGlowSprite, emX - innerR, emY - innerR, innerR * 2, innerR * 2);
           ctx.globalAlpha = 1;
-          ctx.fillStyle = 'rgba(255,44,40,' + emAlpha.toFixed(3) + ')';
+          ctx.fillStyle = 'rgba(255,78,68,' + emAlpha.toFixed(3) + ')';
           ctx.beginPath();
-          ctx.arc(emX, emY, em.r, 0, Math.PI * 2);
+          ctx.arc(emX, emY, em.r * 1.15, 0, Math.PI * 2);
           ctx.fill();
         }
+        ctx.restore();
       }
 
       drawWitnessLens();
