@@ -374,7 +374,7 @@
     }
   </style>
 </head>
-<body data-gui="hidden" data-audio="off" data-melody="motif" data-ensemble="chamber" data-time="realtime" data-paused="false" data-renderer="webgl2" data-particles="0">
+<body data-gui="hidden" data-audio="off" data-melody="motif" data-ensemble="chamber" data-tempo="120" data-time="realtime" data-paused="false" data-renderer="webgl2" data-particles="0">
   <canvas id="horizon-gl" aria-hidden="true"></canvas>
   <canvas id="horizon" aria-label="Monochrome Earth Web Mercator HDR generative wavefield and 8,000,000 aging population particles"></canvas>
 
@@ -510,6 +510,13 @@
             </div>
           </div>
           <div class="slider-row">
+            <span>TEMPO / HARMONY</span>
+            <div class="controls">
+              <button id="btn-tempo-120" type="button" class="btn btn-primary" aria-pressed="true" style="min-height: 30px; padding: 4px 10px; font-size: 10px;">[120 BPM]</button>
+              <button id="btn-tempo-60" type="button" class="btn" aria-pressed="false" style="min-height: 30px; padding: 4px 10px; font-size: 10px;">[60 BPM CHORD]</button>
+            </div>
+          </div>
+          <div class="slider-row">
             <span>TIME SCALE</span>
             <div class="controls">
               <button id="btn-time-real" type="button" class="btn btn-primary" aria-pressed="true" style="min-height: 30px; padding: 4px 10px; font-size: 10px;">[REAL TIME]</button>
@@ -525,6 +532,7 @@
           <span>[M] SOUND</span>
           <span>[V] MELODY</span>
           <span>[E] ORCHESTRA</span>
+          <span>[B] 60 BPM</span>
           <span>[T] TIME</span>
           <span>[SPACE] PAUSE</span>
           <span>[ESC] CLOSE</span>
@@ -1499,10 +1507,12 @@
     };
     var ENSEMBLE_ORDER = ['chamber', 'glass', 'felt', 'marimba', 'aether'];
     var audio = {
-      ctx: null, master: null, filt: null, dry: null, delaySend: null, reverbSend: null, stringsBus: null, padBus: null, padFilt: null,
+      ctx: null, master: null, filt: null, dry: null, delaySend: null, reverbSend: null, stringsBus: null, padBus: null, padFilt: null, delayL: null, delayR: null,
       birthsBus: null,
       sections: { bed: 0.30, births: 1.15, deaths: 1.0, strings: 0.85 },
       ensemble: 'chamber',
+      tempoMode: '120',
+      beatSlotSec: -1, beatSlotPitches: [],
       padVoices: [], activePadChord: -1,
       birthBufs: [], deathBufs: [], stringBufs: [], childBufs: [], fracBufs: [], warBufs: [], rimBuf: null,
       enabled: false, volume: 0.55, melodyMode: 'motif', voices: 0, maxVoices: 28, strVoices: 0, maxStrVoices: 3,
@@ -1513,6 +1523,16 @@
       setMelodyMode: function (m) {
         this.melodyMode = m;
         if (m === 'voice-led') this.composer.queue.length = 0;
+      },
+      setTempoMode: function (tMode) {
+        this.tempoMode = tMode === '60' ? '60' : '120';
+        this.beatSlotSec = -1;
+        this.beatSlotPitches.length = 0;
+        if (!this.ctx) return;
+        var now = this.ctx.currentTime;
+        var is60 = this.tempoMode === '60';
+        if (this.delayL) this.delayL.delayTime.setTargetAtTime(is60 ? 0.75 : 0.375, now, 0.25);
+        if (this.delayR) this.delayR.delayTime.setTargetAtTime(is60 ? 1.0 : 0.5, now, 0.25);
       },
       setEnsemble: function (id) {
         if (!ENSEMBLE_SPECS[id]) return;
@@ -1540,9 +1560,12 @@
         return true;
       },
       selectPitch: function (type, harmClock, xNorm) {
-        var chordIdx = Math.floor(harmClock / 8.0) % CHORD_PALETTES.length;
+        var chordDur = this.tempoMode === '60' ? 16.0 : 8.0;
+        var barDur = this.tempoMode === '60' ? 4.0 : 2.0;
+        var beatDur = this.tempoMode === '60' ? 1.0 : 0.5;
+        var chordIdx = Math.floor(harmClock / chordDur) % CHORD_PALETTES.length;
         var pal = CHORD_PALETTES[chordIdx];
-        var beatPos = (harmClock % 2.0) / 0.5;
+        var beatPos = (harmClock % barDur) / beatDur;
         var strongBeat = Math.min(beatPos, 4 - beatPos) < 0.16 || Math.abs(beatPos - 2) < 0.16;
         var cx = Math.max(0, Math.min(1, xNorm));
         var st = this.composer;
@@ -1635,9 +1658,10 @@
         var dry = ctx.createGain(); dry.gain.value = 0.56;
 
         // Spatial Processing: Stereo Ping-Pong Feedback Delay -> Lush 4.5s Stereo Convolution Reverb
+        var is60Init = this.tempoMode === '60';
         var delaySend = ctx.createGain(); delaySend.gain.value = 1.0;
-        var delayL = ctx.createDelay(2.0); delayL.delayTime.value = 0.375;
-        var delayR = ctx.createDelay(2.0); delayR.delayTime.value = 0.5;
+        var delayL = ctx.createDelay(2.0); delayL.delayTime.value = is60Init ? 0.75 : 0.375;
+        var delayR = ctx.createDelay(2.0); delayR.delayTime.value = is60Init ? 1.0 : 0.5;
         var dampL = ctx.createBiquadFilter(); dampL.type = 'lowpass'; dampL.frequency.value = 1950;
         var dampR = ctx.createBiquadFilter(); dampR.type = 'lowpass'; dampR.frequency.value = 1750;
         var fbLtoR = ctx.createGain(); fbLtoR.gain.value = 0.46;
@@ -1732,6 +1756,7 @@
         master.connect(ctx.destination);
         this.master = master; this.filt = filt; this.dry = dry; this.delaySend = delaySend;
         this.reverbSend = reverbSend; this.stringsBus = stringsBus; this.padBus = padBus; this.padFilt = padFilt;
+        this.delayL = delayL; this.delayR = delayR;
         this.birthsBus = birthsBus;
       },
       syncPadChord: function (now, chordIdx, immediate) {
@@ -2065,10 +2090,42 @@
         var ctx = this.ctx, now = ctx.currentTime, relNow = Math.max(0, now - this.clockOrigin);
         var panVal = Math.max(-0.85, Math.min(0.85, (xNorm - 0.5) * 1.7));
         var focusMult = 1 + Math.max(0, Math.min(1, focusBoost || 0)) * 0.45;
-        this.syncPadChord(now, Math.floor(relNow / 8.0) % CHORD_PALETTES.length, false);
+        var is60 = this.tempoMode === '60';
+        var chordDur = is60 ? 16.0 : 8.0;
+        var barDur = is60 ? 4.0 : 2.0;
+        this.syncPadChord(now, Math.floor(relNow / chordDur) % CHORD_PALETTES.length, false);
 
         if (type === 'birth') {
           if (this.voices >= this.maxVoices) return;
+          if (is60) {
+            // 60 BPM harmonic mode: lock to 1-second pulse and allow up to 3 simultaneous harmonic chord tones per beat
+            var beatB = Math.ceil(relNow / 1.0) * 1.0;
+            var start60 = this.clockOrigin + beatB;
+            if (this.hushEnd > this.hushStart && start60 >= this.hushStart && start60 <= this.hushEnd) return;
+            if (Math.abs(beatB - this.beatSlotSec) > 0.001) {
+              this.beatSlotSec = beatB;
+              this.beatSlotPitches.length = 0;
+            }
+            if (this.beatSlotPitches.length >= 3) return;
+            var cIdx60 = Math.floor(beatB / chordDur) % CHORD_PALETTES.length;
+            var pal60 = CHORD_PALETTES[cIdx60];
+            var p60 = this.selectPitch('birth', beatB, xNorm);
+            if (this.beatSlotPitches.indexOf(p60) !== -1) {
+              var pool60 = pal60.strong;
+              var altP = -1;
+              for (var pi60 = 0; pi60 < pool60.length; pi60++) {
+                var cand = pool60[(pi60 + Math.floor(xNorm * pool60.length)) % pool60.length];
+                if (this.beatSlotPitches.indexOf(cand) === -1) { altP = cand; break; }
+              }
+              if (altP === -1) return;
+              p60 = altP;
+            }
+            this.beatSlotPitches.push(p60);
+            var bPos60 = beatB % barDur, bAcc60 = (bPos60 < 0.08 || bPos60 > barDur - 0.08) ? 1.12 : 1.0;
+            var stackTrim = this.beatSlotPitches.length === 1 ? 0.88 : this.beatSlotPitches.length === 2 ? 0.74 : 0.64;
+            this.playVoice(this.birthBufs[p60], start60, stackTrim * focusMult * bAcc60, panVal, 0.72, 0.65, (Math.random() - 0.5) * 4, 'births');
+            return;
+          }
           var nextB = Math.ceil(relNow / 0.25) * 0.25;
           var relB = relNow + Math.max(0, nextB - relNow) * 0.82;
           if (Math.abs(relB - this.lastBirthSlot) < 0.014) relB += 0.016;
@@ -2084,14 +2141,15 @@
 
         var cat = deathCat || 'natural-adult';
         var restoredCut = this.updateDynamics(now, cat);
-        var nextD = Math.ceil(relNow / 0.25) * 0.25;
-        var relD = relNow + Math.max(0, nextD - relNow) * 0.86;
-        if (Math.abs(relD - this.lastDeathSlot) < 0.014) relD += 0.016;
+        var gridD = is60 ? 1.0 : 0.25;
+        var nextD = Math.ceil(relNow / gridD) * gridD;
+        var relD = is60 ? nextD : (relNow + Math.max(0, nextD - relNow) * 0.86);
+        if (!is60 && Math.abs(relD - this.lastDeathSlot) < 0.014) relD += 0.016;
         this.lastDeathSlot = relD;
         var startT = this.clockOrigin + relD;
         var peakClock = relD + PING_DUR;
-        var chordIdx = Math.floor(peakClock / 8.0) % CHORD_PALETTES.length;
-        var dPos = peakClock % 2.0, dAcc = (dPos < 0.08 || dPos > 1.92) ? 1.12 : 1.0;
+        var chordIdx = Math.floor(peakClock / chordDur) % CHORD_PALETTES.length;
+        var dPos = peakClock % barDur, dAcc = (dPos < 0.08 || dPos > barDur - 0.08) ? 1.12 : 1.0;
 
         if (cat === 'child') {
           if (this.voices < this.maxVoices && this.childBufs[chordIdx]) {
@@ -2144,13 +2202,13 @@
           return;
         }
 
-        if (this.voices < this.maxVoices && relD - this.lastBassEmit >= 0.75) {
+        if (this.voices < this.maxVoices && relD - this.lastBassEmit >= (is60 ? 0.95 : 0.75)) {
           this.lastBassEmit = relD;
           var dIdx = this.selectPitch('death', peakClock, xNorm);
           this.playVoice(this.deathBufs[dIdx], startT, 0.92 * focusMult * dAcc, panVal, 0.25, 0.42, (Math.random() - 0.5) * 5, 'deaths');
         }
         if (cat === 'natural-full' && this.strVoices < this.maxStrVoices && relD - this.lastStrTrig >= 1.85) {
-          var sChord = Math.floor((relD + 1.0) / 8.0) % CHORD_PALETTES.length;
+          var sChord = Math.floor((relD + 1.0) / chordDur) % CHORD_PALETTES.length;
           if (this.stringBufs[sChord]) {
             this.lastStrTrig = relD;
             this.playVoice(this.stringBufs[sChord], startT, 1.0 * focusMult, panVal, 0.34, 0.95, (Math.random() - 0.5) * 4, 'strings');
@@ -2283,6 +2341,7 @@
       marimba: document.getElementById('btn-ens-marimba'),
       aether: document.getElementById('btn-ens-aether')
     };
+    var btnTempo120 = document.getElementById('btn-tempo-120'), btnTempo60 = document.getElementById('btn-tempo-60');
     var btnTime = document.getElementById('btn-time'), btnTimeReal = document.getElementById('btn-time-real'), btnTime1s1yr = document.getElementById('btn-time-1s1yr');
     var btnNotes = document.getElementById('btn-notes');
     var btnCloseNotes = document.getElementById('btn-close-notes'), btnDialogPause = document.getElementById('btn-dialog-pause');
@@ -2311,6 +2370,7 @@
       document.body.setAttribute('data-audio', audio.enabled ? 'on' : 'off');
       document.body.setAttribute('data-melody', audio.melodyMode);
       document.body.setAttribute('data-ensemble', audio.ensemble);
+      document.body.setAttribute('data-tempo', audio.tempoMode);
       document.body.setAttribute('data-time', timeMode);
       document.body.setAttribute('data-gui', showGui ? 'visible' : 'hidden');
       document.body.setAttribute('data-paused', paused ? 'true' : 'false');
@@ -2334,6 +2394,10 @@
         eb.setAttribute('aria-pressed', String(activeE));
       }
       if (ensembleDesc && ENSEMBLE_SPECS[audio.ensemble]) ensembleDesc.textContent = ENSEMBLE_SPECS[audio.ensemble].desc;
+      btnTempo120.className = audio.tempoMode === '120' ? 'btn btn-primary' : 'btn';
+      btnTempo120.setAttribute('aria-pressed', String(audio.tempoMode === '120'));
+      btnTempo60.className = audio.tempoMode === '60' ? 'btn btn-primary' : 'btn';
+      btnTempo60.setAttribute('aria-pressed', String(audio.tempoMode === '60'));
       btnTime.textContent = timeMode === 'realtime' ? '[TIME: REAL]' : '[TIME: 1S=1YR]';
       btnTimeReal.className = timeMode === 'realtime' ? 'btn btn-primary' : 'btn';
       btnTimeReal.setAttribute('aria-pressed', String(timeMode === 'realtime'));
@@ -2391,11 +2455,18 @@
       syncUi();
     }
 
+    function setTempoMode(tMode) {
+      audio.setTempoMode(tMode);
+      syncUi();
+    }
+
     btnAudio.addEventListener('click', toggleAudio);
     btnDialogAudio.addEventListener('click', toggleAudio);
     btnMelody.addEventListener('click', function () { setMelodyMode(audio.melodyMode === 'motif' ? 'voice-led' : 'motif'); });
     btnModeMotif.addEventListener('click', function () { setMelodyMode('motif'); });
     btnModeVoice.addEventListener('click', function () { setMelodyMode('voice-led'); });
+    btnTempo120.addEventListener('click', function () { setTempoMode('120'); });
+    btnTempo60.addEventListener('click', function () { setTempoMode('60'); });
     for (var ebi = 0; ebi < ENSEMBLE_ORDER.length; ebi++) {
       (function (id) {
         if (ensembleBtns[id]) ensembleBtns[id].addEventListener('click', function () { setEnsemble(id); });
@@ -2418,6 +2489,7 @@
       if (e.key === 'm' || e.key === 'M') toggleAudio();
       else if (e.key === 'v' || e.key === 'V') setMelodyMode(audio.melodyMode === 'motif' ? 'voice-led' : 'motif');
       else if (e.key === 'e' || e.key === 'E') { var nxtE = ENSEMBLE_ORDER[(ENSEMBLE_ORDER.indexOf(audio.ensemble) + 1) % ENSEMBLE_ORDER.length]; setEnsemble(nxtE); }
+      else if (e.key === 'b' || e.key === 'B') setTempoMode(audio.tempoMode === '60' ? '120' : '60');
       else if (e.key === 't' || e.key === 'T') setTimeMode(timeMode === 'realtime' ? '1s1yr' : 'realtime');
       else if (e.key === ' ') { e.preventDefault(); paused = !paused; syncUi(); }
       else if (e.key === 'Escape' && notesOpen) { notesOpen = false; syncUi(); }
