@@ -467,8 +467,8 @@
                 <circle cx="17" cy="14" r="1.0" fill="rgba(235,42,42,0.45)"/>
               </svg>
               <div class="legend-copy">
-                <span class="legend-label" style="color: #e84844;">VIOLENCE HEATMAP</span>
-                <span class="legend-desc">Live evolving red heat map &amp; glowing acts of violence</span>
+                <span class="legend-label" style="color: #e84844;">VIOLENCE EMBERS</span>
+                <span class="legend-desc">Real-time geolocated acts of violence (non-fatal)</span>
               </div>
             </div>
             <div class="legend-item">
@@ -536,8 +536,8 @@
             </div>
           </div>
           <div class="slider-row">
-            <span>VIOLENCE HEATMAP</span>
-            <div class="controls" role="group" aria-label="Non-fatal violence heatmap">
+            <span>VIOLENCE EMBERS</span>
+            <div class="controls" role="group" aria-label="Non-fatal violence embers">
               <button id="btn-emb-always" type="button" class="btn btn-primary" aria-pressed="true" style="min-height: 30px; padding: 4px 9px; font-size: 10px;">[GLOBAL]</button>
               <button id="btn-emb-aperture" type="button" class="btn" aria-pressed="false" style="min-height: 30px; padding: 4px 9px; font-size: 10px;">[APERTURE]</button>
               <button id="btn-emb-off" type="button" class="btn" aria-pressed="false" style="min-height: 30px; padding: 4px 9px; font-size: 10px;">[OFF]</button>
@@ -2551,28 +2551,6 @@
       gctx.fillStyle = gr; gctx.fillRect(0, 0, 64, 64);
       return c;
     })();
-    var heatSprite = (function () {
-      var c = document.createElement('canvas'); c.width = 64; c.height = 64;
-      var gctx = c.getContext('2d');
-      var gr = gctx.createRadialGradient(32, 32, 0, 32, 32, 32);
-      gr.addColorStop(0, 'rgba(255,48,36,0.55)'); gr.addColorStop(0.32, 'rgba(215,20,20,0.28)');
-      gr.addColorStop(0.68, 'rgba(135,10,14,0.09)'); gr.addColorStop(1, 'rgba(110,6,10,0)');
-      gctx.fillStyle = gr; gctx.fillRect(0, 0, 64, 64);
-      return c;
-    })();
-    var HEAT_W = 480, HEAT_H = 270;
-    var heatCanvas = document.createElement('canvas');
-    heatCanvas.width = HEAT_W; heatCanvas.height = HEAT_H;
-    var heatCtx = heatCanvas.getContext('2d');
-    function stampHeat(xNorm, yNorm, radPx, alpha) {
-      if (emberMode === 'off') return;
-      var hx = xNorm * HEAT_W, hy = yNorm * HEAT_H;
-      heatCtx.save();
-      heatCtx.globalCompositeOperation = 'lighter';
-      heatCtx.globalAlpha = alpha;
-      heatCtx.drawImage(heatSprite, hx - radPx, hy - radPx, radPx * 2, radPx * 2);
-      heatCtx.restore();
-    }
 
     var backdropCanvas = null, atmoCanvas = null, backdropW = 0, backdropH = 0, lastBackdropMs = -10000, fallbackProfile = [];
     function ensureFallbackBackdrop(solar, nowMs) {
@@ -2741,10 +2719,7 @@
 
     function setEmberMode(mode) {
       emberMode = mode;
-      if (mode === 'off') {
-        embers.length = 0;
-        heatCtx.clearRect(0, 0, HEAT_W, HEAT_H);
-      }
+      if (mode === 'off') embers.length = 0;
       syncUi();
     }
 
@@ -2873,9 +2848,6 @@
           else if (dProf.category === 'violence' || dProf.category === 'accident') frameImpulses.push({ x: dAnchorX, y: dAnchorY, strength: -0.44, radius: 0.013 });
           else frameImpulses.push({ x: dAnchorX, y: dAnchorY, strength: -0.34, radius: 0.02 });
         }
-        if (dProf.category === 'violence' || dProf.category === 'war') {
-          stampHeat(dAnchorX, dAnchorY, 22, 0.72);
-        }
         audio.ping('death', dAnchorX, dAnchorTi, lensFocusFor(dAnchorX, dAnchorY), dProf.category);
         nextDeath += sampleExp(DEATH_RATE);
       }
@@ -2895,7 +2867,6 @@
           toneIndex: wTi, shimmerPhase: Math.random() * Math.PI * 2, deathCategory: 'war', ukraineWar: wp.ukraine
         });
         if (frameImpulses.length < 8) frameImpulses.push({ x: wX, y: wY, strength: -0.52, radius: 0.016 });
-        stampHeat(wX, wY, 24, 0.82);
         audio.ping('death', wX, wTi, lensFocusFor(wX, wY), 'war');
         nextWar += sampleExp(WAR_RATE);
       }
@@ -2905,31 +2876,24 @@
         if (embers[ei].age >= embers[ei].dur) embers.splice(ei, 1);
       }
       if (emberMode !== 'off') {
-        // Gentle thermal cooling so the violence heat map continuously evolves without saturating
-        heatCtx.save();
-        heatCtx.globalCompositeOperation = 'destination-out';
-        heatCtx.fillStyle = 'rgba(0,0,0,' + (1 - Math.exp(-dt * 0.055)).toFixed(4) + ')';
-        heatCtx.fillRect(0, 0, HEAT_W, HEAT_H);
-        heatCtx.restore();
-
-        nextEmber -= dt;
-        var se = 0;
-        while (nextEmber <= 0 && se < 10) {
-          se++;
-          var ep = popGridSampler ? popGridSampler.sample('violence') : sampleFromCdf(popCdf);
-          var ex = (ep.lon + 180) / 360, ey = latToMercY(ep.lat);
-          stampHeat(ex, ey, 14, 0.24);
-          if (emberMode === 'always' && embers.length < 160) {
-            embers.push({
-              x: ex,
-              y: ey,
-              age: 0,
-              dur: 0.6 + Math.random() * 0.55,
-              r: 0.95 + Math.random() * 0.75,
-              localOnly: false
-            });
+        if (emberMode === 'always') {
+          nextEmber -= dt;
+          var se = 0;
+          while (nextEmber <= 0 && se < 10) {
+            se++;
+            if (embers.length < 160) {
+              var ep = popGridSampler ? popGridSampler.sample('violence') : sampleFromCdf(popCdf);
+              embers.push({
+                x: (ep.lon + 180) / 360,
+                y: latToMercY(ep.lat),
+                age: 0,
+                dur: 0.6 + Math.random() * 0.55,
+                r: 0.95 + Math.random() * 0.75,
+                localOnly: false
+              });
+            }
+            nextEmber += sampleExp(EMBER_RATE);
           }
-          nextEmber += sampleExp(EMBER_RATE);
         }
         // In Aperture mode (or when Witness Aperture hovers in Global mode), uncover real-time geolocated violence particles weighted by NASA GPWv4 density
         if (lensAlpha > 0.15 && embers.length < 200 && width > 0 && height > 0 && popGridSampler) {
@@ -2996,25 +2960,6 @@
         ensureFallbackBackdrop(solar, nowMs);
         profile = fallbackProfile;
         if (backdropCanvas) ctx.drawImage(backdropCanvas, 0, 0, width, height);
-      }
-
-      if (emberMode !== 'off') {
-        ctx.save();
-        ctx.globalCompositeOperation = 'lighter';
-        ctx.imageSmoothingEnabled = true;
-        if (emberMode === 'aperture') {
-          if (lensAlpha > 0.02) {
-            ctx.beginPath();
-            ctx.arc(lensX * width, lensY * height, 84, 0, Math.PI * 2);
-            ctx.clip();
-            ctx.globalAlpha = 0.26 * lensAlpha;
-            ctx.drawImage(heatCanvas, 0, 0, width, height);
-          }
-        } else {
-          ctx.globalAlpha = 0.23;
-          ctx.drawImage(heatCanvas, 0, 0, width, height);
-        }
-        ctx.restore();
       }
 
       var cols = profile.length, activeRings = [];
