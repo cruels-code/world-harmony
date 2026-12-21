@@ -1657,7 +1657,7 @@
         var filt = ctx.createBiquadFilter(); filt.type = 'lowpass'; filt.frequency.value = 2550; filt.Q.value = 0.5;
         var dry = ctx.createGain(); dry.gain.value = 0.78;
 
-        // Spatial Processing: Stereo-Preserving Ping-Pong Delay -> Lush 4.5s Stereo Convolution Reverb
+        // Spatial Processing: Discrete Dual-Mono Delay & Dual-Mono 4.5s Hall Reverb (zero L/R cross-bleed)
         var is60Init = this.tempoMode === '60';
         var delaySend = ctx.createGain(); delaySend.gain.value = 1.0;
         var delaySplit = ctx.createChannelSplitter(2);
@@ -1665,14 +1665,14 @@
         var delayR = ctx.createDelay(2.0); delayR.delayTime.value = is60Init ? 1.0 : 0.5;
         var dampL = ctx.createBiquadFilter(); dampL.type = 'lowpass'; dampL.frequency.value = 1950;
         var dampR = ctx.createBiquadFilter(); dampR.type = 'lowpass'; dampR.frequency.value = 1750;
-        var fbLtoR = ctx.createGain(); fbLtoR.gain.value = 0.42;
-        var fbRtoL = ctx.createGain(); fbRtoL.gain.value = 0.40;
+        var fbL = ctx.createGain(); fbL.gain.value = 0.42;
+        var fbR = ctx.createGain(); fbR.gain.value = 0.40;
 
         delaySend.connect(delaySplit);
         delaySplit.connect(delayL, 0);
         delaySplit.connect(delayR, 1);
-        delayL.connect(dampL); dampL.connect(fbLtoR); fbLtoR.connect(delayR);
-        delayR.connect(dampR); dampR.connect(fbRtoL); fbRtoL.connect(delayL);
+        delayL.connect(dampL); dampL.connect(fbL); fbL.connect(delayL);
+        delayR.connect(dampR); dampR.connect(fbR); fbR.connect(delayR);
 
         var delayMerger = ctx.createChannelMerger(2);
         dampL.connect(delayMerger, 0, 0);
@@ -1684,11 +1684,14 @@
         delayMerger.connect(delayToReverb);
 
         var reverbSend = ctx.createGain(); reverbSend.gain.value = 0.52;
-        var conv = ctx.createConvolver();
+        var reverbIn = ctx.createGain(); reverbIn.gain.value = 1.0;
+        var revSplit = ctx.createChannelSplitter(2);
+        var revMerger = ctx.createChannelMerger(2);
+        var convL = ctx.createConvolver(), convR = ctx.createConvolver();
         var len = Math.floor(ctx.sampleRate * 4.5);
-        var buf = ctx.createBuffer(2, len, ctx.sampleRate);
         for (var ch = 0; ch < 2; ch++) {
-          var d = buf.getChannelData(ch), lp1 = 0, lp2 = 0;
+          var monoBuf = ctx.createBuffer(1, len, ctx.sampleRate);
+          var d = monoBuf.getChannelData(0), lp1 = 0, lp2 = 0;
           for (var i = 0; i < len; i++) {
             var attack = Math.min(1, i / (ctx.sampleRate * 0.035));
             var env = attack * Math.pow(1 - i / len, 2.75);
@@ -1696,10 +1699,14 @@
             lp2 = lp2 * 0.68 + lp1 * 0.32;
             d[i] = lp2 * env * 0.34;
           }
+          if (ch === 0) convL.buffer = monoBuf; else convR.buffer = monoBuf;
         }
-        conv.buffer = buf;
         var reverbOut = ctx.createGain(); reverbOut.gain.value = 0.82;
-        reverbSend.connect(conv); delayToReverb.connect(conv); conv.connect(reverbOut);
+        reverbSend.connect(reverbIn); delayToReverb.connect(reverbIn);
+        reverbIn.connect(revSplit);
+        revSplit.connect(convL, 0); convL.connect(revMerger, 0, 0);
+        revSplit.connect(convR, 1); convR.connect(revMerger, 0, 1);
+        revMerger.connect(reverbOut);
 
         var stringsBus = ctx.createGain(); stringsBus.gain.value = 0.64;
         var stringsLevel = ctx.createGain(); stringsLevel.gain.value = this.sections.strings;
@@ -1709,7 +1716,7 @@
         stringsBus.connect(stringsLevel);
         stringsLevel.connect(strDry); strDry.connect(filt);
         stringsLevel.connect(strDelay); strDelay.connect(delaySend);
-        stringsLevel.connect(strRev); strRev.connect(conv);
+        stringsLevel.connect(strRev); strRev.connect(reverbIn);
 
         var birthsBus = ctx.createGain(); birthsBus.gain.value = this.sections.births;
         var birthsDelay = ctx.createGain(); birthsDelay.gain.value = 0.72;
@@ -1728,7 +1735,7 @@
         padBus.connect(padLevel);
         padLevel.connect(padFilt);
         padFilt.connect(padDry); padDry.connect(filt);
-        padFilt.connect(padRev); padRev.connect(conv);
+        padFilt.connect(padRev); padRev.connect(reverbIn);
 
         var rootHz = CHORD_PALETTES[0].padRootHz;
         this.padVoices = [];
@@ -2052,7 +2059,7 @@
         src.connect(vg);
         var self = this;
         if (section === 'strings' && this.stringsBus) {
-          if (panner) { panner.pan.setValueAtTime(panVal * 0.85, startT); vg.connect(panner); panner.connect(this.stringsBus); }
+          if (panner) { panner.pan.setValueAtTime(panVal, startT); vg.connect(panner); panner.connect(this.stringsBus); }
           else vg.connect(this.stringsBus);
           this.strVoices++;
           src.onended = function () { self.strVoices = Math.max(0, self.strVoices - 1); src.disconnect(); vg.disconnect(); if (panner) panner.disconnect(); };
