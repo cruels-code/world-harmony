@@ -374,7 +374,7 @@
     }
   </style>
 </head>
-<body data-gui="hidden" data-audio="off" data-melody="motif" data-time="realtime" data-paused="false" data-renderer="webgl2" data-particles="0">
+<body data-gui="hidden" data-audio="off" data-melody="motif" data-ensemble="chamber" data-time="realtime" data-paused="false" data-renderer="webgl2" data-particles="0">
   <canvas id="horizon-gl" aria-hidden="true"></canvas>
   <canvas id="horizon" aria-label="Monochrome Earth Web Mercator HDR generative wavefield and 8,000,000 aging population particles"></canvas>
 
@@ -386,7 +386,7 @@
       <button id="btn-audio" type="button" class="btn btn-primary" aria-pressed="false">[ENABLE SOUND]</button>
       <button id="btn-melody" type="button" class="btn">[MELODY: MOTIF]</button>
       <button id="btn-time" type="button" class="btn">[TIME: REAL]</button>
-      <button id="btn-notes" type="button" class="btn" aria-expanded="false">[LEGEND]</button>
+      <button id="btn-notes" type="button" class="btn" aria-expanded="false">[SETTINGS]</button>
     </nav>
   </header>
 
@@ -489,6 +489,19 @@
             <label id="vol-label" for="vol-slider">AUDIO LEVEL (55%)</label>
             <input id="vol-slider" type="range" min="0" max="1" step="0.05" value="0.55" />
           </div>
+          <div class="slider-row" style="align-items: flex-start; flex-direction: column; gap: 8px;">
+            <div style="width: 100%; display: flex; justify-content: space-between; align-items: baseline; gap: 10px;">
+              <span>ORCHESTRA</span>
+              <span id="ensemble-desc" style="font-size: 9px; color: rgba(255,255,255,0.48); letter-spacing: 0.06em;">PLUCKED STRINGS · REVERSED BASS · BOWED STRINGS</span>
+            </div>
+            <div class="controls" role="group" aria-label="Orchestra ensemble">
+              <button id="btn-ens-chamber" type="button" class="btn btn-primary" aria-pressed="true" style="min-height: 30px; padding: 4px 9px; font-size: 10px;">[CHAMBER]</button>
+              <button id="btn-ens-glass" type="button" class="btn" aria-pressed="false" style="min-height: 30px; padding: 4px 9px; font-size: 10px;">[GLASS]</button>
+              <button id="btn-ens-felt" type="button" class="btn" aria-pressed="false" style="min-height: 30px; padding: 4px 9px; font-size: 10px;">[FELT]</button>
+              <button id="btn-ens-marimba" type="button" class="btn" aria-pressed="false" style="min-height: 30px; padding: 4px 9px; font-size: 10px;">[MARIMBA]</button>
+              <button id="btn-ens-aether" type="button" class="btn" aria-pressed="false" style="min-height: 30px; padding: 4px 9px; font-size: 10px;">[AETHER]</button>
+            </div>
+          </div>
           <div class="slider-row">
             <span>MELODY ENGINE</span>
             <div class="controls">
@@ -511,6 +524,7 @@
         <div class="dialog-section shortcuts">
           <span>[M] SOUND</span>
           <span>[V] MELODY</span>
+          <span>[E] ORCHESTRA</span>
           <span>[T] TIME</span>
           <span>[SPACE] PAUSE</span>
           <span>[ESC] CLOSE</span>
@@ -1475,11 +1489,20 @@
       };
     }
 
-    // Web Audio Engine: Additive 1f..5f LFO harmonic bed + Karplus-Strong plucked & bowed modeling + stereo ping-pong delay -> 4.5s hall reverb
+    // Web Audio Engine: 5 Selectable Ambient Orchestras + stereo ping-pong delay -> 4.5s hall reverb
+    var ENSEMBLE_SPECS = {
+      chamber: { label: 'CHAMBER', desc: 'PLUCKED STRINGS · REVERSED BASS · BOWED STRINGS', padCutoff: 1450, padWaves: ['triangle', 'sine', 'sine', 'triangle', 'sine', 'sine'] },
+      glass: { label: 'GLASS', desc: 'GLASS HARP · SINGING BOWLS · ARMONICA CHOIR', padCutoff: 2150, padWaves: ['sine', 'sine', 'sine', 'sine', 'sine', 'sine'] },
+      felt: { label: 'FELT', desc: 'FELT PIANO · UPRIGHT BASS · MUTED CELLOS', padCutoff: 920, padWaves: ['triangle', 'sine', 'triangle', 'sine', 'sine', 'sine'] },
+      marimba: { label: 'MARIMBA', desc: 'WOOD MARIMBA · LOG BASS · BAMBOO FLUTES', padCutoff: 1180, padWaves: ['sine', 'triangle', 'sine', 'sine', 'triangle', 'sine'] },
+      aether: { label: 'AETHER', desc: 'RHODES BELL · SUB SWELL · SPECTRAL CHOIR', padCutoff: 860, padWaves: ['sawtooth', 'triangle', 'sine', 'triangle', 'sine', 'sine'] }
+    };
+    var ENSEMBLE_ORDER = ['chamber', 'glass', 'felt', 'marimba', 'aether'];
     var audio = {
-      ctx: null, master: null, filt: null, dry: null, delaySend: null, reverbSend: null, stringsBus: null, padBus: null,
+      ctx: null, master: null, filt: null, dry: null, delaySend: null, reverbSend: null, stringsBus: null, padBus: null, padFilt: null,
       birthsBus: null,
       sections: { bed: 0.30, births: 1.15, deaths: 1.0, strings: 0.85 },
+      ensemble: 'chamber',
       padVoices: [], activePadChord: -1,
       birthBufs: [], deathBufs: [], stringBufs: [], childBufs: [], fracBufs: [], warBufs: [], rimBuf: null,
       enabled: false, volume: 0.55, melodyMode: 'motif', voices: 0, maxVoices: 28, strVoices: 0, maxStrVoices: 3,
@@ -1490,6 +1513,17 @@
       setMelodyMode: function (m) {
         this.melodyMode = m;
         if (m === 'voice-led') this.composer.queue.length = 0;
+      },
+      setEnsemble: function (id) {
+        if (!ENSEMBLE_SPECS[id]) return;
+        this.ensemble = id;
+        if (!this.ctx) return;
+        var spec = ENSEMBLE_SPECS[id], now = this.ctx.currentTime;
+        if (this.padFilt) this.padFilt.frequency.setTargetAtTime(spec.padCutoff, now, 0.35);
+        for (var i = 0; i < this.padVoices.length; i++) {
+          this.padVoices[i].osc.type = spec.padWaves[i] || 'sine';
+        }
+        this.buildBuffers(this.ctx);
       },
       shouldEmitPhraseNote: function (schedSec, focusBoost) {
         var g = this.phraseGate;
@@ -1657,10 +1691,11 @@
         birthsBus.connect(birthsDelay); birthsDelay.connect(delaySend);
         birthsBus.connect(birthsRev); birthsRev.connect(reverbSend);
 
-        // Continuous Additive Harmonic Oscillator Bed (1f..5f sine/triangle + slow independent LFOs)
+        // Continuous Additive Harmonic Oscillator Bed (1f..5f + slow independent LFOs)
+        var ensSpec = ENSEMBLE_SPECS[this.ensemble] || ENSEMBLE_SPECS.chamber;
         var padBus = ctx.createGain(); padBus.gain.value = 0.34;
         var padLevel = ctx.createGain(); padLevel.gain.value = this.sections.bed;
-        var padFilt = ctx.createBiquadFilter(); padFilt.type = 'lowpass'; padFilt.frequency.value = 1450; padFilt.Q.value = 0.4;
+        var padFilt = ctx.createBiquadFilter(); padFilt.type = 'lowpass'; padFilt.frequency.value = ensSpec.padCutoff; padFilt.Q.value = 0.4;
         var padDry = ctx.createGain(); padDry.gain.value = 0.42;
         var padRev = ctx.createGain(); padRev.gain.value = 0.85;
         padBus.connect(padLevel);
@@ -1673,7 +1708,7 @@
         for (var pi = 0; pi < ADDITIVE_HARMONIC_SPECS.length; pi++) {
           var sp = ADDITIVE_HARMONIC_SPECS[pi];
           var osc = ctx.createOscillator();
-          osc.type = sp.waveform;
+          osc.type = ensSpec.padWaves[pi] || sp.waveform;
           var detF = pi === 1 ? 1.0022 : pi === 0 ? 0.9985 : 1.0;
           osc.frequency.value = rootHz * sp.ratio * detF;
           var pg = ctx.createGain(); pg.gain.value = sp.baseGain;
@@ -1696,7 +1731,7 @@
         }
         master.connect(ctx.destination);
         this.master = master; this.filt = filt; this.dry = dry; this.delaySend = delaySend;
-        this.reverbSend = reverbSend; this.stringsBus = stringsBus; this.padBus = padBus;
+        this.reverbSend = reverbSend; this.stringsBus = stringsBus; this.padBus = padBus; this.padFilt = padFilt;
         this.birthsBus = birthsBus;
       },
       syncPadChord: function (now, chordIdx, immediate) {
@@ -1711,12 +1746,88 @@
           v.osc.frequency.setTargetAtTime(rootHz * v.ratio * detF, now, tc);
         }
       },
-      synthPing: function (f, sr, dur) {
+      synthPing: function (f, sr, dur, ens) {
         var len = Math.max(1, Math.floor(sr * dur)), twoPi = Math.PI * 2;
+        var isBass = f < 270;
+        var mode = ens || this.ensemble || 'chamber';
+
+        if (mode === 'glass') {
+          var gArr = new Float32Array(len);
+          var gTrim = isBass ? 0.24 : 0.17;
+          for (var gi = 0; gi < len; gi++) {
+            var gt = gi / sr, gRem = dur - gt;
+            var gFade = gRem < 0.08 ? Math.max(0, gRem / 0.08) : 1.0;
+            var gAtt = gt < 0.022 ? gt / 0.022 : 1.0;
+            var e1 = gAtt * Math.exp((isBass ? -1.8 : -2.5) * gt) * gFade;
+            var e2 = gAtt * Math.exp(-5.8 * gt) * gFade;
+            var e3 = gAtt * Math.exp(-11.0 * gt) * gFade;
+            var s = Math.sin(twoPi * f * gt) * e1
+                  + Math.sin(twoPi * f * (isBass ? 1.004 : 2.756) * gt + 0.4) * (isBass ? 0.42 : 0.22) * e2
+                  + Math.sin(twoPi * f * (isBass ? 2.002 : 5.404) * gt + 1.1) * (isBass ? 0.14 : 0.06) * e3;
+            gArr[gi] = s * gTrim;
+          }
+          return gArr;
+        }
+
+        if (mode === 'felt') {
+          var fArr = new Float32Array(len), fSeed = (Math.round(f * 137) * 2654435761) >>> 0, fLp = 0;
+          var fTrim = isBass ? 0.27 : 0.21;
+          for (var fi = 0; fi < len; fi++) {
+            var ft = fi / sr, fRem = dur - ft;
+            var fFade = fRem < 0.08 ? Math.max(0, fRem / 0.08) : 1.0;
+            var fAtt = ft < 0.016 ? ft / 0.016 : 1.0;
+            fSeed = (fSeed * 1664525 + 1013904223) >>> 0;
+            fLp = fLp * 0.91 + ((fSeed / 4294967296) * 2 - 1) * 0.09;
+            var hammer = fLp * Math.exp(-42.0 * ft) * 0.14;
+            var e1f = fAtt * Math.exp((isBass ? -2.2 : -3.1) * ft) * fFade;
+            var e2f = fAtt * Math.exp(-6.5 * ft) * fFade;
+            var e3f = fAtt * Math.exp(-12.5 * ft) * fFade;
+            var bodyF = Math.sin(twoPi * f * ft) * e1f
+                      + 0.34 * Math.sin(twoPi * f * 2.0 * ft + 0.2) * e2f
+                      + 0.10 * Math.sin(twoPi * f * 3.0 * ft + 0.5) * e3f;
+            fArr[fi] = (bodyF + hammer) * fTrim;
+          }
+          return fArr;
+        }
+
+        if (mode === 'marimba') {
+          var mArr = new Float32Array(len), mSeed = (Math.round(f * 97) * 2654435761) >>> 0, mLp = 0;
+          var mTrim = isBass ? 0.28 : 0.22;
+          for (var mi = 0; mi < len; mi++) {
+            var mt = mi / sr, mRem = dur - mt;
+            var mFade = mRem < 0.06 ? Math.max(0, mRem / 0.06) : 1.0;
+            var mAtt = mt < 0.006 ? mt / 0.006 : 1.0;
+            mSeed = (mSeed * 1664525 + 1013904223) >>> 0;
+            mLp = mLp * 0.84 + ((mSeed / 4294967296) * 2 - 1) * 0.16;
+            var mallet = mLp * Math.exp(-65.0 * mt) * 0.20;
+            var e1m = mAtt * Math.exp((isBass ? -3.0 : -4.4) * mt) * mFade;
+            var e4m = mAtt * Math.exp(-16.0 * mt) * mFade;
+            var wood = Math.sin(twoPi * f * mt) * e1m
+                     + 0.26 * Math.sin(twoPi * f * (isBass ? 2.0 : 3.98) * mt + 0.15) * e4m;
+            mArr[mi] = (wood + mallet) * mTrim;
+          }
+          return mArr;
+        }
+
+        if (mode === 'aether') {
+          var aArr = new Float32Array(len);
+          var aTrim = isBass ? 0.25 : 0.18;
+          for (var ai = 0; ai < len; ai++) {
+            var at = ai / sr, aRem = dur - at;
+            var aFade = aRem < 0.08 ? Math.max(0, aRem / 0.08) : 1.0;
+            var aAtt = at < 0.018 ? at / 0.018 : 1.0;
+            var fmIdx = (isBass ? 0.35 : 0.95) * Math.exp(-6.5 * at);
+            var mod = Math.sin(twoPi * f * 2.0 * at) * fmIdx;
+            var e1a = aAtt * Math.exp((isBass ? -1.9 : -2.4) * at) * aFade;
+            var sub = isBass ? 0.38 * Math.sin(twoPi * f * 0.5 * at) * e1a : 0.14 * Math.sin(twoPi * f * 1.003 * at) * e1a;
+            aArr[ai] = (Math.sin(twoPi * f * at + mod) * e1a + sub) * aTrim;
+          }
+          return aArr;
+        }
+
         var exactP = Math.max(8, sr / Math.max(40, f) - 0.5);
         var intP = Math.floor(exactP), frac = exactP - intP;
         var bufSz = intP + 3, dLine = new Float32Array(bufSz);
-        var isBass = f < 270;
         var seed = (Math.round(f * 100) * 2654435761) >>> 0, nLp = 0, mean = 0;
         for (var k = 0; k < intP; k++) {
           seed = (seed * 1664525 + 1013904223) >>> 0;
@@ -1754,11 +1865,77 @@
         }
         return fwd;
       },
+      synthChord: function (pal, sr, ens) {
+        var twoPi = Math.PI * 2, sLen = Math.floor(sr * STR_DUR), sArr = new Float32Array(sLen);
+        var mode = ens || this.ensemble || 'chamber';
+        var vNorm = 0.21 / Math.max(1, Math.sqrt(pal.stringHz.length));
+
+        if (mode === 'glass' || mode === 'marimba' || mode === 'aether') {
+          var nSeed = 7717;
+          for (var v0 = 0; v0 < pal.stringHz.length; v0++) {
+            var fq0 = pal.stringHz[v0] * (mode === 'glass' ? 1.5 : 1.0);
+            var brLp1 = 0, brLp2 = 0;
+            for (var i0 = 0; i0 < sLen; i0++) {
+              var t0 = i0 / sr, e0;
+              if (t0 < 1.15) { var u0 = t0 / 1.15; e0 = u0 * u0 * (3 - 2 * u0); }
+              else if (t0 < 2.25) e0 = 1.0;
+              else e0 = Math.pow(1 - Math.min(1, (t0 - 2.25) / (STR_DUR - 2.25)), 1.75);
+              var sig = 0;
+              if (mode === 'glass') {
+                var trem = 0.88 + 0.12 * Math.sin(twoPi * (1.8 + v0 * 0.35) * t0 + v0);
+                sig = (Math.sin(twoPi * fq0 * t0) * 0.68 + Math.sin(twoPi * fq0 * 1.003 * t0 + 0.8) * 0.32 + Math.sin(twoPi * fq0 * 2.0 * t0) * 0.12) * trem * 0.62;
+              } else if (mode === 'marimba') {
+                nSeed = (nSeed * 1664525 + 1013904223) >>> 0;
+                var wn = (nSeed / 4294967296) * 2 - 1;
+                brLp1 = brLp1 * 0.86 + wn * 0.14;
+                brLp2 = brLp2 * 0.82 + brLp1 * 0.18;
+                var vibM = Math.sin(twoPi * (4.1 + v0 * 0.2) * t0) * 0.002;
+                sig = (Math.sin(twoPi * fq0 * (1 + vibM) * t0) * 0.76 + Math.sin(twoPi * fq0 * 2.0 * t0) * 0.16 + (brLp1 - brLp2) * 0.55) * 0.68;
+              } else {
+                var det = Math.sin(twoPi * (0.28 + v0 * 0.09) * t0 + v0) * 0.003;
+                sig = (Math.sin(twoPi * fq0 * (1 + det) * t0) * 0.52 + Math.sin(twoPi * fq0 * (1 - det) * t0 + 0.6) * 0.42 + Math.sin(twoPi * fq0 * 2.0 * t0) * 0.18 + Math.sin(twoPi * fq0 * 3.0 * t0) * 0.08) * 0.68;
+              }
+              sArr[i0] += sig * e0 * vNorm;
+            }
+          }
+          return sArr;
+        }
+
+        var octMult = mode === 'felt' ? 0.5 : 1.0;
+        var lpMix = mode === 'felt' ? 0.72 : 0.58;
+        for (var v = 0; v < pal.stringHz.length; v++) {
+          var fq = Math.max(65, pal.stringHz[v] * octMult);
+          var baseD = Math.max(10, sr / Math.max(40, fq) - 0.5);
+          var maxD = Math.ceil(baseD * 1.02) + 4;
+          var dLine = new Float32Array(maxD);
+          var wI = 0, lpS = 0, bowLp = 0, bSeed = (Math.round(fq * 131) + v * 9973) >>> 0;
+          for (var i = 0; i < sLen; i++) {
+            var t = i / sr, env;
+            if (t < 1.05) { var u = t / 1.05; env = u * u * (3 - 2 * u); }
+            else if (t < 2.25) env = 1.0;
+            else env = Math.pow(1 - Math.min(1, (t - 2.25) / (STR_DUR - 2.25)), 1.75);
+            var vib = Math.sin(twoPi * (4.4 + v * 0.25) * t + v * 1.3) * 0.0026;
+            var curD = baseD * (1 + vib), dInt = Math.floor(curD), dFrac = curD - dInt;
+            var rA = (wI - dInt + maxD) % maxD, rB = (rA - 1 + maxD) % maxD;
+            var delayed = dLine[rA] * (1 - dFrac) + dLine[rB] * dFrac;
+            lpS = lpS * lpMix + delayed * (1 - lpMix);
+            bSeed = (bSeed * 1664525 + 1013904223) >>> 0;
+            bowLp = bowLp * 0.88 + ((bSeed / 4294967296) * 2 - 1) * 0.12;
+            var bp = env * (t < 2.25 ? 1.0 : Math.max(0, 1 - (t - 2.25) / 0.8));
+            var drv = (Math.sin(twoPi * fq * (1 - vib * 0.5) * t + v * 0.9) * 0.022 + Math.sin(twoPi * fq * 2 * t + v * 1.7) * 0.008 + bowLp * 0.012) * bp;
+            var raw = Math.max(-1.4, Math.min(1.4, lpS * 0.976 + drv));
+            var sat = raw - raw * raw * raw * 0.09;
+            dLine[wI] = sat; wI = (wI + 1) % maxD;
+            sArr[i] += sat * env * vNorm;
+          }
+        }
+        return sArr;
+      },
       buildBuffers: function (ctx) {
-        var sr = ctx.sampleRate, twoPi = Math.PI * 2;
+        var sr = ctx.sampleRate, twoPi = Math.PI * 2, ens = this.ensemble;
         this.birthBufs = []; this.deathBufs = []; this.stringBufs = []; this.childBufs = []; this.fracBufs = []; this.warBufs = [];
         for (var fIdx = 0; fIdx < PITCH_POOL.length; fIdx++) {
-          var fwd = this.synthPing(PITCH_POOL[fIdx], sr, PING_DUR);
+          var fwd = this.synthPing(PITCH_POOL[fIdx], sr, PING_DUR, ens);
           var rev = new Float32Array(fwd.length);
           for (var r = 0; r < fwd.length; r++) rev[r] = fwd[fwd.length - 1 - r];
           var bBuf = ctx.createBuffer(1, fwd.length, sr); bBuf.getChannelData(0).set(fwd);
@@ -1767,40 +1944,12 @@
         }
         for (var c = 0; c < CHORD_PALETTES.length; c++) {
           var pal = CHORD_PALETTES[c];
-          // Bowed Karplus-Strong / Waveguide string chord bloom (4.0s)
-          var sLen = Math.floor(sr * STR_DUR), sArr = new Float32Array(sLen);
-          var vNorm = 0.21 / Math.max(1, Math.sqrt(pal.stringHz.length));
-          for (var v = 0; v < pal.stringHz.length; v++) {
-            var fq = pal.stringHz[v];
-            var baseD = Math.max(10, sr / Math.max(40, fq) - 0.5);
-            var maxD = Math.ceil(baseD * 1.02) + 4;
-            var dLine = new Float32Array(maxD);
-            var wI = 0, lpS = 0, bowLp = 0, bSeed = (Math.round(fq * 131) + v * 9973) >>> 0;
-            for (var i = 0; i < sLen; i++) {
-              var t = i / sr, env;
-              if (t < 1.05) { var u = t / 1.05; env = u * u * (3 - 2 * u); }
-              else if (t < 2.25) env = 1.0;
-              else env = Math.pow(1 - Math.min(1, (t - 2.25) / (STR_DUR - 2.25)), 1.75);
-              var vib = Math.sin(twoPi * (4.4 + v * 0.25) * t + v * 1.3) * 0.0026;
-              var curD = baseD * (1 + vib), dInt = Math.floor(curD), dFrac = curD - dInt;
-              var rA = (wI - dInt + maxD) % maxD, rB = (rA - 1 + maxD) % maxD;
-              var delayed = dLine[rA] * (1 - dFrac) + dLine[rB] * dFrac;
-              lpS = lpS * 0.58 + delayed * 0.42;
-              bSeed = (bSeed * 1664525 + 1013904223) >>> 0;
-              bowLp = bowLp * 0.88 + ((bSeed / 4294967296) * 2 - 1) * 0.12;
-              var bp = env * (t < 2.25 ? 1.0 : Math.max(0, 1 - (t - 2.25) / 0.8));
-              var drv = (Math.sin(twoPi * fq * (1 - vib * 0.5) * t + v * 0.9) * 0.022 + Math.sin(twoPi * fq * 2 * t + v * 1.7) * 0.008 + bowLp * 0.012) * bp;
-              var raw = Math.max(-1.4, Math.min(1.4, lpS * 0.976 + drv));
-              var sat = raw - raw * raw * raw * 0.09;
-              dLine[wI] = sat; wI = (wI + 1) % maxD;
-              sArr[i] += sat * env * vNorm;
-            }
-          }
-          var sBuf = ctx.createBuffer(1, sLen, sr); sBuf.getChannelData(0).set(sArr);
+          var sArr = this.synthChord(pal, sr, ens);
+          var sBuf = ctx.createBuffer(1, sArr.length, sr); sBuf.getChannelData(0).set(sArr);
           this.stringBufs.push(sBuf);
 
-          // 2-beat fragile high harmonic (reversed Karplus-Strong) for child mortality
-          var cFwd = this.synthPing(pal.childHz, sr, 1.0);
+          // 2-beat fragile high harmonic (reversed) for child mortality
+          var cFwd = this.synthPing(pal.childHz, sr, 1.0, ens);
           var cRev = new Float32Array(cFwd.length);
           for (var cr = 0; cr < cFwd.length; cr++) cRev[cr] = cFwd[cFwd.length - 1 - cr];
           var cBuf = ctx.createBuffer(1, cRev.length, sr); cBuf.getChannelData(0).set(cRev);
@@ -2126,6 +2275,14 @@
     var topbar = document.getElementById('topbar'), footer = document.getElementById('footer');
     var btnAudio = document.getElementById('btn-audio'), btnDialogAudio = document.getElementById('btn-dialog-audio');
     var btnMelody = document.getElementById('btn-melody'), btnModeMotif = document.getElementById('btn-mode-motif'), btnModeVoice = document.getElementById('btn-mode-voice');
+    var ensembleDesc = document.getElementById('ensemble-desc');
+    var ensembleBtns = {
+      chamber: document.getElementById('btn-ens-chamber'),
+      glass: document.getElementById('btn-ens-glass'),
+      felt: document.getElementById('btn-ens-felt'),
+      marimba: document.getElementById('btn-ens-marimba'),
+      aether: document.getElementById('btn-ens-aether')
+    };
     var btnTime = document.getElementById('btn-time'), btnTimeReal = document.getElementById('btn-time-real'), btnTime1s1yr = document.getElementById('btn-time-1s1yr');
     var btnNotes = document.getElementById('btn-notes');
     var btnCloseNotes = document.getElementById('btn-close-notes'), btnDialogPause = document.getElementById('btn-dialog-pause');
@@ -2153,6 +2310,7 @@
       var showGui = guiVisible || notesOpen;
       document.body.setAttribute('data-audio', audio.enabled ? 'on' : 'off');
       document.body.setAttribute('data-melody', audio.melodyMode);
+      document.body.setAttribute('data-ensemble', audio.ensemble);
       document.body.setAttribute('data-time', timeMode);
       document.body.setAttribute('data-gui', showGui ? 'visible' : 'hidden');
       document.body.setAttribute('data-paused', paused ? 'true' : 'false');
@@ -2168,6 +2326,14 @@
       btnModeMotif.setAttribute('aria-pressed', String(audio.melodyMode === 'motif'));
       btnModeVoice.className = audio.melodyMode === 'voice-led' ? 'btn btn-primary' : 'btn';
       btnModeVoice.setAttribute('aria-pressed', String(audio.melodyMode === 'voice-led'));
+      for (var ei = 0; ei < ENSEMBLE_ORDER.length; ei++) {
+        var ek = ENSEMBLE_ORDER[ei], eb = ensembleBtns[ek];
+        if (!eb) continue;
+        var activeE = audio.ensemble === ek;
+        eb.className = activeE ? 'btn btn-primary' : 'btn';
+        eb.setAttribute('aria-pressed', String(activeE));
+      }
+      if (ensembleDesc && ENSEMBLE_SPECS[audio.ensemble]) ensembleDesc.textContent = ENSEMBLE_SPECS[audio.ensemble].desc;
       btnTime.textContent = timeMode === 'realtime' ? '[TIME: REAL]' : '[TIME: 1S=1YR]';
       btnTimeReal.className = timeMode === 'realtime' ? 'btn btn-primary' : 'btn';
       btnTimeReal.setAttribute('aria-pressed', String(timeMode === 'realtime'));
@@ -2220,11 +2386,21 @@
       syncUi();
     }
 
+    function setEnsemble(id) {
+      audio.setEnsemble(id);
+      syncUi();
+    }
+
     btnAudio.addEventListener('click', toggleAudio);
     btnDialogAudio.addEventListener('click', toggleAudio);
     btnMelody.addEventListener('click', function () { setMelodyMode(audio.melodyMode === 'motif' ? 'voice-led' : 'motif'); });
     btnModeMotif.addEventListener('click', function () { setMelodyMode('motif'); });
     btnModeVoice.addEventListener('click', function () { setMelodyMode('voice-led'); });
+    for (var ebi = 0; ebi < ENSEMBLE_ORDER.length; ebi++) {
+      (function (id) {
+        if (ensembleBtns[id]) ensembleBtns[id].addEventListener('click', function () { setEnsemble(id); });
+      })(ENSEMBLE_ORDER[ebi]);
+    }
     btnTime.addEventListener('click', function () { setTimeMode(timeMode === 'realtime' ? '1s1yr' : 'realtime'); });
     btnTimeReal.addEventListener('click', function () { setTimeMode('realtime'); });
     btnTime1s1yr.addEventListener('click', function () { setTimeMode('1s1yr'); });
@@ -2241,6 +2417,7 @@
       if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
       if (e.key === 'm' || e.key === 'M') toggleAudio();
       else if (e.key === 'v' || e.key === 'V') setMelodyMode(audio.melodyMode === 'motif' ? 'voice-led' : 'motif');
+      else if (e.key === 'e' || e.key === 'E') { var nxtE = ENSEMBLE_ORDER[(ENSEMBLE_ORDER.indexOf(audio.ensemble) + 1) % ENSEMBLE_ORDER.length]; setEnsemble(nxtE); }
       else if (e.key === 't' || e.key === 'T') setTimeMode(timeMode === 'realtime' ? '1s1yr' : 'realtime');
       else if (e.key === ' ') { e.preventDefault(); paused = !paused; syncUi(); }
       else if (e.key === 'Escape' && notesOpen) { notesOpen = false; syncUi(); }
