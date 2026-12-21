@@ -571,8 +571,8 @@
     var DEATH_RATE = 1.999360;
     // Real-world UCDP/ACLED global armed conflict fatalities (~252,000/yr ≈ 0.008/sec)
     var WAR_RATE = 0.008;
-    // Scaled non-fatal interpersonal violence embers (~24/sec globally)
-    var EMBER_RATE = 24.0;
+    // Real-time geolocated non-fatal violence particles (~42/sec ≈ 2,520/min globally)
+    var EMBER_RATE = 42.0;
     var IGNITE_SEC = 1.9;
     var EXTINGUISH_SEC = 2.25;
     var TARGET_GPU_COUNT = 8000000;
@@ -853,6 +853,26 @@
       return { n: n, prob: prob, alias: alias };
     }
 
+    function regionalViolenceWeight(lat, lon) {
+      var inUSA = (lon >= -125 && lon <= -66.5 && lat >= 32 && lat <= 49.5)
+               || (lon >= -106.5 && lon <= -80 && lat >= 25.5 && lat < 32);
+      var inCenAmCarib = !inUSA && lon >= -118 && lon <= -58 && lat >= 5 && lat <= 32;
+      var inSouthAm = lon >= -82 && lon <= -32 && lat >= -42 && lat < 5;
+      var inSouthAf = lon >= 14 && lon <= 34 && lat >= -35 && lat <= -20;
+      var inSubSahAf = lon >= -18 && lon <= 48 && lat > -20 && lat <= 16;
+      var inLowViol = (lon >= -11 && lon <= 24 && lat >= 36 && lat <= 71)
+                   || (lon >= 120 && lon <= 146 && lat >= 22 && lat <= 46)
+                   || (lon >= 112 && lon <= 179 && lat >= -47 && lat <= -10)
+                   || (lon >= -141 && lon <= -52 && lat > 49.5 && lat <= 70);
+      if (inSouthAf) return 2.4;
+      if (inCenAmCarib) return 2.3;
+      if (inSouthAm) return 1.9;
+      if (inSubSahAf) return 1.65;
+      if (inUSA) return 1.25;
+      if (inLowViol) return 0.65;
+      return 1.05;
+    }
+
     function loadPopGrid(onReady) {
       var img = new Image();
       img.onload = function () {
@@ -887,23 +907,30 @@
             if (px[k * 4] > 0) { landMask[k] = 1; nzCount++; }
           }
           var cellX = new Uint16Array(nzCount), cellY = new Uint16Array(nzCount), cellReg = new Uint8Array(nzCount);
-          var wPop = new Float32Array(nzCount), wBirth = new Float32Array(nzCount), wDeath = new Float32Array(nzCount);
+          var wPop = new Float32Array(nzCount), wBirth = new Float32Array(nzCount), wDeath = new Float32Array(nzCount), wViol = new Float32Array(nzCount);
+          var violGrid = new Float32Array(POP_GRID_W * POP_GRID_H);
           var invGamma = 1 / 0.30, idx = 0;
           for (var gy = 0; gy < POP_GRID_H; gy++) {
             var bRow = Math.min(bh - 1, (gy / 10) | 0) * bw;
+            var gLat = mercYToLat(MERC_TOP_PAD + ((gy + 0.5) / POP_GRID_H) * MERC_SPAN_Y);
             for (var gx = 0; gx < POP_GRID_W; gx++) {
-              var v = px[(gy * POP_GRID_W + gx) * 4];
+              var flatIdx = gy * POP_GRID_W + gx;
+              var v = px[flatIdx * 4];
               if (v === 0) continue;
               var w = Math.pow(v / 255, invGamma);
               var regIdx = blockReg[bRow + Math.min(bw - 1, (gx / 10) | 0)];
               var reg = DEMO_REGIONS[regIdx];
               var popM = Math.max(1, reg[5]);
+              var gLon = -180 + ((gx + 0.5) / POP_GRID_W) * 360;
+              var wv = w * regionalViolenceWeight(gLat, gLon);
               cellX[idx] = gx;
               cellY[idx] = gy;
               cellReg[idx] = regIdx;
               wPop[idx] = w;
               wBirth[idx] = w * (reg[7] / popM);
               wDeath[idx] = w * (reg[8] / popM);
+              wViol[idx] = wv;
+              violGrid[flatIdx] = wv;
               idx++;
             }
           }
@@ -912,6 +939,7 @@
             popAlias: buildAliasTable(wPop),
             birthAlias: buildAliasTable(wBirth),
             deathAlias: buildAliasTable(wDeath),
+            violAlias: buildAliasTable(wViol),
             isLand: function (lat, lon) {
               var gx = Math.floor(((normalizeLon(lon) + 180) / 360) * POP_GRID_W);
               if (gx < 0) gx = 0; else if (gx >= POP_GRID_W) gx = POP_GRID_W - 1;
@@ -919,8 +947,51 @@
               if (gy < 0) gy = 0; else if (gy >= POP_GRID_H) gy = POP_GRID_H - 1;
               return landMask[gy * POP_GRID_W + gx] === 1;
             },
+            sampleLocalViolence: function (cxNorm, cyNorm, radX, radY) {
+              var x0 = Math.max(0, Math.floor((cxNorm - radX) * POP_GRID_W));
+              var x1 = Math.min(POP_GRID_W - 1, Math.ceil((cxNorm + radX) * POP_GRID_W));
+              var y0 = Math.max(0, Math.floor(((cyNorm - radY - MERC_TOP_PAD) / MERC_SPAN_Y) * POP_GRID_H));
+              var y1 = Math.min(POP_GRID_H - 1, Math.ceil(((cyNorm + radY - MERC_TOP_PAD) / MERC_SPAN_Y) * POP_GRID_H));
+              var sum = 0;
+              for (var yy = y0; yy <= y1; yy++) {
+                var yn = MERC_TOP_PAD + ((yy + 0.5) / POP_GRID_H) * MERC_SPAN_Y;
+                var dy = (yn - cyNorm) / Math.max(1e-5, radY);
+                if (dy * dy > 1) continue;
+                var rowOff = yy * POP_GRID_W;
+                for (var xx = x0; xx <= x1; xx++) {
+                  var wCell = violGrid[rowOff + xx];
+                  if (wCell <= 0) continue;
+                  var xn = (xx + 0.5) / POP_GRID_W;
+                  var dx = (xn - cxNorm) / Math.max(1e-5, radX);
+                  if (dx * dx + dy * dy <= 1) sum += wCell;
+                }
+              }
+              if (sum <= 0) return null;
+              var target = Math.random() * sum, acc = 0;
+              for (var yy2 = y0; yy2 <= y1; yy2++) {
+                var yn2 = MERC_TOP_PAD + ((yy2 + 0.5) / POP_GRID_H) * MERC_SPAN_Y;
+                var dy2 = (yn2 - cyNorm) / Math.max(1e-5, radY);
+                if (dy2 * dy2 > 1) continue;
+                var rowOff2 = yy2 * POP_GRID_W;
+                for (var xx2 = x0; xx2 <= x1; xx2++) {
+                  var wCell2 = violGrid[rowOff2 + xx2];
+                  if (wCell2 <= 0) continue;
+                  var xn2 = (xx2 + 0.5) / POP_GRID_W;
+                  var dx2 = (xn2 - cxNorm) / Math.max(1e-5, radX);
+                  if (dx2 * dx2 + dy2 * dy2 > 1) continue;
+                  acc += wCell2;
+                  if (acc >= target) {
+                    return {
+                      x: (xx2 + Math.random()) / POP_GRID_W,
+                      y: MERC_TOP_PAD + ((yy2 + Math.random()) / POP_GRID_H) * MERC_SPAN_Y
+                    };
+                  }
+                }
+              }
+              return null;
+            },
             sample: function (kind) {
-              var tbl = kind === 'birth' ? this.birthAlias : kind === 'death' ? this.deathAlias : this.popAlias;
+              var tbl = kind === 'birth' ? this.birthAlias : kind === 'death' ? this.deathAlias : kind === 'violence' ? this.violAlias : this.popAlias;
               var k = (Math.random() * tbl.n) | 0;
               if (Math.random() >= tbl.prob[k]) k = tbl.alias[k];
               var xNorm = (this.cellX[k] + Math.random()) / POP_GRID_W;
@@ -2807,36 +2878,33 @@
       if (emberMode !== 'off') {
         nextEmber -= dt;
         var se = 0;
-        while (nextEmber <= 0 && se < 6) {
+        while (nextEmber <= 0 && se < 10) {
           se++;
-          if (emberMode === 'always' && embers.length < 90) {
-            var ep = sampleFromCdf(popCdf);
+          if (emberMode === 'always' && embers.length < 160) {
+            var ep = popGridSampler ? popGridSampler.sample('violence') : sampleFromCdf(popCdf);
             embers.push({
               x: (ep.lon + 180) / 360,
               y: latToMercY(ep.lat),
               age: 0,
-              dur: 0.55 + Math.random() * 0.45,
-              r: 1.0 + Math.random() * 0.85,
+              dur: 0.6 + Math.random() * 0.55,
+              r: 0.95 + Math.random() * 0.75,
               localOnly: false
             });
           }
           nextEmber += sampleExp(EMBER_RATE);
         }
-        // In Aperture mode (or when Witness Aperture hovers in Global mode), uncover dense local non-fatal violence on inhabited land
-        if (lensAlpha > 0.15 && embers.length < 130 && width > 0 && height > 0) {
-          var localChance = emberMode === 'aperture' ? 0.68 : 0.28;
-          if (Math.random() < localChance * Math.min(1, dt * 60)) {
-            var ang = Math.random() * Math.PI * 2;
-            var radPx = Math.sqrt(Math.random()) * 78;
-            var lx = lensX + (Math.cos(ang) * radPx) / width;
-            var ly = lensY + (Math.sin(ang) * radPx) / height;
-            if (lx >= 0 && lx <= 1 && ly >= MERC_TOP_PAD && ly <= MERC_TOP_PAD + MERC_SPAN_Y) {
-              var eLon = lx * 360 - 180, eLat = mercYToLat(ly);
-              if (!popGridSampler || popGridSampler.isLand(eLat, eLon)) {
+        // In Aperture mode (or when Witness Aperture hovers in Global mode), uncover real-time geolocated violence particles weighted by NASA GPWv4 density
+        if (lensAlpha > 0.15 && embers.length < 200 && width > 0 && height > 0 && popGridSampler) {
+          var localSpawns = emberMode === 'aperture' ? 2 : 1;
+          var localChance = emberMode === 'aperture' ? 0.85 : 0.35;
+          for (var lsI = 0; lsI < localSpawns; lsI++) {
+            if (Math.random() < localChance * Math.min(1, dt * 60)) {
+              var lp = popGridSampler.sampleLocalViolence(lensX, lensY, 80 / width, 80 / height);
+              if (lp) {
                 embers.push({
-                  x: lx, y: ly, age: 0,
-                  dur: 0.48 + Math.random() * 0.42,
-                  r: 1.05 + Math.random() * 0.85,
+                  x: lp.x, y: lp.y, age: 0,
+                  dur: 0.55 + Math.random() * 0.5,
+                  r: 1.0 + Math.random() * 0.75,
                   localOnly: emberMode === 'aperture'
                 });
               }
@@ -3002,12 +3070,16 @@
           var inAp = dLens < 84 ? (1 - smootherstep(52, 84, dLens)) * lensAlpha : 0;
           if (emberMode === 'aperture' && inAp <= 0.01) continue;
           var emProg = Math.min(1, em.age / em.dur);
-          var emEnv = (emProg < 0.14 ? emProg / 0.14 : Math.pow(1 - (emProg - 0.14) / 0.86, 1.55));
+          var emEnv = (emProg < 0.12 ? emProg / 0.12 : Math.pow(1 - (emProg - 0.12) / 0.88, 1.5));
           var emAlpha = emberMode === 'aperture'
-            ? emEnv * inAp * 0.88
-            : emEnv * (0.46 + inAp * 0.44);
+            ? emEnv * inAp * 0.94
+            : emEnv * (0.62 + inAp * 0.36);
           if (emAlpha <= 0.01) continue;
-          ctx.fillStyle = 'rgba(242,40,38,' + emAlpha.toFixed(3) + ')';
+          var gR = em.r * 3.4;
+          ctx.globalAlpha = emAlpha * 0.42;
+          ctx.drawImage(redGlowSprite, emX - gR, emY - gR, gR * 2, gR * 2);
+          ctx.globalAlpha = 1;
+          ctx.fillStyle = 'rgba(255,44,40,' + emAlpha.toFixed(3) + ')';
           ctx.beginPath();
           ctx.arc(emX, emY, em.r, 0, Math.PI * 2);
           ctx.fill();
