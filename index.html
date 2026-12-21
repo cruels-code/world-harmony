@@ -389,9 +389,9 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      background: rgba(6, 6, 6, 0.96);
+      background: #060606;
       opacity: 1;
-      transition: opacity 1400ms cubic-bezier(0.16, 1, 0.30, 1);
+      transition: opacity 1800ms cubic-bezier(0.16, 1, 0.30, 1);
       cursor: pointer;
     }
 
@@ -413,9 +413,9 @@
       user-select: none;
       animation: ritualIn 1200ms cubic-bezier(0.16, 1, 0.30, 1) forwards,
                  ritualDrift 4200ms ease-out forwards;
-      transition: opacity 1300ms cubic-bezier(0.16, 1, 0.30, 1),
-                  letter-spacing 1400ms cubic-bezier(0.16, 1, 0.30, 1),
-                  filter 1400ms cubic-bezier(0.16, 1, 0.30, 1);
+      transition: opacity 1600ms cubic-bezier(0.16, 1, 0.30, 1),
+                  letter-spacing 1800ms cubic-bezier(0.16, 1, 0.30, 1),
+                  filter 1800ms cubic-bezier(0.16, 1, 0.30, 1);
     }
 
     #title-ritual.dissolving .ritual-wordmark {
@@ -3126,7 +3126,7 @@
       ritualDismissed = true;
       if (titleRitual) {
         titleRitual.classList.add('dissolving');
-        setTimeout(function () { if (titleRitual) titleRitual.classList.add('gone'); }, 1500);
+        setTimeout(function () { if (titleRitual) titleRitual.classList.add('gone'); }, 1950);
       }
       if (enableAudioOnClick && !audio.enabled) {
         audio.enable().then(syncUi);
