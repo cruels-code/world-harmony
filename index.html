@@ -1507,10 +1507,13 @@
     };
     var ENSEMBLE_ORDER = ['chamber', 'glass', 'felt', 'marimba', 'aether'];
     var audio = {
-      ctx: null, master: null, filt: null, dry: null, delaySend: null, reverbSend: null, stringsBus: null, padBus: null, padFilt: null, delayL: null, delayR: null,
+      ctx: null, master: null, filt: null, dry: null, delaySend: null, reverbSend: null, stringsBus: null, padBus: null, padLevel: null, padFilt: null, delayL: null, delayR: null,
       birthsBus: null,
       sections: { bed: 0.30, births: 1.15, deaths: 1.0, strings: 0.85 },
       ensemble: 'chamber',
+      sectionEns: { bed: 'chamber', births: 'chamber', deaths: 'chamber', strings: 'chamber' },
+      morph: { active: false, target: null, step: 0, nextSwapAt: 180, nextMorphAt: 180, order: ['bed', 'births', 'deaths', 'strings'] },
+      padSwapTimer: null,
       tempoMode: '120',
       beatSlotSec: -1, beatSlotPitches: [],
       padVoices: [], activePadChord: -1,
@@ -1537,13 +1540,120 @@
       setEnsemble: function (id) {
         if (!ENSEMBLE_SPECS[id]) return;
         this.ensemble = id;
+        this.sectionEns.bed = id;
+        this.sectionEns.births = id;
+        this.sectionEns.deaths = id;
+        this.sectionEns.strings = id;
+        this.morph.active = false;
+        this.morph.target = null;
+        this.morph.step = 0;
+        if (this.padSwapTimer) { clearTimeout(this.padSwapTimer); this.padSwapTimer = null; }
         if (!this.ctx) return;
         var spec = ENSEMBLE_SPECS[id], now = this.ctx.currentTime;
+        var relNow = Math.max(0, now - this.clockOrigin);
+        this.morph.nextMorphAt = relNow + 180.0;
+        if (this.padLevel) { this.padLevel.gain.cancelScheduledValues(now); this.padLevel.gain.setTargetAtTime(this.sections.bed, now, 0.25); }
         if (this.padFilt) this.padFilt.frequency.setTargetAtTime(spec.padCutoff, now, 0.35);
         for (var i = 0; i < this.padVoices.length; i++) {
           this.padVoices[i].osc.type = spec.padWaves[i] || 'sine';
         }
         this.buildBuffers(this.ctx);
+      },
+      applySectionEnsemble: function (section, id) {
+        if (!this.ctx || !ENSEMBLE_SPECS[id]) return;
+        this.sectionEns[section] = id;
+        var ctx = this.ctx, sr = ctx.sampleRate, now = ctx.currentTime;
+        if (section === 'bed') {
+          var spec = ENSEMBLE_SPECS[id], self = this;
+          if (this.padSwapTimer) { clearTimeout(this.padSwapTimer); this.padSwapTimer = null; }
+          if (this.padLevel) {
+            this.padLevel.gain.cancelScheduledValues(now);
+            this.padLevel.gain.setTargetAtTime(0.0001, now, 0.45);
+          }
+          if (this.padFilt) this.padFilt.frequency.setTargetAtTime(spec.padCutoff, now, 0.9);
+          this.padSwapTimer = setTimeout(function () {
+            self.padSwapTimer = null;
+            if (!self.ctx) return;
+            var tNow = self.ctx.currentTime;
+            for (var i = 0; i < self.padVoices.length; i++) {
+              self.padVoices[i].osc.type = spec.padWaves[i] || 'sine';
+            }
+            if (self.padLevel) {
+              self.padLevel.gain.cancelScheduledValues(tNow);
+              self.padLevel.gain.setTargetAtTime(self.sections.bed, tNow, 0.75);
+            }
+          }, 1350);
+          return;
+        }
+        if (section === 'births') {
+          var nextBirths = [];
+          for (var fIdx = 0; fIdx < PITCH_POOL.length; fIdx++) {
+            var fwd = this.synthPing(PITCH_POOL[fIdx], sr, PING_DUR, id);
+            var bBuf = ctx.createBuffer(1, fwd.length, sr); bBuf.getChannelData(0).set(fwd);
+            nextBirths.push(bBuf);
+          }
+          this.birthBufs = nextBirths;
+          return;
+        }
+        if (section === 'deaths') {
+          var nextDeaths = [], nextChildren = [];
+          for (var dIdx = 0; dIdx < PITCH_POOL.length; dIdx++) {
+            var dFwd = this.synthPing(PITCH_POOL[dIdx], sr, PING_DUR, id);
+            var dRev = new Float32Array(dFwd.length);
+            for (var r = 0; r < dFwd.length; r++) dRev[r] = dFwd[dFwd.length - 1 - r];
+            var dBuf = ctx.createBuffer(1, dRev.length, sr); dBuf.getChannelData(0).set(dRev);
+            nextDeaths.push(dBuf);
+          }
+          for (var cIdx = 0; cIdx < CHORD_PALETTES.length; cIdx++) {
+            var cFwd = this.synthPing(CHORD_PALETTES[cIdx].childHz, sr, 1.0, id);
+            var cRev = new Float32Array(cFwd.length);
+            for (var cr = 0; cr < cFwd.length; cr++) cRev[cr] = cFwd[cFwd.length - 1 - cr];
+            var cBuf = ctx.createBuffer(1, cRev.length, sr); cBuf.getChannelData(0).set(cRev);
+            nextChildren.push(cBuf);
+          }
+          this.deathBufs = nextDeaths;
+          this.childBufs = nextChildren;
+          return;
+        }
+        if (section === 'strings') {
+          var nextStrings = [];
+          for (var sIdx = 0; sIdx < CHORD_PALETTES.length; sIdx++) {
+            var sArr = this.synthChord(CHORD_PALETTES[sIdx], sr, id);
+            var sBuf = ctx.createBuffer(1, sArr.length, sr); sBuf.getChannelData(0).set(sArr);
+            nextStrings.push(sBuf);
+          }
+          this.stringBufs = nextStrings;
+        }
+      },
+      tickEvolution: function (onUiChange) {
+        if (!this.enabled || !this.ctx || this.ctx.state !== 'running') return;
+        var relNow = Math.max(0, this.ctx.currentTime - this.clockOrigin);
+        var m = this.morph;
+        var barDur = this.tempoMode === '60' ? 4.0 : 2.0;
+        var eightBars = barDur * 8.0;
+        if (!m.active) {
+          if (relNow < m.nextMorphAt) return;
+          var curIdx = ENSEMBLE_ORDER.indexOf(this.ensemble);
+          m.target = ENSEMBLE_ORDER[(curIdx + 1) % ENSEMBLE_ORDER.length];
+          m.step = 0;
+          m.active = true;
+          m.nextSwapAt = Math.ceil(relNow / barDur) * barDur;
+        }
+        if (m.active && relNow >= m.nextSwapAt) {
+          var sec = m.order[m.step];
+          this.applySectionEnsemble(sec, m.target);
+          m.step++;
+          if (m.step >= m.order.length) {
+            this.ensemble = m.target;
+            m.active = false;
+            m.target = null;
+            m.step = 0;
+            m.nextMorphAt = relNow + 180.0;
+          } else {
+            m.nextSwapAt = relNow + eightBars;
+          }
+          if (onUiChange) onUiChange();
+        }
       },
       shouldEmitPhraseNote: function (schedSec, focusBoost) {
         var g = this.phraseGate;
@@ -1765,7 +1875,7 @@
         }
         master.connect(ctx.destination);
         this.master = master; this.filt = filt; this.dry = dry; this.delaySend = delaySend;
-        this.reverbSend = reverbSend; this.stringsBus = stringsBus; this.padBus = padBus; this.padFilt = padFilt;
+        this.reverbSend = reverbSend; this.stringsBus = stringsBus; this.padBus = padBus; this.padLevel = padLevel; this.padFilt = padFilt;
         this.delayL = delayL; this.delayR = delayR;
         this.birthsBus = birthsBus;
       },
@@ -2403,7 +2513,11 @@
         eb.className = activeE ? 'btn btn-primary' : 'btn';
         eb.setAttribute('aria-pressed', String(activeE));
       }
-      if (ensembleDesc && ENSEMBLE_SPECS[audio.ensemble]) ensembleDesc.textContent = ENSEMBLE_SPECS[audio.ensemble].desc;
+      if (ensembleDesc && ENSEMBLE_SPECS[audio.ensemble]) {
+        ensembleDesc.textContent = audio.morph.active && audio.morph.target
+          ? ('FADING → ' + ENSEMBLE_SPECS[audio.morph.target].label + ' (' + audio.morph.step + '/4)')
+          : ENSEMBLE_SPECS[audio.ensemble].desc;
+      }
       btnTempo120.className = audio.tempoMode === '120' ? 'btn btn-primary' : 'btn';
       btnTempo120.setAttribute('aria-pressed', String(audio.tempoMode === '120'));
       btnTempo60.className = audio.tempoMode === '60' ? 'btn btn-primary' : 'btn';
@@ -2636,7 +2750,10 @@
 
       var nowDate = new Date(), solar = computeSolarPosition(nowDate);
       frameImpulses.length = 0;
-      if (!paused) step(dt);
+      if (!paused) {
+        step(dt);
+        audio.tickEvolution(syncUi);
+      }
 
       var profile;
       if (hasWebGL) {
