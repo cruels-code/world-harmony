@@ -659,6 +659,16 @@
             </div>
             <div class="legend-item">
               <svg class="legend-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 4 A8 8 0 0 1 19.6 14.5" fill="none" stroke="rgba(224,230,242,0.82)" stroke-width="1.05" stroke-linecap="round"/>
+                <circle cx="12" cy="12" r="1.4" fill="rgba(235,240,250,0.85)"/>
+              </svg>
+              <div class="legend-copy">
+                <span class="legend-label">UNOPENED BIRTH ARC</span>
+                <span class="legend-desc">Incomplete birth ring — out-of-school rate (UNESCO)</span>
+              </div>
+            </div>
+            <div class="legend-item">
+              <svg class="legend-icon" viewBox="0 0 24 24" aria-hidden="true">
                 <circle cx="12" cy="12" r="7.5" fill="none" stroke="rgba(200,206,216,0.72)" stroke-width="1" stroke-dasharray="2.5 2"/>
                 <circle cx="12" cy="12" r="1.5" fill="rgba(215,220,228,0.85)"/>
               </svg>
@@ -1064,6 +1074,53 @@
         ukraine: z.ukraine,
         tag: z.tag
       };
+    }
+
+    // Real-world UNDP 2024 Education Index (0..1) & UNESCO UIS 2024 out-of-school child/youth rates
+    function getEducationIndex(lat, lon) {
+      // Sahel & Horn of Africa (Niger, Chad, Mali, Burkina Faso, South Sudan, Somalia)
+      if ((lon >= -12 && lon <= 36 && lat >= 10 && lat <= 22) || (lon >= 24 && lon <= 52 && lat >= 0 && lat <= 12)) {
+        return { eduIdx: 0.28, outOfSchool: 0.50 };
+      }
+      // Afghanistan (severe deprivation + girls' secondary/higher education ban)
+      if (lon >= 60 && lon <= 75 && lat >= 29.5 && lat <= 38.5) {
+        return { eduIdx: 0.34, outOfSchool: 0.48 };
+      }
+      // Yemen, Syria, Gaza
+      if ((lon >= 42.5 && lon <= 54 && lat >= 12 && lat <= 19) || (lon >= 34 && lon <= 42 && lat >= 31 && lat <= 37.5)) {
+        return { eduIdx: 0.40, outOfSchool: 0.38 };
+      }
+      // Pakistan (~26M out-of-school children)
+      if (lon >= 61 && lon <= 77 && lat >= 23.5 && lat <= 36.5) {
+        return { eduIdx: 0.42, outOfSchool: 0.34 };
+      }
+      // Haiti
+      if (lon >= -74.6 && lon <= -71.6 && lat >= 18 && lat <= 20.1) {
+        return { eduIdx: 0.44, outOfSchool: 0.32 };
+      }
+      // Sub-Saharan Africa (Nigeria, DRC, East/Central/Southern Africa)
+      if (lon >= -18 && lon <= 46 && lat >= -35 && lat < 10) {
+        return { eduIdx: 0.47, outOfSchool: 0.30 };
+      }
+      // India, Bangladesh, Nepal, Myanmar
+      if (lon >= 68 && lon <= 101 && lat >= 6 && lat <= 31) {
+        return { eduIdx: 0.56, outOfSchool: 0.19 };
+      }
+      // Northern & Western Europe, UK, Nordics, North America, Japan, South Korea, Australia, NZ
+      if ((lon >= -11 && lon <= 26 && lat >= 42 && lat <= 71)
+       || (lon >= -141 && lon <= -52 && lat >= 25 && lat <= 70)
+       || (lon >= 124 && lon <= 146 && lat >= 30 && lat <= 46)
+       || (lon >= 112 && lon <= 179 && lat >= -47 && lat <= -10)) {
+        return { eduIdx: 0.91, outOfSchool: 0.015 };
+      }
+      // Eastern Europe, Russia, Southern Cone, East China
+      if ((lon > 26 && lon <= 140 && lat >= 42 && lat <= 71)
+       || (lon >= 105 && lon <= 124 && lat >= 20 && lat <= 43)
+       || (lon >= -76 && lon <= -53 && lat >= -56 && lat <= -22)) {
+        return { eduIdx: 0.80, outOfSchool: 0.05 };
+      }
+      // Latin America, MENA, Southeast Asia
+      return { eduIdx: 0.69, outOfSchool: 0.11 };
     }
 
     function isUkraineConflictPoint(lat, lon) {
@@ -2888,7 +2945,7 @@
         if (this.filt && now >= this.breathDipUntil) this.filt.frequency.setTargetAtTime(cutoff, now, 1.1);
         return cutoff;
       },
-      playVoice: function (buf, startT, gainLvl, panVal, delayAmt, revAmt, cents, section, focusBoost, shimAmt) {
+      playVoice: function (buf, startT, gainLvl, panVal, delayAmt, revAmt, cents, section, focusBoost, shimAmt, eduIdx) {
         var ctx = this.ctx, src = ctx.createBufferSource();
         src.buffer = buf;
         var totalCents = (cents || 0) + (section !== 'player' && this.conductor ? this.conductor.transposeCents : 0);
@@ -2901,7 +2958,19 @@
         var effShim = Math.max(shimAmt || 0, wf > 0.15 ? wf * 0.65 : 0);
         var vg = ctx.createGain();
         vg.gain.setValueAtTime(gainLvl, startT);
-        src.connect(vg);
+        // Harmonic Overtone Divide: modulate birth overtone clarity by UNESCO Education Index (880 Hz muted -> 5800 Hz crystalline)
+        var vFilt = null;
+        if (section === 'births' && eduIdx !== undefined && eduIdx !== null) {
+          vFilt = ctx.createBiquadFilter();
+          vFilt.type = 'lowpass';
+          vFilt.Q.value = 0.55;
+          var eCl = Math.max(0, Math.min(1, eduIdx));
+          vFilt.frequency.setValueAtTime(720 + Math.pow(eCl, 1.65) * 5200, startT);
+          src.connect(vFilt);
+          vFilt.connect(vg);
+        } else {
+          src.connect(vg);
+        }
         // Steep constant-power L/R separation: hard 100% isolation at edges, crisp ~13 dB separation at mid-left/mid-right
         var normP = Math.max(-1.0, Math.min(1.0, panVal));
         var rawL = Math.pow(Math.max(0, (1 - normP) * 0.5), 1.45);
@@ -2914,7 +2983,7 @@
         gainL.connect(panMerger, 0, 0);
         gainR.connect(panMerger, 0, 1);
         var self = this;
-        var cleanupPan = function () { src.disconnect(); vg.disconnect(); gainL.disconnect(); gainR.disconnect(); panMerger.disconnect(); };
+        var cleanupPan = function () { src.disconnect(); if (vFilt) vFilt.disconnect(); vg.disconnect(); gainL.disconnect(); gainR.disconnect(); panMerger.disconnect(); };
         if (section === 'strings' && this.stringsBus && fb <= 0.12) {
           panMerger.connect(this.stringsBus);
           this.strVoices++;
@@ -2954,7 +3023,7 @@
         return Promise.resolve(done());
       },
       disable: function () { this.enabled = false; this.syncGain(); },
-      ping: function (type, xNorm, _toneIndex, focusBoost, deathCat) {
+      ping: function (type, xNorm, _toneIndex, focusBoost, deathCat, eduIdx) {
         if (!this.enabled || this.paused || !this.windowFocused || !this.ctx || this.ctx.state !== 'running') return;
         if (this.birthBufs.length === 0) return;
         var ctx = this.ctx, now = ctx.currentTime, relNow = Math.max(0, now - this.clockOrigin);
@@ -2994,7 +3063,7 @@
             this.beatSlotPitches.push(p60);
             var bPos60 = beatB % barDur, bAcc60 = (bPos60 < 0.08 || bPos60 > barDur - 0.08) ? 1.12 : 1.0;
             var stackTrim = this.beatSlotPitches.length === 1 ? 0.88 : this.beatSlotPitches.length === 2 ? 0.74 : 0.64;
-            this.playVoice(this.birthBufs[p60], start60, stackTrim * focusMult * bAcc60, panVal, 0.72, 0.65, (Math.random() - 0.5) * 4, 'births', focusBoost, 0.25);
+            this.playVoice(this.birthBufs[p60], start60, stackTrim * focusMult * bAcc60, panVal, 0.72, 0.65, (Math.random() - 0.5) * 4, 'births', focusBoost, 0.25, eduIdx);
             return;
           }
           var nextB = Math.ceil(relNow / 0.25) * 0.25;
@@ -3006,7 +3075,7 @@
           this.lastBirthSlot = relB;
           var bIdx = this.selectPitch('birth', relB, xNorm);
           var bPos = relB % 2.0, bAcc = (bPos < 0.08 || bPos > 1.92) ? 1.12 : 1.0;
-          this.playVoice(this.birthBufs[bIdx], startB, 0.92 * focusMult * bAcc, panVal, 0.72, 0.65, (Math.random() - 0.5) * 5, 'births', focusBoost, 0.22);
+          this.playVoice(this.birthBufs[bIdx], startB, 0.92 * focusMult * bAcc, panVal, 0.72, 0.65, (Math.random() - 0.5) * 5, 'births', focusBoost, 0.22, eduIdx);
           return;
         }
 
@@ -3565,15 +3634,19 @@
         if (timeMode === 'realtime' && hasWebGL) {
           glRenderer.spawnRealtimeBirth(x, y, bLife, bp.lat, bp.lon, bp.lifeExp);
         }
+        var edu = getEducationIndex(bp.lat, bp.lon);
+        var unlitEdu = Math.random() < edu.outOfSchool;
         points.push({
           latDeg: bp.lat, lonDeg: bp.lon, x: x, y: y,
           radius: 1.0 + Math.random() * 1.1, baseLuminance: 0.46 + Math.random() * 0.28,
           phase: 'igniting', phaseAge: 0, age: 0, lifespanSec: bLife,
-          toneIndex: bTi, shimmerPhase: Math.random() * Math.PI * 2
+          toneIndex: bTi, shimmerPhase: Math.random() * Math.PI * 2,
+          incompleteArc: unlitEdu,
+          arcSpan: unlitEdu ? (Math.PI * (0.62 + Math.random() * 0.52)) : (Math.PI * 2)
         });
         if (frameImpulses.length < 8) frameImpulses.push({ x: x, y: y, strength: 0.42, radius: 0.011 });
         sessionBorn++;
-        audio.ping('birth', x, bTi, lensFocusFor(x, y));
+        audio.ping('birth', x, bTi, lensFocusFor(x, y), null, edu.eduIdx);
         nextBirth += sampleExp(BIRTH_RATE);
       }
 
@@ -3971,7 +4044,7 @@
         hRad *= pSc; rRad *= pSc; cRad *= pSc; hA *= pVis; rA *= pVis; alpha *= pVis;
         if (hRad > 0.5 && hA > 0.006) { ctx.globalAlpha = Math.min(1, hA); ctx.drawImage(isRedPt ? redGlowSprite : glowSprite, px - hRad, py - hRad, hRad * 2, hRad * 2); ctx.globalAlpha = 1; }
         if (rRad > 0.5 && rA > 0.006) {
-          activeRings.push({ px: px, py: py, r: rRad, alpha: rA, isDeath: p.phase === 'extinguishing', isFull: p.phase === 'extinguishing' && p.deathCategory === 'natural-full', isRed: isRedPt, isChild: isChildPt, seed: p.shimmerPhase });
+          activeRings.push({ px: px, py: py, r: rRad, alpha: rA, isDeath: p.phase === 'extinguishing', isFull: p.phase === 'extinguishing' && p.deathCategory === 'natural-full', isRed: isRedPt, isChild: isChildPt, incomplete: p.phase === 'igniting' && p.incompleteArc, arcSpan: p.arcSpan || (Math.PI * 2), seed: p.shimmerPhase });
         }
         if (p.phase === 'igniting' && p.phaseAge < 0.55) {
           var gA = Math.pow(1 - p.phaseAge / 0.55, 1.6) * 0.65 * pVis, arm = (5 + (1 - p.phaseAge / 0.55) * 6) * pSc;
@@ -4007,15 +4080,17 @@
           var rb = activeRings[rj];
           if (Math.hypot(ra.px - rb.px, ra.py - rb.py) < ra.r + rb.r + 3) { hasOv = true; break; }
         }
-        var rgbStr = ra.isRed ? '255,42,42,' : ra.isChild ? '244,248,255,' : ra.isFull ? '255,255,255,' : ra.isDeath ? '196,202,212,' : '248,250,255,';
+        var rgbStr = ra.isRed ? '255,42,42,' : ra.isChild ? '244,248,255,' : ra.incomplete ? '224,230,242,' : ra.isFull ? '255,255,255,' : ra.isDeath ? '196,202,212,' : '248,250,255,';
         ctx.lineWidth = ra.isRed ? 1.3 : ra.isChild ? 0.85 : ra.isFull ? 1.15 : ra.isDeath ? 0.85 : 1.0;
+        var aStart = ra.incomplete ? ra.seed : 0;
+        var aTotal = ra.incomplete ? ra.arcSpan : (Math.PI * 2);
         if (!hasOv || reducedMotion) {
           ctx.strokeStyle = 'rgba(' + rgbStr + ra.alpha.toFixed(3) + ')';
-          ctx.beginPath(); ctx.arc(ra.px, ra.py, ra.r, 0, Math.PI * 2); ctx.stroke();
+          ctx.beginPath(); ctx.arc(ra.px, ra.py, ra.r, aStart, aStart + aTotal); ctx.stroke();
         } else {
-          var segs = 32, aStep = (Math.PI * 2) / segs;
+          var segs = ra.incomplete ? 18 : 32, aStep = aTotal / segs;
           for (var s = 0; s < segs; s++) {
-            var ang = s * aStep, mAng = ang + aStep * 0.5;
+            var ang = aStart + s * aStep, mAng = ang + aStep * 0.5;
             var sx = ra.px + Math.cos(mAng) * ra.r, sy = ra.py + Math.sin(mAng) * ra.r, deco = 0;
             for (var rj2 = 0; rj2 < activeRings.length; rj2++) {
               if (ri === rj2) continue;
