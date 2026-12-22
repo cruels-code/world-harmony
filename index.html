@@ -4096,7 +4096,7 @@
         if (backdropCanvas) ctx.drawImage(backdropCanvas, 0, 0, width, height);
       }
 
-      // Displacement & refugee corridors: drifting silver-white particles flowing out of conflict zones
+      // Displacement & refugee corridors: crisp 1x1 pixel individuals traveling real UNHCR/IOM overland routes
       if (displacedTrails.length > 0) {
         ctx.save();
         for (var tri = 0; tri < displacedTrails.length; tri++) {
@@ -4104,14 +4104,10 @@
           var trP = Math.min(1, trD.age / trD.dur);
           var trEnv = (trP < 0.10 ? trP / 0.10 : Math.pow(1 - (trP - 0.10) / 0.90, 1.25));
           var prHead = projectMapToScreen(trD.x, trD.y);
-          var trA = trEnv * 0.72 * prHead.vis;
+          var trA = trEnv * 0.92 * prHead.vis;
           if (trA <= 0.01) continue;
-          var hGlowR = 6.5 * prHead.scale;
-          ctx.globalAlpha = Math.min(1, trA * 0.42);
-          ctx.drawImage(glowSprite, prHead.px - hGlowR, prHead.py - hGlowR, hGlowR * 2, hGlowR * 2);
-          ctx.globalAlpha = 1;
-          ctx.fillStyle = 'rgba(244,248,255,' + Math.min(1, trA * 1.15).toFixed(3) + ')';
-          ctx.beginPath(); ctx.arc(prHead.px, prHead.py, 1.55 * prHead.scale, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = 'rgba(255,255,255,' + Math.min(1, trA).toFixed(3) + ')';
+          ctx.fillRect(Math.round(prHead.px), Math.round(prHead.py), 1, 1);
         }
         ctx.restore();
       }
