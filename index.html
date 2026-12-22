@@ -758,6 +758,17 @@
             </div>
             <div class="legend-item">
               <svg class="legend-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="12" cy="15" r="5" fill="none" stroke="rgba(235,244,255,0.75)" stroke-width="0.9"/>
+                <line x1="12" y1="15" x2="12" y2="4" stroke="#f0f6ff" stroke-width="1.15"/>
+                <circle cx="12" cy="4" r="1.3" fill="#ffffff"/>
+              </svg>
+              <div class="legend-copy">
+                <span class="legend-label">WEALTH CONCENTRATION</span>
+                <span class="legend-desc">Top global wealth hubs &amp; 3D spires (UBS / WID)</span>
+              </div>
+            </div>
+            <div class="legend-item">
+              <svg class="legend-icon" viewBox="0 0 24 24" aria-hidden="true">
                 <circle cx="12" cy="12" r="8" fill="none" stroke="rgba(255,255,255,0.4)" stroke-width="0.9"/>
                 <line x1="2" y1="12" x2="6" y2="12" stroke="#ffffff" stroke-width="0.9"/>
                 <line x1="18" y1="12" x2="22" y2="12" stroke="#ffffff" stroke-width="0.9"/>
@@ -970,6 +981,39 @@
         }
       }
       return { lat: lat, lon: lon };
+    }
+
+    // Real-world global wealth concentration hubs (UBS Global Wealth Report / Henley & Partners / Forbes 2024–2025)
+    var WEALTH_HUBS = [
+      { lat: 40.71, lon: -74.01, w: 1.00 }, // New York
+      { lat: 37.55, lon: -122.25, w: 0.92 }, // San Francisco Bay Area / Silicon Valley
+      { lat: 35.68, lon: 139.69, w: 0.76 }, // Tokyo
+      { lat: 51.51, lon: -0.13,  w: 0.74 }, // London
+      { lat: 1.35,  lon: 103.82, w: 0.66 }, // Singapore
+      { lat: 22.32, lon: 114.17, w: 0.62 }, // Hong Kong
+      { lat: 34.05, lon: -118.24, w: 0.58 }, // Los Angeles
+      { lat: 48.86, lon: 2.35,   w: 0.54 }, // Paris
+      { lat: 47.37, lon: 8.54,   w: 0.52 }, // Zurich / Geneva
+      { lat: 39.90, lon: 116.41, w: 0.50 }, // Beijing
+      { lat: 31.23, lon: 121.47, w: 0.48 }, // Shanghai
+      { lat: -33.87, lon: 151.21, w: 0.42 }, // Sydney
+      { lat: 50.11, lon: 8.68,   w: 0.38 }, // Frankfurt
+      { lat: 25.20, lon: 55.27,  w: 0.36 }, // Dubai
+      { lat: 41.88, lon: -87.63, w: 0.35 }, // Chicago
+      { lat: 19.08, lon: 72.88,  w: 0.34 }, // Mumbai
+      { lat: 37.57, lon: 126.98, w: 0.33 }, // Seoul
+      { lat: 43.65, lon: -79.38, w: 0.32 }, // Toronto
+      { lat: 45.46, lon: 9.19,   w: 0.28 }, // Milan
+      { lat: 49.61, lon: 6.13,   w: 0.26 }, // Luxembourg
+      { lat: 43.73, lon: 7.42,   w: 0.25 }, // Monaco
+      { lat: 19.31, lon: -81.25, w: 0.24 }, // Cayman Islands (Offshore)
+      { lat: 32.78, lon: -96.80, w: 0.26 }, // Dallas / Houston
+      { lat: -37.81, lon: 144.96, w: 0.22 }, // Melbourne
+      { lat: 52.37, lon: 4.90,   w: 0.22 }  // Amsterdam
+    ];
+    for (var whi = 0; whi < WEALTH_HUBS.length; whi++) {
+      WEALTH_HUBS[whi].x = (WEALTH_HUBS[whi].lon + 180) / 360;
+      WEALTH_HUBS[whi].y = latToMercY(WEALTH_HUBS[whi].lat);
     }
 
     // Active armed conflict zones weighted by UCDP/ACLED 2024-2025 global fatality shares (~252k/yr total)
@@ -2050,6 +2094,8 @@
       ],
       perlinDecay: 1.0,
       lastPerlinMs: 0,
+      wealthFocus: 0,
+      setWealthFocus: function (wf) { this.wealthFocus = Math.max(0, Math.min(1, wf || 0)); },
       padSwapTimer: null,
       tempoMode: '120',
       beatSlotSec: -1, beatSlotPitches: [],
@@ -2229,12 +2275,12 @@
             this.padFilt.frequency.setTargetAtTime(Math.max(280, ensSpec.padCutoff * (1.0 + pFilt * 0.38)), now, 0.9);
           }
           if (this.filt && now >= this.breathDipUntil) {
-            var baseCut = 2150 + pFilt * 780;
-            this.filt.frequency.setTargetAtTime(Math.max(950, baseCut), now, 1.1);
+            var baseCut = 2150 + pFilt * 780 + this.wealthFocus * 950;
+            this.filt.frequency.setTargetAtTime(Math.max(950, baseCut), now, 0.85);
           }
           if (this.delaySend) this.delaySend.gain.setTargetAtTime(0.85 + pSend * 0.38, now, 0.9);
           if (this.reverbSend) this.reverbSend.gain.setTargetAtTime(0.50 + pSend * 0.22, now, 0.9);
-          if (this.shimmerSend) this.shimmerSend.gain.setTargetAtTime(Math.max(0.10, 0.34 + pShim * 0.28), now, 1.0);
+          if (this.shimmerSend) this.shimmerSend.gain.setTargetAtTime(Math.max(0.10, 0.34 + pShim * 0.28 + this.wealthFocus * 0.62), now, 0.55);
         }
 
         // 3. Four incommensurate Euclidean player layers pulling chord tones from the Conductor
@@ -2848,9 +2894,11 @@
         var totalCents = (cents || 0) + (section !== 'player' && this.conductor ? this.conductor.transposeCents : 0);
         if (totalCents) src.playbackRate.setValueAtTime(Math.pow(2, totalCents / 1200), startT);
         var fb = Math.max(0, Math.min(1, focusBoost || 0));
-        // Acoustic Witness Aperture: looking closely strips away dreamy reverb/delay into stark close-mic intimacy
-        var wetScale = Math.max(0.08, 1.0 - fb * 0.88);
-        var dryScale = 1.0 + fb * 0.42;
+        var wf = this.wealthFocus || 0;
+        // Acoustic Witness Aperture: raw/dry intimacy over human suffering, insulated gleaming shimmer over wealth capitals
+        var wetScale = wf > 0.2 ? Math.max(0.45, 1.0 - fb * 0.3) : Math.max(0.08, 1.0 - fb * 0.88);
+        var dryScale = 1.0 + fb * (wf > 0.2 ? 0.15 : 0.42);
+        var effShim = Math.max(shimAmt || 0, wf > 0.15 ? wf * 0.65 : 0);
         var vg = ctx.createGain();
         vg.gain.setValueAtTime(gainLvl, startT);
         src.connect(vg);
@@ -2888,8 +2936,8 @@
         panMerger.connect(dDry); dDry.connect(this.dry);
         panMerger.connect(dSend); dSend.connect(this.delaySend);
         panMerger.connect(rSend); rSend.connect(this.reverbSend);
-        if (shimAmt && this.shimmerSend) {
-          sSend = ctx.createGain(); sSend.gain.setValueAtTime(shimAmt * wetScale, startT);
+        if (effShim > 0.01 && this.shimmerSend) {
+          sSend = ctx.createGain(); sSend.gain.setValueAtTime(effShim * (wf > 0.15 ? 1.0 : wetScale), startT);
           panMerger.connect(sSend); sSend.connect(this.shimmerSend);
         }
         this.voices++;
@@ -3134,7 +3182,7 @@
     var sphereT = 0, sphereMorph = 0, sphereYaw = -0.35, spherePitch = 0.24, sphereVelYaw = 0, sphereVelPitch = 0;
     var isDraggingSphere = false, dragMoved = false, dragLastX = 0, dragLastY = 0;
 
-    function projectMapToScreen(xn, yn) {
+    function projectMapToScreen(xn, yn, radialH) {
       var x2 = xn * width, y2 = yn * height;
       if (sphereMorph <= 0.0005) return { px: x2, py: y2, vis: 1.0, scale: 1.0 };
       var lon = (xn * 2.0 - 1.0) * Math.PI;
@@ -3147,14 +3195,15 @@
       var x1 = sx * cy + sz * syw, z1 = -sx * syw + sz * cy;
       var cp = Math.cos(spherePitch), spp = Math.sin(spherePitch);
       var y2s = sy * cp - z1 * spp, z2 = sy * spp + z1 * cp;
+      var rMul = radialH ? (1.0 + radialH * sphereMorph) : 1.0;
       var asp = height > 0 ? width / height : 1.0;
       var kX = asp >= 1.0 ? (1.0 / asp) : 1.0;
       var kY = asp >= 1.0 ? 1.0 : asp;
       var ndc2X = xn * 2.0 - 1.0, ndc2Y = 1.0 - yn * 2.0;
       var p2x = (ndc2X / kX) * (3.15 / 2.35), p2y = (ndc2Y / kY) * (3.15 / 2.35);
-      var pmx = p2x + (x1 - p2x) * sphereMorph;
-      var pmy = p2y + (y2s - p2y) * sphereMorph;
-      var pmz = z2 * sphereMorph;
+      var pmx = p2x + (x1 * rMul - p2x) * sphereMorph;
+      var pmy = p2y + (y2s * rMul - p2y) * sphereMorph;
+      var pmz = z2 * rMul * sphereMorph;
       var invD = 2.35 / (3.15 - pmz);
       var ndcX = pmx * kX * invD, ndcY = pmy * kY * invD;
       var depthT = Math.max(0, Math.min(1, (1.0 - pmz) * 0.5));
@@ -4081,6 +4130,47 @@
         }
         ctx.restore();
       }
+
+      // Global Wealth Concentration: sterile platinum precision beacons (2D) rising into 3D radial spires (3D Sphere Mode)
+      var curWealthFocus = 0;
+      var wLensPx = lensX * width, wLensPy = lensY * height;
+      ctx.save();
+      for (var wbi = 0; wbi < WEALTH_HUBS.length; wbi++) {
+        var wh = WEALTH_HUBS[wbi];
+        var prB = projectMapToScreen(wh.x, wh.y, 0);
+        if (prB.vis <= 0.03) continue;
+        if (lensAlpha > 0.05) {
+          var dW = Math.hypot(prB.px - wLensPx, prB.py - wLensPy);
+          if (dW < 92) curWealthFocus = Math.max(curWealthFocus, (1 - dW / 92) * lensAlpha * (0.45 + wh.w * 0.55));
+        }
+        var wVis = prB.vis, wSc = prB.scale;
+        var bAlpha = (0.36 + wh.w * 0.44) * wVis;
+        var ringR = (2.2 + wh.w * 4.2) * wSc;
+        // Sterile, unmoving concentric precision reticle
+        ctx.strokeStyle = 'rgba(232,240,255,' + (bAlpha * 0.72).toFixed(3) + ')';
+        ctx.lineWidth = 0.75;
+        ctx.beginPath(); ctx.arc(prB.px, prB.py, ringR, 0, Math.PI * 2); ctx.stroke();
+        // Vertical platinum light needle (2D) smoothly morphing into true 3D radial wealth spire on the globe
+        var tip2X = prB.px, tip2Y = prB.py - (5.0 + wh.w * 15.0) * wSc;
+        var prTip3 = sphereMorph > 0.001 ? projectMapToScreen(wh.x, wh.y, 0.06 + wh.w * 0.28) : prB;
+        var tipX = tip2X + (prTip3.px - tip2X) * sphereMorph;
+        var tipY = tip2Y + (prTip3.py - tip2Y) * sphereMorph;
+        var grad = ctx.createLinearGradient(prB.px, prB.py, tipX, tipY);
+        grad.addColorStop(0, 'rgba(220,232,250,' + (bAlpha * 0.28).toFixed(3) + ')');
+        grad.addColorStop(1, 'rgba(248,252,255,' + Math.min(1, bAlpha * 1.15).toFixed(3) + ')');
+        ctx.strokeStyle = grad;
+        ctx.lineWidth = (0.85 + wh.w * 0.55) * wSc;
+        ctx.beginPath(); ctx.moveTo(prB.px, prB.py); ctx.lineTo(tipX, tipY); ctx.stroke();
+        // Gleaming pinpoint star at the spire tip
+        var tipGlowR = (3.5 + wh.w * 4.5) * wSc;
+        ctx.globalAlpha = Math.min(1, bAlpha * 0.55);
+        ctx.drawImage(glowSprite, tipX - tipGlowR, tipY - tipGlowR, tipGlowR * 2, tipGlowR * 2);
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = 'rgba(255,255,255,' + Math.min(1, bAlpha * 1.2).toFixed(3) + ')';
+        ctx.beginPath(); ctx.arc(tipX, tipY, (0.85 + wh.w * 0.65) * wSc, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
+      audio.setWealthFocus(curWealthFocus);
 
       drawWitnessLens();
 
