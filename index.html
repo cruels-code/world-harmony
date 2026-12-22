@@ -779,6 +779,17 @@
             </div>
             <div class="legend-item">
               <svg class="legend-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M3 16 L9 12 L15 13 L21 8" fill="none" stroke="rgba(232,236,244,0.65)" stroke-width="1" stroke-dasharray="3 2"/>
+                <line x1="7" y1="9" x2="10" y2="15" stroke="rgba(255,96,90,0.85)" stroke-width="0.95"/>
+                <line x1="15" y1="9" x2="14" y2="17" stroke="rgba(232,236,244,0.85)" stroke-width="0.9"/>
+              </svg>
+              <div class="legend-copy">
+                <span class="legend-label">BORDER TENSION</span>
+                <span class="legend-desc">Contested fronts &amp; fractured wavefield static</span>
+              </div>
+            </div>
+            <div class="legend-item">
+              <svg class="legend-icon" viewBox="0 0 24 24" aria-hidden="true">
                 <circle cx="12" cy="12" r="8" fill="none" stroke="rgba(255,255,255,0.4)" stroke-width="0.9"/>
                 <line x1="2" y1="12" x2="6" y2="12" stroke="#ffffff" stroke-width="0.9"/>
                 <line x1="18" y1="12" x2="22" y2="12" stroke="#ffffff" stroke-width="0.9"/>
@@ -2278,7 +2289,7 @@
       tempoMode: '120',
       beatSlotSec: -1, beatSlotPitches: [],
       padVoices: [], activePadChord: -1,
-      birthBufs: [], deathBufs: [], stringBufs: [], childBufs: [], fracBufs: [], warBufs: [], rimBuf: null,
+      birthBufs: [], deathBufs: [], stringBufs: [], childBufs: [], fracBufs: [], warBufs: [], hungerBufs: [], hateBufs: [], rimBuf: null,
       enabled: false, volume: 0.55, melodyMode: 'voice-led', voices: 0, maxVoices: 28, strVoices: 0, maxStrVoices: 3,
       clockOrigin: 0, lastBirthSlot: -1, lastDeathSlot: -1, lastBassEmit: -10, lastStrTrig: -10, hushStart: -1, hushEnd: -1, breathDipUntil: -1,
       composer: { lastMel: 10, lastBass: 0, lastStep: 0, recent: [], queue: [], sinceEcho: 0 },
@@ -2378,8 +2389,19 @@
             var cBuf = ctx.createBuffer(1, cSrc.length, sr); cBuf.getChannelData(0).set(cSrc);
             nextChildren.push(cBuf);
           }
+          var nextHunger = [], nextHate = [];
+          for (var hhIdx = 0; hhIdx < CHORD_PALETTES.length; hhIdx++) {
+            var hArr = this.synthHunger(CHORD_PALETTES[hhIdx].padRootHz * 2.0, sr, id);
+            var hBuf = ctx.createBuffer(1, hArr.length, sr); hBuf.getChannelData(0).set(hArr);
+            nextHunger.push(hBuf);
+            var htArr = this.synthHate(CHORD_PALETTES[hhIdx].fracHz[0], sr, id);
+            var htBuf = ctx.createBuffer(1, htArr.length, sr); htBuf.getChannelData(0).set(htArr);
+            nextHate.push(htBuf);
+          }
           this.deathBufs = nextDeaths;
           this.childBufs = nextChildren;
+          this.hungerBufs = nextHunger;
+          this.hateBufs = nextHate;
           return;
         }
         if (section === 'strings') {
@@ -2972,9 +2994,84 @@
         }
         return sArr;
       },
+      // Hunger Death instrument: 1 unique hollow/sinking ambient timbre per orchestra
+      synthHunger: function (f, sr, ens) {
+        var mode = ens || this.ensemble || 'chamber';
+        var dur = 2.0, len = Math.floor(sr * dur), out = new Float32Array(len), twoPi = Math.PI * 2;
+        var lp1 = 0, lp2 = 0, seed = (Math.floor(f * 37) ^ 9127) >>> 0, ph = 0;
+        for (var i = 0; i < len; i++) {
+          var t = i / sr, u = t / dur;
+          seed = (seed * 1664525 + 1013904223) >>> 0;
+          var wn = (seed / 4294967296) * 2 - 1;
+          lp1 = lp1 * 0.92 + wn * 0.08;
+          lp2 = lp2 * 0.84 + lp1 * 0.16;
+          var droop = Math.pow(2, -0.045 * u); // gentle hollow downward pitch sigh
+          ph += twoPi * f * droop / sr;
+          var env, sig;
+          if (mode === 'nocturne') {
+            // Reversed dark tape sigh swelling gently then cutting into hollow silence
+            env = u < 0.78 ? Math.pow(u / 0.78, 2.3) : Math.pow(Math.max(0, 1 - (u - 0.78) / 0.22), 1.4);
+            sig = (Math.sin(ph) * 0.65 + Math.sin(ph * 1.5) * 0.22 + lp2 * 0.35) * 0.14;
+          } else if (mode === 'felt') {
+            // Muted felt-piano damped low thud + hollow drooping resonance
+            env = (t < 0.018 ? t / 0.018 : Math.exp(-2.6 * (t - 0.018))) * Math.max(0, 1 - u);
+            sig = (Math.sin(ph) * 0.78 + Math.sin(ph * 2.0) * 0.14 + (lp1 - lp2) * 0.25) * 0.16;
+          } else if (mode === 'marimba') {
+            // Hollow bamboo shakuhachi breath-flute sinking gently
+            env = Math.sin(Math.PI * Math.pow(u, 0.75)) * Math.pow(1 - u, 0.55);
+            sig = (Math.sin(ph) * 0.58 + (lp1 - lp2) * 0.95 + Math.sin(ph * 3.0) * 0.08) * 0.15;
+          } else if (mode === 'aether') {
+            // Spectral hollow glass-bell downward gliss
+            env = (t < 0.09 ? t / 0.09 : Math.pow(1 - u, 1.55));
+            sig = (Math.sin(ph * 2.0) * 0.52 + Math.sin(ph * 3.01) * 0.24 + Math.sin(ph) * 0.32) * 0.12;
+          } else {
+            // Chamber: sul ponticello bowed cello harmonic sigh (sparse odd partials)
+            env = (t < 0.18 ? t / 0.18 : Math.pow(1 - u, 1.35));
+            sig = (Math.sin(ph) * 0.62 + Math.sin(ph * 3.0) * 0.24 + Math.sin(ph * 5.0) * 0.08 + lp2 * 0.28) * 0.14;
+          }
+          out[i] = sig * env;
+        }
+        return out;
+      },
+      // Hate Crime instrument: 1 unique brief micro-detuned dissonant sting per orchestra
+      synthHate: function (f, sr, ens) {
+        var mode = ens || this.ensemble || 'chamber';
+        var dur = 0.65, len = Math.floor(sr * dur), out = new Float32Array(len), twoPi = Math.PI * 2;
+        var lp = 0, seed = (Math.floor(f * 53) ^ 4813) >>> 0;
+        for (var i = 0; i < len; i++) {
+          var t = i / sr, u = t / dur;
+          seed = (seed * 1664525 + 1013904223) >>> 0;
+          var wn = (seed / 4294967296) * 2 - 1;
+          lp = lp * 0.78 + wn * 0.22;
+          var env, sig;
+          if (mode === 'nocturne') {
+            // Reversed tape splice + dark tritone whisper
+            env = u < 0.72 ? Math.pow(u / 0.72, 2.8) : Math.pow(Math.max(0, 1 - (u - 0.72) / 0.28), 1.8);
+            sig = (Math.sin(twoPi * f * t) * 0.55 + Math.sin(twoPi * f * 1.4142 * t + 0.4) * 0.48 + lp * 0.25) * 0.11;
+          } else if (mode === 'felt') {
+            // Prepared-piano muted metallic string pluck
+            env = (t < 0.004 ? t / 0.004 : Math.exp(-8.5 * (t - 0.004))) * Math.max(0, 1 - u);
+            sig = (Math.sin(twoPi * f * t) * 0.52 + Math.sin(twoPi * f * 2.76 * t) * 0.36 + lp * 0.22) * 0.13;
+          } else if (mode === 'marimba') {
+            // Dry bamboo/clave crack with dissonant dual resonance
+            env = (t < 0.002 ? t / 0.002 : Math.exp(-16.0 * (t - 0.002))) * Math.max(0, 1 - u);
+            sig = (Math.sin(twoPi * f * 1.8 * t) * 0.62 + Math.sin(twoPi * f * 2.02 * t) * 0.48 + lp * 0.35) * 0.14;
+          } else if (mode === 'aether') {
+            // Crystalline glassy micro-detuned chime (beating 1.045x)
+            env = (t < 0.006 ? t / 0.006 : Math.exp(-5.8 * (t - 0.006))) * Math.max(0, 1 - u);
+            sig = (Math.sin(twoPi * f * 2.0 * t) * 0.56 + Math.sin(twoPi * f * 2.09 * t + 0.5) * 0.48) * 0.10;
+          } else {
+            // Chamber: col legno / pizzicato dissonant minor-second double-stop
+            env = (t < 0.003 ? t / 0.003 : Math.exp(-9.2 * (t - 0.003))) * Math.max(0, 1 - u);
+            sig = (Math.sin(twoPi * f * t) * 0.58 + Math.sin(twoPi * f * 1.0595 * t + 0.2) * 0.52 + lp * 0.18) * 0.12;
+          }
+          out[i] = sig * env;
+        }
+        return out;
+      },
       buildBuffers: function (ctx) {
         var sr = ctx.sampleRate, twoPi = Math.PI * 2, ens = this.ensemble;
-        this.birthBufs = []; this.deathBufs = []; this.stringBufs = []; this.childBufs = []; this.fracBufs = []; this.warBufs = [];
+        this.birthBufs = []; this.deathBufs = []; this.stringBufs = []; this.childBufs = []; this.fracBufs = []; this.warBufs = []; this.hungerBufs = []; this.hateBufs = [];
         for (var fIdx = 0; fIdx < PITCH_POOL.length; fIdx++) {
           var fwd = this.synthPing(PITCH_POOL[fIdx], sr, PING_DUR, ens);
           var rev = fwd;
@@ -3012,6 +3109,14 @@
           for (var fr = 0; fr < fLen; fr++) fRev[fr] = fFwd[fLen - 1 - fr];
           var fBuf = ctx.createBuffer(1, fLen, sr); fBuf.getChannelData(0).set(fRev);
           this.fracBufs.push(fBuf);
+
+          var huArr = this.synthHunger(pal.padRootHz * 2.0, sr, ens);
+          var huBuf = ctx.createBuffer(1, huArr.length, sr); huBuf.getChannelData(0).set(huArr);
+          this.hungerBufs.push(huBuf);
+
+          var htArr = this.synthHate(pal.fracHz[0], sr, ens);
+          var htBuf = ctx.createBuffer(1, htArr.length, sr); htBuf.getChannelData(0).set(htArr);
+          this.hateBufs.push(htBuf);
 
           // Somber hollow low-mid concussive thud + dissonant minor-2nd fracture for war/conflict casualties
           var wLen = Math.floor(sr * 0.85), wArr = new Float32Array(wLen), wLp = 0, wSeed = (4201 + c * 7919) >>> 0;
@@ -3211,6 +3316,19 @@
         var peakClock = relD + PING_DUR;
         var chordIdx = Math.floor(peakClock / chordDur) % CHORD_PALETTES.length;
         var dPos = peakClock % barDur, dAcc = (dPos < 0.08 || dPos > barDur - 0.08) ? 1.12 : 1.0;
+
+        if (type === 'hunger') {
+          if (this.voices < this.maxVoices - 2 && this.hungerBufs[chordIdx]) {
+            this.playVoice(this.hungerBufs[chordIdx], startT, 0.72 * focusMult, panVal, 0.35, 0.62, (Math.random() - 0.5) * 10, 'deaths', focusBoost);
+          }
+          return;
+        }
+        if (type === 'hate') {
+          if (this.voices < this.maxVoices - 2 && this.hateBufs[chordIdx]) {
+            this.playVoice(this.hateBufs[chordIdx], startT, 0.68 * focusMult, panVal, 0.18, 0.24, (Math.random() - 0.5) * 14, 'deaths', focusBoost);
+          }
+          return;
+        }
 
         if (cat === 'child') {
           if (this.voices < this.maxVoices && this.childBufs[chordIdx]) {
@@ -3881,6 +3999,7 @@
         hateCrimes.push({ x: hx, y: hy, age: 0, dur: 3.0 });
         sessionHate++;
         if (frameImpulses.length < 8) frameImpulses.push({ x: hx, y: hy, strength: -0.22, radius: 0.011 });
+        audio.ping('hate', hx, 0, lensFocusFor(hx, hy));
         nextHate += sampleExp(HATE_RATE);
       }
 
@@ -3898,6 +4017,7 @@
         if (hungerDeaths.length >= 90) hungerDeaths.shift();
         hungerDeaths.push({ x: hux, y: huy, age: 0, dur: 3.6 + Math.random() * 0.8, rot: Math.random() * Math.PI * 2 });
         sessionHunger++;
+        audio.ping('hunger', hux, 0, lensFocusFor(hux, huy));
         nextHunger += sampleExp(HUNGER_RATE);
       }
 
@@ -4011,40 +4131,48 @@
         if (backdropCanvas) ctx.drawImage(backdropCanvas, 0, 0, width, height);
       }
 
-      // Border tension fault-line silent static (subtle fractured micro-ticks where peace refuses to settle)
-      if (!reducedMotion) {
-        ctx.save();
-        ctx.lineWidth = 0.6;
-        for (var fli = 0; fli < FAULT_LINES.length; fli++) {
-          var flPts = FAULT_LINES[fli];
-          for (var fsi = 0; fsi < flPts.length - 1; fsi++) {
-            var pF0 = projectMapToScreen((flPts[fsi][1] + 180) / 360, latToMercY(flPts[fsi][0]));
-            var pF1 = projectMapToScreen((flPts[fsi + 1][1] + 180) / 360, latToMercY(flPts[fsi + 1][0]));
-            var fVis = Math.min(pF0.vis, pF1.vis);
-            if (fVis <= 0.04) continue;
-            var x0 = pF0.px, y0 = pF0.py, x1 = pF1.px, y1 = pF1.py;
-            var dxF = x1 - x0, dyF = y1 - y0, lenF = Math.hypot(dxF, dyF);
-            if (lenF < 2) continue;
-            var nxF = -dyF / lenF, nyF = dxF / lenF;
-            var ticks = Math.max(3, Math.min(10, Math.floor(lenF / 5)));
-            for (var tk = 0; tk < ticks; tk++) {
-              var hS = Math.sin(fli * 41.3 + fsi * 19.7 + tk * 12.9898 + Math.floor(elapsed * 9) * 3.17) * 43758.5453;
-              var rndS = hS - Math.floor(hS);
-              if (rndS < 0.56) continue;
-              var tF = (tk + rndS) / ticks;
-              var fx = x0 + dxF * tF, fy = y0 + dyF * tF;
-              var jit = (rndS - 0.56) * 8.5 * pF0.scale;
-              var fAlpha = (rndS - 0.56) * 0.26 * fVis;
-              ctx.strokeStyle = 'rgba(218,222,232,' + fAlpha.toFixed(3) + ')';
-              ctx.beginPath();
-              ctx.moveTo(fx - nxF * jit, fy - nyF * jit);
-              ctx.lineTo(fx + nxF * jit, fy + nyF * jit);
-              ctx.stroke();
-            }
+      // Border tension fault lines: clearly visible fractured border spines + flickering static ticks
+      ctx.save();
+      for (var fli = 0; fli < FAULT_LINES.length; fli++) {
+        var flPts = FAULT_LINES[fli];
+        for (var fsi = 0; fsi < flPts.length - 1; fsi++) {
+          var pF0 = projectMapToScreen((flPts[fsi][1] + 180) / 360, latToMercY(flPts[fsi][0]));
+          var pF1 = projectMapToScreen((flPts[fsi + 1][1] + 180) / 360, latToMercY(flPts[fsi + 1][0]));
+          var fVis = Math.min(pF0.vis, pF1.vis);
+          if (fVis <= 0.04) continue;
+          var x0 = pF0.px, y0 = pF0.py, x1 = pF1.px, y1 = pF1.py;
+          var dxF = x1 - x0, dyF = y1 - y0, lenF = Math.hypot(dxF, dyF);
+          if (lenF < 2) continue;
+          var nxF = -dyF / lenF, nyF = dxF / lenF;
+          // Fractured dashed tension spine
+          ctx.setLineDash([3.5 * pF0.scale, 2.8 * pF0.scale]);
+          ctx.lineWidth = 1.0 * pF0.scale;
+          ctx.strokeStyle = 'rgba(232,236,244,' + (0.34 * fVis).toFixed(3) + ')';
+          ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+          ctx.setLineDash([]);
+          if (reducedMotion) continue;
+          // Flickering perpendicular static fractures + occasional crimson spark
+          var ticks = Math.max(4, Math.min(14, Math.floor(lenF / 4)));
+          for (var tk = 0; tk < ticks; tk++) {
+            var hS = Math.sin(fli * 41.3 + fsi * 19.7 + tk * 12.9898 + Math.floor(elapsed * 11) * 3.17) * 43758.5453;
+            var rndS = hS - Math.floor(hS);
+            if (rndS < 0.42) continue;
+            var tF = (tk + rndS) / ticks;
+            var fx = x0 + dxF * tF, fy = y0 + dyF * tF;
+            var jit = (1.8 + (rndS - 0.42) * 9.5) * pF0.scale;
+            var fAlpha = (0.18 + (rndS - 0.42) * 0.72) * fVis;
+            ctx.lineWidth = 0.85 * pF0.scale;
+            ctx.strokeStyle = rndS > 0.86
+              ? ('rgba(255,78,72,' + Math.min(0.85, fAlpha * 1.15).toFixed(3) + ')')
+              : ('rgba(234,238,246,' + Math.min(0.75, fAlpha).toFixed(3) + ')');
+            ctx.beginPath();
+            ctx.moveTo(fx - nxF * jit, fy - nyF * jit);
+            ctx.lineTo(fx + nxF * jit, fy + nyF * jit);
+            ctx.stroke();
           }
         }
-        ctx.restore();
       }
+      ctx.restore();
 
       // Displacement & refugee corridors: drifting silver-white particles flowing out of conflict zones
       if (displacedTrails.length > 0) {
