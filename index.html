@@ -3314,12 +3314,12 @@
     function spawnDisplacedTrail(tag, preFrac) {
       if (displacedTrails.length >= 280) displacedTrails.shift();
       var cor = sampleRefugeeCorridor(tag);
-      var oLat = cor.oLat + (Math.random() - 0.5) * 0.7, oLon = cor.oLon + (Math.random() - 0.5) * 0.8;
-      var dLat = cor.dLat + (Math.random() - 0.5) * 0.8, dLon = cor.dLon + (Math.random() - 0.5) * 0.9;
+      var oLat = cor.oLat + sampleGaussian(Math.random) * 0.42, oLon = cor.oLon + sampleGaussian(Math.random) * 0.48;
+      var dLat = cor.dLat + sampleGaussian(Math.random) * 0.48, dLon = cor.dLon + sampleGaussian(Math.random) * 0.55;
       var x0 = (oLon + 180) / 360, y0 = latToMercY(oLat);
       var x1 = (dLon + 180) / 360, y1 = latToMercY(dLat);
       var dx = x1 - x0, dy = y1 - y0, dist = Math.hypot(dx, dy);
-      var bend = (Math.random() - 0.5) * Math.min(0.035, dist * 0.35);
+      var bend = sampleGaussian(Math.random) * Math.min(0.018, dist * 0.22);
       var cx = (x0 + x1) * 0.5 - dy * bend / (dist || 1);
       var cy = (y0 + y1) * 0.5 + dx * bend / (dist || 1);
       var dur = 5.5 + Math.min(13.0, dist * 58.0) + Math.random() * 2.5;
