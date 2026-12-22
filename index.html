@@ -779,17 +779,6 @@
             </div>
             <div class="legend-item">
               <svg class="legend-icon" viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M3 16 L9 12 L15 13 L21 8" fill="none" stroke="rgba(232,236,244,0.65)" stroke-width="1" stroke-dasharray="3 2"/>
-                <line x1="7" y1="9" x2="10" y2="15" stroke="rgba(255,96,90,0.85)" stroke-width="0.95"/>
-                <line x1="15" y1="9" x2="14" y2="17" stroke="rgba(232,236,244,0.85)" stroke-width="0.9"/>
-              </svg>
-              <div class="legend-copy">
-                <span class="legend-label">BORDER TENSION</span>
-                <span class="legend-desc">Contested fronts &amp; fractured wavefield static</span>
-              </div>
-            </div>
-            <div class="legend-item">
-              <svg class="legend-icon" viewBox="0 0 24 24" aria-hidden="true">
                 <circle cx="12" cy="12" r="8" fill="none" stroke="rgba(255,255,255,0.4)" stroke-width="0.9"/>
                 <line x1="2" y1="12" x2="6" y2="12" stroke="#ffffff" stroke-width="0.9"/>
                 <line x1="18" y1="12" x2="22" y2="12" stroke="#ffffff" stroke-width="0.9"/>
@@ -1079,17 +1068,6 @@
       { lat: 21.80, lon: 96.10, sLat: 2.20, sLon: 1.60, weight: 0.10, ukraine: false, tag: 'mmr' }, // Myanmar
       { lat: 14.60, lon: -1.80, sLat: 1.90, sLon: 3.60, weight: 0.07, ukraine: false, tag: 'shl' }, // Sahel
       { lat: -1.65, lon: 29.05, sLat: 1.80, sLon: 1.60, weight: 0.05, ukraine: false, tag: 'drc' }  // Eastern DRC
-    ];
-
-    // Contested & militarized border tension fault lines (lat/lon polylines for subtle wavefield static)
-    var FAULT_LINES = [
-      [[50.2, 36.8], [48.7, 38.0], [47.2, 37.5], [46.6, 32.8]], // Ukraine-Russia front
-      [[37.95, 126.6], [38.25, 127.4], [38.6, 128.35]],         // Korean DMZ
-      [[34.6, 74.1], [33.8, 74.8], [32.7, 74.6]],               // India-Pakistan LoC
-      [[33.3, 35.4], [31.5, 34.45], [31.2, 34.25]],             // Levant / Gaza
-      [[15.8, 32.5], [13.6, 25.3], [12.0, 23.0]],               // Sudan Khartoum-Darfur
-      [[25.2, 119.6], [23.8, 119.1], [22.4, 119.8]],            // Taiwan Strait
-      [[24.5, 97.5], [21.5, 98.2], [18.5, 97.4]]                // Myanmar borderlands
     ];
 
     function sampleWarZone() {
@@ -3461,7 +3439,7 @@
     var hungerDeaths = [];
     var ghostScars = [];
     var displacedTrails = [];
-    var nextDisplaced = 0.12, nextFaultPulse = 0.32;
+    var nextDisplaced = 0.12;
     function spawnDisplacedTrail(tag, preFrac) {
       if (displacedTrails.length >= 280) displacedTrails.shift();
       var cor = sampleRefugeeCorridor(tag);
@@ -3960,20 +3938,6 @@
         tr.y = posT.y;
       }
 
-      // Contested border fault-line micro-fractures in the 2D wavefield
-      nextFaultPulse -= dt;
-      if (nextFaultPulse <= 0) {
-        nextFaultPulse = 0.24 + Math.random() * 0.22;
-        if (frameImpulses.length < 8) {
-          var fl = FAULT_LINES[Math.floor(Math.random() * FAULT_LINES.length)];
-          var seg = Math.floor(Math.random() * (fl.length - 1));
-          var uF = Math.random();
-          var fLat = fl[seg][0] + (fl[seg + 1][0] - fl[seg][0]) * uF;
-          var fLon = fl[seg][1] + (fl[seg + 1][1] - fl[seg][1]) * uF;
-          frameImpulses.push({ x: (fLon + 180) / 360, y: latToMercY(fLat), strength: (Math.random() < 0.5 ? -0.18 : 0.16), radius: 0.0065 });
-        }
-      }
-
       sessionSec += dt;
       sessionViolenceFloat += EMBER_RATE * dt;
       for (var gi = ghostScars.length - 1; gi >= 0; gi--) {
@@ -4132,49 +4096,6 @@
         profile = fallbackProfile;
         if (backdropCanvas) ctx.drawImage(backdropCanvas, 0, 0, width, height);
       }
-
-      // Border tension fault lines: clearly visible fractured border spines + flickering static ticks
-      ctx.save();
-      for (var fli = 0; fli < FAULT_LINES.length; fli++) {
-        var flPts = FAULT_LINES[fli];
-        for (var fsi = 0; fsi < flPts.length - 1; fsi++) {
-          var pF0 = projectMapToScreen((flPts[fsi][1] + 180) / 360, latToMercY(flPts[fsi][0]));
-          var pF1 = projectMapToScreen((flPts[fsi + 1][1] + 180) / 360, latToMercY(flPts[fsi + 1][0]));
-          var fVis = Math.min(pF0.vis, pF1.vis);
-          if (fVis <= 0.04) continue;
-          var x0 = pF0.px, y0 = pF0.py, x1 = pF1.px, y1 = pF1.py;
-          var dxF = x1 - x0, dyF = y1 - y0, lenF = Math.hypot(dxF, dyF);
-          if (lenF < 2) continue;
-          var nxF = -dyF / lenF, nyF = dxF / lenF;
-          // Fractured dashed tension spine
-          ctx.setLineDash([3.5 * pF0.scale, 2.8 * pF0.scale]);
-          ctx.lineWidth = 1.0 * pF0.scale;
-          ctx.strokeStyle = 'rgba(232,236,244,' + (0.34 * fVis).toFixed(3) + ')';
-          ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
-          ctx.setLineDash([]);
-          if (reducedMotion) continue;
-          // Flickering perpendicular static fractures + occasional crimson spark
-          var ticks = Math.max(4, Math.min(14, Math.floor(lenF / 4)));
-          for (var tk = 0; tk < ticks; tk++) {
-            var hS = Math.sin(fli * 41.3 + fsi * 19.7 + tk * 12.9898 + Math.floor(elapsed * 11) * 3.17) * 43758.5453;
-            var rndS = hS - Math.floor(hS);
-            if (rndS < 0.42) continue;
-            var tF = (tk + rndS) / ticks;
-            var fx = x0 + dxF * tF, fy = y0 + dyF * tF;
-            var jit = (1.8 + (rndS - 0.42) * 9.5) * pF0.scale;
-            var fAlpha = (0.18 + (rndS - 0.42) * 0.72) * fVis;
-            ctx.lineWidth = 0.85 * pF0.scale;
-            ctx.strokeStyle = rndS > 0.86
-              ? ('rgba(255,78,72,' + Math.min(0.85, fAlpha * 1.15).toFixed(3) + ')')
-              : ('rgba(234,238,246,' + Math.min(0.75, fAlpha).toFixed(3) + ')');
-            ctx.beginPath();
-            ctx.moveTo(fx - nxF * jit, fy - nyF * jit);
-            ctx.lineTo(fx + nxF * jit, fy + nyF * jit);
-            ctx.stroke();
-          }
-        }
-      }
-      ctx.restore();
 
       // Displacement & refugee corridors: drifting silver-white particles flowing out of conflict zones
       if (displacedTrails.length > 0) {
