@@ -513,7 +513,7 @@
     }
 
     .reckoning-val.amber {
-      color: #28beff;
+      color: #ff3832;
     }
 
     .reckoning-lbl {
@@ -710,11 +710,11 @@
             </div>
             <div class="legend-item">
               <svg class="legend-icon" viewBox="0 0 24 24" aria-hidden="true">
-                <polygon points="12,4 20,12 12,20 4,12" fill="none" stroke="#28beff" stroke-width="1.2"/>
-                <polygon points="12,8 16,12 12,16 8,12" fill="none" stroke="rgba(40,190,255,0.55)" stroke-width="0.9"/>
+                <circle cx="12" cy="12" r="7.5" fill="rgba(255,48,42,0.22)"/>
+                <polygon points="12,8.5 15.5,12 12,15.5 8.5,12" fill="#ff342e"/>
               </svg>
               <div class="legend-copy">
-                <span class="legend-label" style="color: #28beff;">HATE CRIMES (◇)</span>
+                <span class="legend-label" style="color: #ff3832;">HATE CRIMES (◆)</span>
                 <span class="legend-desc">Real-time racism, misogyny, sexuality &amp; bias (~13/min)</span>
               </div>
             </div>
@@ -3926,7 +3926,7 @@
         ctx.restore();
       }
 
-      // Real-time geolocated hate crimes (scorched amber fractured hollow diamonds)
+      // Real-time geolocated hate crimes (glowing red filled diamonds matched to life/death dot size, 3s fade-out)
       if (hateCrimes.length > 0) {
         ctx.save();
         for (var hci = 0; hci < hateCrimes.length; hci++) {
@@ -3934,38 +3934,24 @@
           var prH = projectMapToScreen(hc.x, hc.y);
           if (prH.vis <= 0.02) continue;
           var hProg = Math.min(1, hc.age / hc.dur);
-          var hIn = Math.min(1, hProg / 0.12);
+          var hIn = Math.min(1, hProg / 0.10);
           var hOut = Math.pow(1 - hProg, 1.45);
-          var hAlpha = hIn * hOut * 0.88 * prH.vis;
+          var hAlpha = hIn * hOut * 0.94 * prH.vis;
           if (hAlpha <= 0.01) continue;
           var hxPx = prH.px, hyPx = prH.py, hSc = prH.scale;
-          var gRad = (9 + (1 - hProg) * 6) * hSc;
-          ctx.globalAlpha = Math.min(1, hAlpha * 0.38);
-          ctx.drawImage(amberGlowSprite, hxPx - gRad, hyPx - gRad, gRad * 2, gRad * 2);
+          var gRad = (9 + (1 - hProg) * 8) * hSc;
+          ctx.globalAlpha = Math.min(1, hAlpha * 0.65);
+          ctx.drawImage(redGlowSprite, hxPx - gRad, hyPx - gRad, gRad * 2, gRad * 2);
           ctx.globalAlpha = 1;
-          var dR = (4.2 + (1 - Math.pow(1 - hProg, 2.2)) * 3.8) * hSc;
-          ctx.strokeStyle = 'rgba(40,190,255,' + hAlpha.toFixed(3) + ')';
-          ctx.lineWidth = 1.1;
+          var dR = (1.65 + (1 - hProg) * 0.55) * hSc;
+          ctx.fillStyle = 'rgba(255,54,48,' + hAlpha.toFixed(3) + ')';
           ctx.beginPath();
           ctx.moveTo(hxPx, hyPx - dR);
           ctx.lineTo(hxPx + dR, hyPx);
           ctx.lineTo(hxPx, hyPx + dR);
           ctx.lineTo(hxPx - dR, hyPx);
           ctx.closePath();
-          ctx.stroke();
-          var echoR = (4.5 + (1 - Math.pow(1 - hProg, 2.5)) * 12.5) * hSc;
-          var echoA = hAlpha * 0.45 * (1 - hProg);
-          if (echoA > 0.01) {
-            ctx.strokeStyle = 'rgba(40,190,255,' + echoA.toFixed(3) + ')';
-            ctx.lineWidth = 0.7;
-            ctx.beginPath();
-            ctx.moveTo(hxPx, hyPx - echoR);
-            ctx.lineTo(hxPx + echoR, hyPx);
-            ctx.lineTo(hxPx, hyPx + echoR);
-            ctx.lineTo(hxPx - echoR, hyPx);
-            ctx.closePath();
-            ctx.stroke();
-          }
+          ctx.fill();
         }
         ctx.restore();
       }
