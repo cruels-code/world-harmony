@@ -4266,7 +4266,7 @@
         ctx.restore();
       }
 
-      // Real-time geolocated hate crimes (glowing red filled diamonds matched to life/death dot size, 3s fade-out)
+      // Real-time geolocated hate crimes (rapidly strobing glowing red filled diamonds matched to life/death dot size, 3s fade-out)
       if (hateCrimes.length > 0) {
         ctx.save();
         for (var hci = 0; hci < hateCrimes.length; hci++) {
@@ -4276,15 +4276,16 @@
           var hProg = Math.min(1, hc.age / hc.dur);
           var hIn = Math.min(1, hProg / 0.10);
           var hOut = Math.pow(1 - hProg, 1.45);
-          var hAlpha = hIn * hOut * 0.94 * prH.vis;
+          var strobe = reducedMotion ? 1.0 : (0.08 + 0.92 * Math.pow(0.5 + 0.5 * Math.sin(hc.age * 56.0), 3.0));
+          var hAlpha = hIn * hOut * 0.98 * strobe * prH.vis;
           if (hAlpha <= 0.01) continue;
           var hxPx = prH.px, hyPx = prH.py, hSc = prH.scale;
-          var gRad = (9 + (1 - hProg) * 8) * hSc;
-          ctx.globalAlpha = Math.min(1, hAlpha * 0.65);
+          var gRad = (9 + (1 - hProg) * 9) * hSc;
+          ctx.globalAlpha = Math.min(1, hAlpha * 0.72);
           ctx.drawImage(redGlowSprite, hxPx - gRad, hyPx - gRad, gRad * 2, gRad * 2);
           ctx.globalAlpha = 1;
           var dR = (1.65 + (1 - hProg) * 0.55) * hSc;
-          ctx.fillStyle = 'rgba(255,54,48,' + hAlpha.toFixed(3) + ')';
+          ctx.fillStyle = 'rgba(255,48,42,' + hAlpha.toFixed(3) + ')';
           ctx.beginPath();
           ctx.moveTo(hxPx, hyPx - dR);
           ctx.lineTo(hxPx + dR, hyPx);
