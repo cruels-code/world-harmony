@@ -4030,15 +4030,15 @@
           var huAlpha = huIn * huOut * 0.82 * prHu.vis;
           if (huAlpha <= 0.008) continue;
           var huxPx = prHu.px, huyPx = prHu.py, huSc = prHu.scale;
-          var cRingR = Math.max(1.8, (1.8 + (1 - Math.pow(huProg, 0.82)) * 13.5) * huSc);
-          var rotAng = hd.rot + hd.age * (reducedMotion ? 0 : 1.35);
-          ctx.strokeStyle = 'rgba(204,198,186,' + (huAlpha * 0.92).toFixed(3) + ')';
-          ctx.lineWidth = 1.05;
-          var segsH = 8, spanH = (Math.PI * 2) / segsH;
+          var cRingR = Math.max(5.5, (5.5 + (1 - Math.pow(huProg, 0.82)) * 22.0) * huSc);
+          var rotAng = hd.rot + hd.age * (reducedMotion ? 0 : 1.75);
+          ctx.strokeStyle = 'rgba(214,208,196,' + (huAlpha * 0.96).toFixed(3) + ')';
+          ctx.lineWidth = 1.2;
+          var segsH = 5, spanH = (Math.PI * 2) / segsH;
           for (var shI = 0; shI < segsH; shI++) {
             var a0 = rotAng + shI * spanH;
             ctx.beginPath();
-            ctx.arc(huxPx, huyPx, cRingR, a0, a0 + spanH * 0.48);
+            ctx.arc(huxPx, huyPx, cRingR, a0, a0 + spanH * 0.34);
             ctx.stroke();
           }
           // Slow-sinking downward ash mote fading into black
