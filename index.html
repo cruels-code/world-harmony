@@ -1554,8 +1554,8 @@
       );
 
       var sProg = link(
-        '#version 300 es\nprecision highp float;layout(location=0) in float a_x;layout(location=1) in float a_y;layout(location=2) in float a_h;layout(location=3) in float a_tip;uniform vec4 u_sphere;uniform float u_hdr;out float v_a;out float v_tip;out float v_h;void main(){vec2 ndc2=vec2(a_x*2.0-1.0,1.0-a_y*2.0);float asp=u_sphere.w;float kX=asp>=1.0?(1.0/asp):1.0;float kY=asp>=1.0?1.0:asp;vec3 p2=vec3((ndc2.x/kX)*(3.15/2.35),(ndc2.y/kY)*(3.15/2.35)+a_tip*a_h*0.36,0.0);float distFog=1.0;vec2 ndc=vec2(ndc2.x,ndc2.y+a_tip*a_h*0.36*kY*(2.35/3.15));if(u_sphere.x>0.0005){float lon=(a_x*2.0-1.0)*3.14159265;float tm=(a_y-0.065)/0.88;float m=1.84273003-tm*3.09189064;float lat=2.0*atan(exp(m))-1.57079633;float sx=cos(lat)*sin(lon);float sy=sin(lat);float sz=cos(lat)*cos(lon);float cy=cos(u_sphere.y),syw=sin(u_sphere.y);float x1=sx*cy+sz*syw;float z1=-sx*syw+sz*cy;float cp=cos(u_sphere.z),spp=sin(u_sphere.z);float y2=sy*cp-z1*spp;float z2=sy*spp+z1*cp;vec3 p3=vec3(x1,y2,z2)*(1.0+a_tip*a_h);vec3 pm=mix(p2,p3,u_sphere.x);float invD=2.35/(3.15-pm.z);ndc=vec2(pm.x*kX,pm.y*kY)*invD;float depthT=clamp((1.0-pm.z)*0.5,0.0,1.0);distFog=mix(1.0,exp(-depthT*2.25),u_sphere.x);}gl_Position=vec4(ndc,0.0,1.0);float tier=clamp(a_h/0.22,0.0,1.0);float baseA=mix(0.035,0.22,tier);float tipA=mix(0.14,0.72,tier);v_a=mix(baseA,tipA,a_tip)*distFog;v_tip=a_tip;v_h=tier;}',
-        '#version 300 es\nprecision highp float;in float v_a;in float v_tip;in float v_h;uniform float u_hdr;out vec4 outColor;void main(){vec3 c=mix(vec3(0.76,0.82,0.92),vec3(0.98,0.99,1.0),v_tip*0.75+v_h*0.25);if(u_hdr>0.5){float g=1.05+v_tip*v_h*1.45;outColor=vec4(pow(c,vec3(2.2))*g,v_a);}else{outColor=vec4(c,v_a);}}'
+        '#version 300 es\nprecision highp float;layout(location=0) in float a_x;layout(location=1) in float a_y;layout(location=2) in float a_h;layout(location=3) in float a_tip;uniform vec4 u_sphere;uniform float u_hdr;out float v_a;out float v_tip;out float v_h;void main(){float reveal=smoothstep(0.18,0.92,u_sphere.x);if(reveal<=0.001){gl_Position=vec4(2.0,2.0,0.0,1.0);v_a=0.0;v_tip=0.0;v_h=0.0;return;}vec2 ndc2=vec2(a_x*2.0-1.0,1.0-a_y*2.0);float asp=u_sphere.w;float kX=asp>=1.0?(1.0/asp):1.0;float kY=asp>=1.0?1.0:asp;vec3 p2=vec3((ndc2.x/kX)*(3.15/2.35),(ndc2.y/kY)*(3.15/2.35),0.0);float lon=(a_x*2.0-1.0)*3.14159265;float tm=(a_y-0.065)/0.88;float m=1.84273003-tm*3.09189064;float lat=2.0*atan(exp(m))-1.57079633;float sx=cos(lat)*sin(lon);float sy=sin(lat);float sz=cos(lat)*cos(lon);float cy=cos(u_sphere.y),syw=sin(u_sphere.y);float x1=sx*cy+sz*syw;float z1=-sx*syw+sz*cy;float cp=cos(u_sphere.z),spp=sin(u_sphere.z);float y2=sy*cp-z1*spp;float z2=sy*spp+z1*cp;vec3 p3=vec3(x1,y2,z2)*(1.0+a_tip*a_h*reveal);vec3 pm=mix(p2,p3,u_sphere.x);float invD=2.35/(3.15-pm.z);vec2 ndc=vec2(pm.x*kX,pm.y*kY)*invD;float depthT=clamp((1.0-pm.z)*0.5,0.0,1.0);float distFog=mix(1.0,exp(-depthT*2.25),u_sphere.x);gl_Position=vec4(ndc,0.0,1.0);float tier=clamp(a_h/0.22,0.0,1.0);float baseA=mix(0.014,0.16,tier);float tipA=mix(0.065,0.64,tier);v_a=mix(baseA,tipA,a_tip)*distFog*reveal;v_tip=a_tip;v_h=tier;}',
+        '#version 300 es\nprecision highp float;in float v_a;in float v_tip;in float v_h;uniform float u_hdr;out vec4 outColor;void main(){vec3 c=mix(vec3(0.76,0.82,0.92),vec3(0.98,0.99,1.0),v_tip*0.75+v_h*0.25);if(u_hdr>0.5){float g=0.92+v_tip*v_h*1.35;outColor=vec4(pow(c,vec3(2.2))*g,v_a);}else{outColor=vec4(c,v_a);}}'
       );
 
       var extractProg = link(
@@ -2135,7 +2135,7 @@
             gl.drawArrays(gl.POINTS, 0, readyCount);
           }
 
-          if (sProg && spireVertCount > 0) {
+          if (sProg && spireVertCount > 0 && sphM > 0.18) {
             gl.enable(gl.BLEND);
             gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
             gl.useProgram(sProg);
