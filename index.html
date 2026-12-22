@@ -4428,10 +4428,19 @@
           var hProg = Math.min(1, hc.age / hc.dur);
           var hIn = Math.min(1, hProg / 0.10);
           var hOut = Math.pow(1 - hProg, 1.45);
+          var hxPx = prH.px, hyPx = prH.py, hSc = prH.scale;
+          var hRingA = hIn * Math.pow(1 - hProg, 1.35) * 0.72 * prH.vis;
+          if (hRingA > 0.008) {
+            var hRingR = (2.2 + (1 - Math.pow(1 - hProg, 2.3)) * (reducedMotion ? 14 : 26)) * hSc;
+            ctx.strokeStyle = 'rgba(255,44,40,' + hRingA.toFixed(3) + ')';
+            ctx.lineWidth = 1.0;
+            ctx.beginPath();
+            ctx.arc(hxPx, hyPx, hRingR, 0, Math.PI * 2);
+            ctx.stroke();
+          }
           var strobe = reducedMotion ? 1.0 : (0.08 + 0.92 * Math.pow(0.5 + 0.5 * Math.sin(hc.age * 56.0), 3.0));
           var hAlpha = hIn * hOut * 0.98 * strobe * prH.vis;
           if (hAlpha <= 0.01) continue;
-          var hxPx = prH.px, hyPx = prH.py, hSc = prH.scale;
           var gRad = (9 + (1 - hProg) * 9) * hSc;
           ctx.globalAlpha = Math.min(1, hAlpha * 0.72);
           ctx.drawImage(redGlowSprite, hxPx - gRad, hyPx - gRad, gRad * 2, gRad * 2);
