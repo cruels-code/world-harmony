@@ -2,7 +2,10 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#060606" />
   <meta name="color-scheme" content="dark" />
   <title>World Harmony</title>
   <style>
@@ -22,10 +25,12 @@
       margin: 0;
       padding: 0;
       overflow: hidden;
+      overscroll-behavior: none;
       background: #060606;
       color: #ffffff;
       font-family: 'Castoro Titling', Georgia, serif;
       -webkit-font-smoothing: antialiased;
+      -webkit-tap-highlight-color: transparent;
     }
 
     canvas {
@@ -51,7 +56,7 @@
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      padding: 12px 24px;
+      padding: max(12px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right)) 12px max(24px, env(safe-area-inset-left));
       background: rgba(13, 13, 13, 0.90);
       border-bottom: 1px solid rgba(255, 255, 255, 0.15);
       opacity: 0;
@@ -409,6 +414,29 @@
       opacity: 1;
     }
 
+    .btn-mobile-only {
+      display: none;
+    }
+
+    body[data-mobile="true"] .btn-mobile-only {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    body[data-mobile="true"] .topbar {
+      padding: max(10px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) 10px max(14px, env(safe-area-inset-left));
+    }
+
+    body[data-mobile="true"] .footer {
+      padding: 10px max(14px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+    }
+
+    body[data-mobile="true"] .btn {
+      min-height: 40px;
+      padding: 8px 12px;
+    }
+
     @media (max-width: 720px) {
       .settings-reckoning { grid-template-columns: repeat(4, minmax(0, 1fr)); }
     }
@@ -434,6 +462,7 @@
   <header id="topbar" class="topbar" aria-hidden="true">
     <div class="brand-group"></div>
     <nav class="controls" aria-label="Installation controls">
+      <button id="btn-sphere" type="button" class="btn btn-mobile-only" aria-pressed="false">[3D GLOBE]</button>
       <button id="btn-audio" type="button" class="btn" aria-pressed="true">[SOUND: ON]</button>
       <button id="btn-notes" type="button" class="btn" aria-expanded="false">[ABOUT]</button>
     </nav>
@@ -639,6 +668,12 @@
 
     var DEG = Math.PI / 180;
     var RAD = 180 / Math.PI;
+    // Detect mobile / touch devices for GPU, wavefield, audio voice, DPR, and touch-ergonomic optimization
+    var isMobileDevice = /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '')
+      || (typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches && Math.min(window.innerWidth, window.innerHeight) <= 1024)
+      || (navigator.maxTouchPoints > 1 && Math.min(window.screen.width || 9999, window.screen.height || 9999) <= 1024);
+    var isLowMemMobile = isMobileDevice && (Math.min(window.innerWidth, window.innerHeight) < 600 || (navigator.deviceMemory && navigator.deviceMemory <= 4));
+    document.body.setAttribute('data-mobile', isMobileDevice ? 'true' : 'false');
     var BIRTH_RATE = 4.179183;
     // UN WPP 2024 total global mortality (~1.99936/s) minus separate UCDP/ACLED WAR_RATE (0.008/s) to prevent tally double-counting
     var DEATH_RATE = 1.991360;
@@ -1437,8 +1472,7 @@
       var dbg = gl.getExtension('WEBGL_debug_renderer_info');
       var rName = dbg ? String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) || '') : '';
       var isSw = /swiftshader|llvmpipe|softpipe|software|mesa|microsoft basic/i.test(rName);
-      var isMobile = /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent || '');
-      var count = isSw ? SOFTWARE_GPU_COUNT : isMobile ? Math.min(TARGET_GPU_COUNT, 1500000) : TARGET_GPU_COUNT;
+      var count = isSw ? SOFTWARE_GPU_COUNT : isLowMemMobile ? 650000 : isMobileDevice ? 1200000 : TARGET_GPU_COUNT;
 
       var LUT = 4096;
       var lut = new Uint8Array(LUT);
@@ -1741,8 +1775,8 @@
         bloomTexB = bB.tex; bloomFboB = bB.fbo;
       }
 
-      // 320x180 ping-pong wave FBOs initialized to exact rest 0.0 = [127, 255, 127, 255]
-      var ww = 320, wh = 180;
+      // Ping-pong wave FBOs (224x126 on mobile for ~51% lower fragment load, 320x180 on desktop)
+      var ww = isMobileDevice ? 224 : 320, wh = isMobileDevice ? 126 : 180;
       var zWave = new Uint8Array(ww * wh * 4);
       for (var zi = 0; zi < zWave.length; zi += 4) {
         zWave[zi] = 127; zWave[zi + 1] = 255; zWave[zi + 2] = 127; zWave[zi + 3] = 255;
@@ -1802,8 +1836,8 @@
       var spireVertCount = 0;
       function buildWealthSpires(gridSampler) {
         if (!sProg) return;
-        // 42,000 individual wealth-bearing particles: 39,219 millionaires/HNW (UBS 2024 regional shares) + 2,781 billionaires (Forbes 2024 exact count)
-        var MILLIONAIRE_N = 39219, BILLIONAIRE_N = 2781, TOTAL_S = MILLIONAIRE_N + BILLIONAIRE_N;
+        // Individual wealth-bearing particles: UBS 2024 millionaire shares + exact 2,781 Forbes billionaires (scaled cleanly on mobile GPUs)
+        var MILLIONAIRE_N = isMobileDevice ? 10000 : 39219, BILLIONAIRE_N = 2781, TOTAL_S = MILLIONAIRE_N + BILLIONAIRE_N;
         var sData = new Float32Array(TOTAL_S * 2 * 4);
         var si = 0;
         function regionalWealthMult(lat, lon) {
@@ -2257,7 +2291,7 @@
       tempoMode: '120',
       padVoices: [], activePadChord: -1,
       birthBufs: [], deathBufs: [], soloBufs: [], stringBufs: [], childBufs: [], fracBufs: [], warBufs: [], hungerBufs: [], hateBufs: [], rimBuf: null,
-      enabled: false, volume: 0.55, melodyMode: 'voice-led', voices: 0, maxVoices: 30, strVoices: 0, maxStrVoices: 3,
+      enabled: false, volume: 0.75, melodyMode: 'voice-led', voices: 0, maxVoices: isMobileDevice ? 18 : 30, strVoices: 0, maxStrVoices: isMobileDevice ? 2 : 3,
       clockOrigin: 0, lastBirthSlot: -1, lastDeathSlot: -1, lastBassEmit: -10, lastStrTrig: -10, hushStart: -1, hushEnd: -1, breathDipUntil: -1,
       composer: { lastMel: 10, lastBass: 0, lastStep: 0 },
       phraseGate: { notesInPhrase: 0, phraseTarget: 4, restUntilSec: -1, lastEmittedSec: -10 },
@@ -3510,11 +3544,12 @@
     try { ctx = canvas.getContext('2d', { alpha: hasWebGL, colorSpace: 'display-p3' }); } catch (_e) {}
     if (!ctx) ctx = canvas.getContext('2d', { alpha: hasWebGL });
     var MAP_ASPECT = (2 * Math.PI) / ((MERC_Y_MAX - MERC_Y_MIN) / MERC_SPAN_Y);
-    var width = window.innerWidth, height = window.innerHeight, mapLeft = 0, mapTop = 0, dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var maxDpr = isMobileDevice ? 1.5 : 2;
+    var width = window.innerWidth, height = window.innerHeight, mapLeft = 0, mapTop = 0, dpr = Math.min(window.devicePixelRatio || 1, maxDpr);
     var reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     function resize() {
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      dpr = Math.min(window.devicePixelRatio || 1, maxDpr);
       var vw = window.innerWidth, vh = window.innerHeight;
       if (vw / Math.max(1, vh) < MAP_ASPECT) {
         width = vw;
@@ -3554,8 +3589,11 @@
     var ghostScars = [];
     var displacedTrails = [];
     var nextDisplaced = 0.12;
+    var MAX_DISPLACED = isMobileDevice ? 140 : 280;
+    var MAX_GHOST_SCARS = isMobileDevice ? 120 : 260;
+    var MAX_EMBERS = isMobileDevice ? 85 : 160;
     function spawnDisplacedTrail(tag, preFrac) {
-      if (displacedTrails.length >= 280) displacedTrails.shift();
+      if (displacedTrails.length >= MAX_DISPLACED) displacedTrails.shift();
       var cor = sampleRefugeeCorridor(tag);
       var offX = sampleGaussian(Math.random) * 0.0014;
       var offY = sampleGaussian(Math.random) * 0.0018;
@@ -3740,6 +3778,7 @@
     }
 
     var topbar = document.getElementById('topbar'), footer = document.getElementById('footer');
+    var btnSphere = document.getElementById('btn-sphere');
     var btnAudio = document.getElementById('btn-audio');
     var btnNotes = document.getElementById('btn-notes');
     var btnCloseNotes = document.getElementById('btn-close-notes');
@@ -3802,6 +3841,11 @@
       btnAudio.textContent = audio.enabled ? '[SOUND: ON]' : '[ENABLE SOUND]';
       btnAudio.setAttribute('aria-pressed', String(audio.enabled));
       btnAudio.className = audio.enabled ? 'btn' : 'btn btn-primary';
+      if (btnSphere) {
+        btnSphere.textContent = sphereMode ? '[2D MAP]' : '[3D GLOBE]';
+        btnSphere.setAttribute('aria-pressed', String(sphereMode));
+        btnSphere.className = sphereMode ? 'btn btn-mobile-only btn-primary' : 'btn btn-mobile-only';
+      }
       btnNotes.setAttribute('aria-expanded', String(notesOpen));
       btnNotes.className = notesOpen ? 'btn btn-primary' : 'btn';
       notesDialog.className = notesOpen ? 'dialog-backdrop open' : 'dialog-backdrop';
@@ -3869,8 +3913,13 @@
       syncUi();
     }
 
+    if (btnSphere) btnSphere.addEventListener('click', toggleSphereMode);
     btnAudio.addEventListener('click', toggleAudio);
-    canvas.addEventListener('click', function () { if (dragMoved) { dragMoved = false; return; } if (!audio.enabled && !notesOpen) audio.enable().then(syncUi); });
+    canvas.addEventListener('click', function () {
+      if (dragMoved) { dragMoved = false; return; }
+      if (isMobileDevice && !ritualActive && !notesOpen) onPointerActive();
+      if (!audio.enabled && !notesOpen && !userMutedAudio) audio.enable().then(syncUi);
+    });
     btnNotes.addEventListener('click', function () { notesOpen = !notesOpen; syncUi(); });
     btnCloseNotes.addEventListener('click', function () { notesOpen = false; syncUi(); });
     notesDialog.addEventListener('click', function (e) { if (e.target === notesDialog) { notesOpen = false; syncUi(); } });
@@ -3971,7 +4020,7 @@
           else if (dProf.category === 'war') sessionConflict++;
         }
         if (dProf.category === 'violence' || dProf.category === 'war') {
-          if (ghostScars.length >= 260) ghostScars.shift();
+          if (ghostScars.length >= MAX_GHOST_SCARS) ghostScars.shift();
           ghostScars.push({ x: dAnchorX, y: dAnchorY, age: 0, dur: 65 + Math.random() * 25, isWar: dProf.category === 'war' });
         }
         audio.ping('death', screenPanX(dAnchorX, dAnchorY), dAnchorTi, lensFocusFor(dAnchorX, dAnchorY), dProf.category);
@@ -3997,7 +4046,7 @@
           sessionDied++;
           sessionConflict++;
         }
-        if (ghostScars.length >= 260) ghostScars.shift();
+        if (ghostScars.length >= MAX_GHOST_SCARS) ghostScars.shift();
         ghostScars.push({ x: wX, y: wY, age: 0, dur: 70 + Math.random() * 20, isWar: true });
         for (var dtI = 0; dtI < 5; dtI++) spawnDisplacedTrail(wp.tag, 0);
         audio.ping('death', screenPanX(wX, wY), wTi, lensFocusFor(wX, wY), 'war');
@@ -4081,7 +4130,7 @@
           var se = 0;
           while (nextEmber <= 0 && se < 10) {
             se++;
-            if (embers.length < 160) {
+            if (embers.length < MAX_EMBERS) {
               var ep = null;
               for (var nt = 0; nt < 6; nt++) {
                 var cand = popGridSampler ? popGridSampler.sample('violence') : sampleFromCdf(popCdf);
@@ -4337,7 +4386,7 @@
           ctx.strokeStyle = 'rgba(' + rgbStr + ra.alpha.toFixed(3) + ')';
           ctx.beginPath(); ctx.arc(ra.px, ra.py, ra.r, aStart, aStart + aTotal); ctx.stroke();
         } else {
-          var segs = ra.incomplete ? 18 : 32, aStep = aTotal / segs;
+          var segs = isMobileDevice ? (ra.incomplete ? 12 : 16) : (ra.incomplete ? 18 : 32), aStep = aTotal / segs;
           for (var s = 0; s < segs; s++) {
             var ang = aStart + s * aStep, mAng = ang + aStep * 0.5;
             var sx = ra.px + Math.cos(mAng) * ra.r, sy = ra.py + Math.sin(mAng) * ra.r, deco = 0;
@@ -4500,6 +4549,7 @@
         var unlockAudio = function () {
           if (userMutedAudio || audio.enabled) {
             window.removeEventListener('pointerdown', unlockAudio);
+            window.removeEventListener('touchend', unlockAudio);
             window.removeEventListener('keydown', unlockAudio);
             return;
           }
@@ -4507,11 +4557,13 @@
             syncUi();
             if (started) {
               window.removeEventListener('pointerdown', unlockAudio);
+              window.removeEventListener('touchend', unlockAudio);
               window.removeEventListener('keydown', unlockAudio);
             }
           });
         };
         window.addEventListener('pointerdown', unlockAudio, { passive: true });
+        window.addEventListener('touchend', unlockAudio, { passive: true });
         window.addEventListener('keydown', unlockAudio, { passive: true });
       }
     });
