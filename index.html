@@ -31,7 +31,7 @@
       overflow: hidden;
       background: #060606;
       color: #ffffff;
-      font-family: 'Silkscreen', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+      font-family: 'Castoro Titling', Georgia, serif;
       -webkit-font-smoothing: antialiased;
     }
 
@@ -660,6 +660,18 @@
               <div class="legend-copy">
                 <span class="legend-label">DEATH (INWARD RING)</span>
                 <span class="legend-desc">Collapsing ring &amp; reversed bass (~2.0/s)</span>
+              </div>
+            </div>
+            <div class="legend-item">
+              <svg class="legend-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="12" cy="12" r="5.5" fill="none" stroke="rgba(244,248,255,0.85)" stroke-width="0.9"/>
+                <line x1="12" y1="7.5" x2="12" y2="16.5" stroke="rgba(255,255,255,0.75)" stroke-width="0.7"/>
+                <line x1="7.5" y1="12" x2="16.5" y2="12" stroke="rgba(255,255,255,0.75)" stroke-width="0.7"/>
+                <circle cx="12" cy="12" r="1.3" fill="#ffffff"/>
+              </svg>
+              <div class="legend-copy">
+                <span class="legend-label">CHILD MORTALITY</span>
+                <span class="legend-desc">Subtle white onset flash &amp; fragile hollow ring</span>
               </div>
             </div>
             <div class="legend-item">
@@ -3789,13 +3801,15 @@
           var eDur2 = isFull ? EXTINGUISH_SEC * 1.25 : isWar ? EXTINGUISH_SEC * 1.1 : isMurder ? EXTINGUISH_SEC * 0.95 : isChild ? EXTINGUISH_SEC * 0.92 : isSud ? EXTINGUISH_SEC * 0.72 : EXTINGUISH_SEC;
           var eProg = Math.min(1, p.phaseAge / eDur2);
           if (isChild) {
-            // Preventable child mortality: fragile, tiny hollow ring that barely expands before vanishing
+            // Preventable child mortality: subtle luminous white onset flash + fragile hollow ring
             var cOut = 1 - Math.pow(1 - eProg, 2.2);
-            rRad = 1.4 + cOut * (reducedMotion ? 4.5 : 7.0);
-            rA = Math.min(1, eProg / 0.12) * Math.pow(1 - eProg, 1.55) * 0.56;
-            alpha = Math.pow(1 - eProg, 2.1) * 0.42;
-            cRad = 0.65 * (1 - eProg * 0.5);
-            hRad = 0; hA = 0;
+            var cFlash = Math.pow(1 - Math.min(1, eProg / 0.28), 2.1);
+            rRad = 1.6 + cOut * (reducedMotion ? 5.5 : 9.2);
+            rA = Math.min(1, eProg / 0.10) * Math.pow(1 - eProg, 1.45) * 0.72;
+            alpha = Math.min(1, cFlash * 0.92 + Math.pow(1 - eProg, 1.85) * 0.45);
+            cRad = 0.75 + cFlash * 1.15;
+            hRad = 8.0 + cFlash * 16.0;
+            hA = cFlash * 0.86;
           } else {
             var collapse = 1 - Math.pow(eProg, isSud ? 1.45 : isWar ? 1.35 : 1.18), fd = Math.pow(1 - eProg, isFull ? 1.35 : isRed ? 1.35 : 1.65);
             var rIn = Math.min(1, eProg / 0.14), rOut = Math.pow(1 - eProg, 0.85);
@@ -3832,6 +3846,17 @@
           ctx.moveTo(px - wArm, py + wArm); ctx.lineTo(px + wArm, py - wArm);
           ctx.stroke();
         }
+        if (isChildPt && p.phaseAge < 0.42) {
+          var cfT = 1 - p.phaseAge / 0.42;
+          var cfA = Math.pow(cfT, 1.7) * 0.85 * pVis;
+          var cfArm = (3.2 + cfT * 5.2) * pSc;
+          ctx.strokeStyle = 'rgba(255,255,255,' + cfA.toFixed(3) + ')';
+          ctx.lineWidth = 0.7;
+          ctx.beginPath();
+          ctx.moveTo(px - cfArm, py); ctx.lineTo(px + cfArm, py);
+          ctx.moveTo(px, py - cfArm); ctx.lineTo(px, py + cfArm);
+          ctx.stroke();
+        }
         if (alpha > 0.004) { ctx.fillStyle = isRedPt ? ('rgba(255,48,44,' + alpha.toFixed(3) + ')') : ('rgba(252,253,255,' + alpha.toFixed(3) + ')'); ctx.beginPath(); ctx.arc(px, py, Math.max(0.55, cRad), 0, Math.PI * 2); ctx.fill(); }
       }
 
@@ -3842,8 +3867,8 @@
           var rb = activeRings[rj];
           if (Math.hypot(ra.px - rb.px, ra.py - rb.py) < ra.r + rb.r + 3) { hasOv = true; break; }
         }
-        var rgbStr = ra.isRed ? '255,42,42,' : ra.isChild ? '232,236,245,' : ra.isFull ? '255,255,255,' : ra.isDeath ? '196,202,212,' : '248,250,255,';
-        ctx.lineWidth = ra.isRed ? 1.3 : ra.isChild ? 0.65 : ra.isFull ? 1.15 : ra.isDeath ? 0.85 : 1.0;
+        var rgbStr = ra.isRed ? '255,42,42,' : ra.isChild ? '244,248,255,' : ra.isFull ? '255,255,255,' : ra.isDeath ? '196,202,212,' : '248,250,255,';
+        ctx.lineWidth = ra.isRed ? 1.3 : ra.isChild ? 0.85 : ra.isFull ? 1.15 : ra.isDeath ? 0.85 : 1.0;
         if (!hasOv || reducedMotion) {
           ctx.strokeStyle = 'rgba(' + rgbStr + ra.alpha.toFixed(3) + ')';
           ctx.beginPath(); ctx.arc(ra.px, ra.py, ra.r, 0, Math.PI * 2); ctx.stroke();
