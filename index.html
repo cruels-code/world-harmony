@@ -589,7 +589,7 @@
     }
   </style>
 </head>
-<body data-gui="hidden" data-kiosk="false" data-audio="on" data-melody="voice-led" data-ensemble="chamber" data-tempo="120" data-time="1s1mo" data-embers="always" data-paused="false" data-renderer="webgl2" data-particles="0">
+<body data-gui="hidden" data-kiosk="false" data-audio="on" data-melody="voice-led" data-ensemble="chamber" data-tempo="120" data-time="realtime" data-embers="always" data-paused="false" data-renderer="webgl2" data-particles="0">
   <canvas id="horizon-gl" aria-hidden="true"></canvas>
   <canvas id="horizon" aria-label="Monochrome Earth Web Mercator HDR generative wavefield and 8,000,000 aging population particles"></canvas>
 
@@ -3457,7 +3457,7 @@
       spawnDisplacedTrail(null, Math.random() * 0.92);
     }
     var sessionSec = 0, sessionBorn = 0, sessionDied = 0, sessionHomicides = 0, sessionConflict = 0, sessionHunger = 0, sessionHate = 0, sessionViolenceFloat = 0;
-    var elapsed = 0, paused = false, kioskMode = false, sphereMode = false, userMutedAudio = false, timeMode = '1s1mo', emberMode = 'always', guiVisible = false, hudHovered = false, notesOpen = false, guiIdleTimer = null, kioskToastTimer = null;
+    var elapsed = 0, paused = false, kioskMode = false, sphereMode = false, userMutedAudio = false, timeMode = 'realtime', emberMode = 'always', guiVisible = false, hudHovered = false, notesOpen = false, guiIdleTimer = null, kioskToastTimer = null;
     // 3D Sphere Globe state (toggled via Space bar, transparent with distance fog & fluid 4.2s 3D folding morph)
     var sphereT = 0, sphereMorph = 0, sphereYaw = -0.35, spherePitch = 0.24, sphereVelYaw = 0, sphereVelPitch = 0;
     var isDraggingSphere = false, dragMoved = false, dragLastX = 0, dragLastY = 0;
