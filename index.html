@@ -4017,7 +4017,7 @@
         ctx.restore();
       }
 
-      // Real-time hunger mortality (FAO/WFP): quiet collapsing broken ash ring + slow-sinking bone-grey mote
+      // Real-time hunger mortality (FAO/WFP): rotating dashed collapsing ash ring + slow-sinking bone-grey mote
       if (hungerDeaths.length > 0) {
         ctx.save();
         for (var hdi = 0; hdi < hungerDeaths.length; hdi++) {
@@ -4025,28 +4025,29 @@
           var prHu = projectMapToScreen(hd.x, hd.y);
           if (prHu.vis <= 0.02) continue;
           var huProg = Math.min(1, hd.age / hd.dur);
-          var huIn = Math.min(1, huProg / 0.14);
-          var huOut = Math.pow(1 - huProg, 1.55);
-          var huAlpha = huIn * huOut * 0.62 * prHu.vis;
+          var huIn = Math.min(1, huProg / 0.12);
+          var huOut = Math.pow(1 - huProg, 1.45);
+          var huAlpha = huIn * huOut * 0.82 * prHu.vis;
           if (huAlpha <= 0.008) continue;
           var huxPx = prHu.px, huyPx = prHu.py, huSc = prHu.scale;
-          var cRingR = Math.max(1.2, (1.2 + (1 - Math.pow(huProg, 0.85)) * 10.5) * huSc);
-          ctx.strokeStyle = 'rgba(166,162,154,' + (huAlpha * 0.88).toFixed(3) + ')';
-          ctx.lineWidth = 0.85;
-          var segsH = 4, spanH = (Math.PI * 2) / segsH;
+          var cRingR = Math.max(1.8, (1.8 + (1 - Math.pow(huProg, 0.82)) * 13.5) * huSc);
+          var rotAng = hd.rot + hd.age * (reducedMotion ? 0 : 1.35);
+          ctx.strokeStyle = 'rgba(204,198,186,' + (huAlpha * 0.92).toFixed(3) + ')';
+          ctx.lineWidth = 1.05;
+          var segsH = 8, spanH = (Math.PI * 2) / segsH;
           for (var shI = 0; shI < segsH; shI++) {
-            var a0 = hd.rot + shI * spanH;
+            var a0 = rotAng + shI * spanH;
             ctx.beginPath();
-            ctx.arc(huxPx, huyPx, cRingR, a0, a0 + spanH * 0.56);
+            ctx.arc(huxPx, huyPx, cRingR, a0, a0 + spanH * 0.48);
             ctx.stroke();
           }
           // Slow-sinking downward ash mote fading into black
-          var sinkY = huyPx + huProg * 11.5 * huSc;
-          ctx.strokeStyle = 'rgba(154,150,142,' + (huAlpha * 0.34).toFixed(3) + ')';
-          ctx.lineWidth = 0.6;
+          var sinkY = huyPx + huProg * 12.0 * huSc;
+          ctx.strokeStyle = 'rgba(176,170,158,' + (huAlpha * 0.36).toFixed(3) + ')';
+          ctx.lineWidth = 0.65;
           ctx.beginPath(); ctx.moveTo(huxPx, huyPx); ctx.lineTo(huxPx, sinkY); ctx.stroke();
-          ctx.fillStyle = 'rgba(184,180,172,' + (huAlpha * 0.95).toFixed(3) + ')';
-          ctx.beginPath(); ctx.arc(huxPx, sinkY, Math.max(0.55, 1.35 * (1 - huProg * 0.45) * huSc), 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = 'rgba(212,206,194,' + (huAlpha * 0.96).toFixed(3) + ')';
+          ctx.beginPath(); ctx.arc(huxPx, sinkY, Math.max(0.6, 1.45 * (1 - huProg * 0.4) * huSc), 0, Math.PI * 2); ctx.fill();
         }
         ctx.restore();
       }
