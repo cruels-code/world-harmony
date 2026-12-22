@@ -462,6 +462,7 @@
   <header id="topbar" class="topbar" aria-hidden="true">
     <div class="brand-group"></div>
     <nav class="controls" aria-label="Installation controls">
+      <button id="btn-fullscreen" type="button" class="btn btn-mobile-only" aria-pressed="false">[FULLSCREEN]</button>
       <button id="btn-sphere" type="button" class="btn btn-mobile-only" aria-pressed="false">[3D GLOBE]</button>
       <button id="btn-audio" type="button" class="btn" aria-pressed="true">[SOUND: ON]</button>
       <button id="btn-notes" type="button" class="btn" aria-expanded="false">[ABOUT]</button>
@@ -3778,8 +3779,14 @@
     }
 
     var topbar = document.getElementById('topbar'), footer = document.getElementById('footer');
+    var btnFullscreen = document.getElementById('btn-fullscreen');
     var btnSphere = document.getElementById('btn-sphere');
     var btnAudio = document.getElementById('btn-audio');
+    var canFullscreen = !!(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen);
+    if (btnFullscreen && !canFullscreen) btnFullscreen.style.display = 'none';
+    function isFullscreenActive() {
+      return !!(document.fullscreenElement || document.webkitFullscreenElement);
+    }
     var btnNotes = document.getElementById('btn-notes');
     var btnCloseNotes = document.getElementById('btn-close-notes');
     var notesDialog = document.getElementById('notes-dialog');
@@ -3845,6 +3852,12 @@
         btnSphere.textContent = sphereMode ? '[2D MAP]' : '[3D GLOBE]';
         btnSphere.setAttribute('aria-pressed', String(sphereMode));
         btnSphere.className = sphereMode ? 'btn btn-mobile-only btn-primary' : 'btn btn-mobile-only';
+      }
+      if (btnFullscreen && canFullscreen) {
+        var fsOn = isFullscreenActive();
+        btnFullscreen.textContent = fsOn ? '[EXIT FULLSCREEN]' : '[FULLSCREEN]';
+        btnFullscreen.setAttribute('aria-pressed', String(fsOn));
+        btnFullscreen.className = fsOn ? 'btn btn-mobile-only btn-primary' : 'btn btn-mobile-only';
       }
       btnNotes.setAttribute('aria-expanded', String(notesOpen));
       btnNotes.className = notesOpen ? 'btn btn-primary' : 'btn';
@@ -3913,6 +3926,22 @@
       syncUi();
     }
 
+    function toggleFullscreen() {
+      if (!canFullscreen) return;
+      try {
+        if (isFullscreenActive()) {
+          var ex = document.exitFullscreen || document.webkitExitFullscreen;
+          if (ex) { var p1 = ex.call(document); if (p1 && p1.catch) p1.catch(function () {}); }
+        } else {
+          var req = document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen;
+          if (req) { var p2 = req.call(document.documentElement); if (p2 && p2.catch) p2.catch(function () {}); }
+        }
+      } catch (_e) {}
+    }
+
+    if (btnFullscreen) btnFullscreen.addEventListener('click', toggleFullscreen);
+    document.addEventListener('fullscreenchange', function () { resize(); syncUi(); });
+    document.addEventListener('webkitfullscreenchange', function () { resize(); syncUi(); });
     if (btnSphere) btnSphere.addEventListener('click', toggleSphereMode);
     btnAudio.addEventListener('click', toggleAudio);
     canvas.addEventListener('click', function () {
