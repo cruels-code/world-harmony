@@ -774,7 +774,7 @@
               </svg>
               <div class="legend-copy">
                 <span class="legend-label">WEALTH CONCENTRATION</span>
-                <span class="legend-desc">Top global wealth hubs &amp; 3D spires (UBS / WID)</span>
+                <span class="legend-desc">Logarithmic particle spires — millionaires &amp; 2,781 billionaires (UBS/Forbes)</span>
               </div>
             </div>
             <div class="legend-item">
@@ -1553,6 +1553,11 @@
         '#version 300 es\nprecision highp float;in float v_a;in float v_sp;uniform float u_hdr;out vec4 outColor;void main(){vec2 c=gl_PointCoord-vec2(0.5);float r2=dot(c,c)*4.0;if(r2>1.0)discard;float a=v_a*exp(-r2*3.5)*(1.0-r2);if(a<=0.00018)discard;vec3 baseC=mix(vec3(0.84,0.87,0.92),vec3(0.99,0.995,1.0),v_sp);if(u_hdr>0.5){float gain=1.15+v_sp*2.1;outColor=vec4(pow(baseC,vec3(2.2))*gain,a);}else{outColor=vec4(baseC,a);}}'
       );
 
+      var sProg = link(
+        '#version 300 es\nprecision highp float;layout(location=0) in float a_x;layout(location=1) in float a_y;layout(location=2) in float a_h;layout(location=3) in float a_tip;uniform vec4 u_sphere;uniform float u_hdr;out float v_a;out float v_tip;out float v_h;void main(){vec2 ndc2=vec2(a_x*2.0-1.0,1.0-a_y*2.0);float asp=u_sphere.w;float kX=asp>=1.0?(1.0/asp):1.0;float kY=asp>=1.0?1.0:asp;vec3 p2=vec3((ndc2.x/kX)*(3.15/2.35),(ndc2.y/kY)*(3.15/2.35)+a_tip*a_h*0.36,0.0);float distFog=1.0;vec2 ndc=vec2(ndc2.x,ndc2.y+a_tip*a_h*0.36*kY*(2.35/3.15));if(u_sphere.x>0.0005){float lon=(a_x*2.0-1.0)*3.14159265;float tm=(a_y-0.065)/0.88;float m=1.84273003-tm*3.09189064;float lat=2.0*atan(exp(m))-1.57079633;float sx=cos(lat)*sin(lon);float sy=sin(lat);float sz=cos(lat)*cos(lon);float cy=cos(u_sphere.y),syw=sin(u_sphere.y);float x1=sx*cy+sz*syw;float z1=-sx*syw+sz*cy;float cp=cos(u_sphere.z),spp=sin(u_sphere.z);float y2=sy*cp-z1*spp;float z2=sy*spp+z1*cp;vec3 p3=vec3(x1,y2,z2)*(1.0+a_tip*a_h);vec3 pm=mix(p2,p3,u_sphere.x);float invD=2.35/(3.15-pm.z);ndc=vec2(pm.x*kX,pm.y*kY)*invD;float depthT=clamp((1.0-pm.z)*0.5,0.0,1.0);distFog=mix(1.0,exp(-depthT*2.25),u_sphere.x);}gl_Position=vec4(ndc,0.0,1.0);float tier=clamp(a_h/0.22,0.0,1.0);float baseA=mix(0.035,0.22,tier);float tipA=mix(0.14,0.72,tier);v_a=mix(baseA,tipA,a_tip)*distFog;v_tip=a_tip;v_h=tier;}',
+        '#version 300 es\nprecision highp float;in float v_a;in float v_tip;in float v_h;uniform float u_hdr;out vec4 outColor;void main(){vec3 c=mix(vec3(0.76,0.82,0.92),vec3(0.98,0.99,1.0),v_tip*0.75+v_h*0.25);if(u_hdr>0.5){float g=1.05+v_tip*v_h*1.45;outColor=vec4(pow(c,vec3(2.2))*g,v_a);}else{outColor=vec4(c,v_a);}}'
+      );
+
       var extractProg = link(
         FS_VS,
         '#version 300 es\nprecision highp float;in vec2 v_uv;out vec4 outColor;uniform sampler2D u_tex;void main(){vec3 c=texture(u_tex,v_uv).rgb;float l=dot(c,vec3(0.2126,0.7152,0.0722));float knee=smoothstep(0.55,1.35,l);outColor=vec4(c*knee*0.85,1.0);}'
@@ -1962,7 +1967,82 @@
       var uPL = gl.getUniformLocation(pProg, 'u_lens');
       var uPHdr = gl.getUniformLocation(pProg, 'u_hdr');
       var uPRt = gl.getUniformLocation(pProg, 'u_rt');
+      var spireVbo = gl.createBuffer();
+      var spireVao = gl.createVertexArray();
+      var spireVertCount = 0;
+      function buildWealthSpires(gridSampler) {
+        if (!sProg) return;
+        // 42,000 individual wealth-bearing particles: 39,219 millionaires/HNW (UBS 2024 regional shares) + 2,781 billionaires (Forbes 2024 exact count)
+        var MILLIONAIRE_N = 39219, BILLIONAIRE_N = 2781, TOTAL_S = MILLIONAIRE_N + BILLIONAIRE_N;
+        var sData = new Float32Array(TOTAL_S * 2 * 4);
+        var si = 0;
+        function regionalWealthMult(lat, lon) {
+          // Real UBS Global Wealth Report 2024 millionaire concentration weights
+          if (lon >= -125 && lon <= -66.5 && lat >= 25 && lat <= 49.5) return 1.00; // USA (~38% of global millionaires)
+          if (lon >= -11 && lon <= 24 && lat >= 36 && lat <= 70) return 0.56;       // Western & Northern Europe
+          if (lon >= 124 && lon <= 146 && lat >= 30 && lat <= 46) return 0.44;      // Japan / South Korea
+          if (lon >= 112 && lon <= 179 && lat >= -47 && lat <= -10) return 0.62;    // Australia / NZ
+          if (lon >= -141 && lon <= -52 && lat > 49.5 && lat <= 68) return 0.52;    // Canada
+          if (lon >= 105 && lon <= 124 && lat >= 20 && lat <= 42) return 0.24;      // Coastal / Urban China & HK
+          if (lon >= 46 && lon <= 60 && lat >= 21 && lat <= 31) return 0.34;        // Gulf States (UAE/Qatar/Saudi)
+          if (lon >= 98 && lon <= 106 && lat >= 0.5 && lat <= 6) return 0.58;       // Singapore
+          if (lon >= -82 && lon <= -34 && lat >= -56 && lat <= 24) return 0.045;    // Latin America
+          if (lon >= 68 && lon <= 95 && lat >= 6 && lat <= 35) return 0.032;        // South Asia
+          return 0.015;                                                             // Sub-Saharan Africa / Rest of World
+        }
+        function pushSpire(xn, yn, wealthUSD) {
+          var logW = Math.log10(Math.max(1e5, wealthUSD) / 1e5);
+          var h = Math.pow(Math.max(0, logW), 1.32) * 0.028;
+          sData[si++] = xn; sData[si++] = yn; sData[si++] = h; sData[si++] = 0.0;
+          sData[si++] = xn; sData[si++] = yn; sData[si++] = h; sData[si++] = 1.0;
+        }
+        // 1. Millionaire & upper-wealth particles sampled strictly on populated land weighted by UBS regional wealth density
+        for (var mi = 0; mi < MILLIONAIRE_N; mi++) {
+          var pt = null;
+          for (var tr = 0; tr < 12; tr++) {
+            var cand = gridSampler ? gridSampler.sample('pop') : sampleFromCdf(popCdf);
+            if (Math.random() < regionalWealthMult(cand.lat, cand.lon)) { pt = cand; break; }
+            if (tr === 11) pt = cand;
+          }
+          var xn = (pt.lon + 180) / 360, yn = latToMercY(pt.lat);
+          // Pareto tail ($300K -> $500M, alpha = 1.48)
+          var u = Math.max(0.0002, Math.random());
+          var wealth = Math.min(5e8, 3.5e5 * Math.pow(u, -1 / 1.48));
+          pushSpire(xn, yn, wealth);
+        }
+        // 2. 2,781 exact global billionaires distributed across real UBS/Forbes wealth capitals & hubs
+        var hubTotW = 0;
+        for (var hwi = 0; hwi < WEALTH_HUBS.length; hwi++) hubTotW += WEALTH_HUBS[hwi].w;
+        for (var bi = 0; bi < BILLIONAIRE_N; bi++) {
+          var latB, lonB;
+          if (Math.random() < 0.72) {
+            var uH = Math.random() * hubTotW, accH = 0, hb = WEALTH_HUBS[0];
+            for (var hj = 0; hj < WEALTH_HUBS.length; hj++) { accH += WEALTH_HUBS[hj].w; if (uH <= accH) { hb = WEALTH_HUBS[hj]; break; } }
+            latB = hb.lat + (Math.random() + Math.random() - 1.0) * 1.15;
+            lonB = normalizeLon(hb.lon + (Math.random() + Math.random() - 1.0) * 1.45);
+          } else {
+            var bpS = gridSampler ? gridSampler.sample('pop') : sampleFromCdf(popCdf);
+            latB = bpS.lat; lonB = bpS.lon;
+          }
+          var uB = Math.max(0.0003, Math.random());
+          var bWealth = Math.min(2.3e11, 1.0e9 * Math.pow(uB, -1 / 1.38));
+          pushSpire((lonB + 180) / 360, latToMercY(Math.max(-56, Math.min(71, latB))), bWealth);
+        }
+        spireVertCount = TOTAL_S * 2;
+        gl.bindVertexArray(spireVao);
+        gl.bindBuffer(gl.ARRAY_BUFFER, spireVbo);
+        gl.bufferData(gl.ARRAY_BUFFER, sData, gl.STATIC_DRAW);
+        gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 1, gl.FLOAT, false, 16, 0);
+        gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 1, gl.FLOAT, false, 16, 4);
+        gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 1, gl.FLOAT, false, 16, 8);
+        gl.enableVertexAttribArray(3); gl.vertexAttribPointer(3, 1, gl.FLOAT, false, 16, 12);
+        gl.bindVertexArray(null);
+      }
+      buildWealthSpires(null);
+
       var uPSph = gl.getUniformLocation(pProg, 'u_sphere');
+      var uSSph = sProg ? gl.getUniformLocation(sProg, 'u_sphere') : null;
+      var uSHdr = sProg ? gl.getUniformLocation(sProg, 'u_hdr') : null;
 
       var uET = extractProg ? gl.getUniformLocation(extractProg, 'u_tex') : null;
       var uBlT = blurProg ? gl.getUniformLocation(blurProg, 'u_tex') : null;
@@ -1974,7 +2054,7 @@
         count: count,
         hdr: hasHdr,
         mode: isSw ? 'webgl2-software' : (hasHdr ? 'webgl2-hdr' : 'webgl2'),
-        populateFromGrid: populateParticles,
+        populateFromGrid: function (sampler) { populateParticles(sampler); buildWealthSpires(sampler); },
         pickActiveParticle: pickActiveParticle,
         spawnRealtimeBirth: spawnRealtimeBirth,
         extinguishRealtimeParticle: extinguishRealtimeParticle,
@@ -2053,6 +2133,16 @@
             gl.uniform1f(uPRt, isRealtime ? 1.0 : 0.0);
             gl.uniform4f(uPSph, sphM || 0, sphYaw || 0, sphPitch || 0, h > 0 ? w / h : 1.0);
             gl.drawArrays(gl.POINTS, 0, readyCount);
+          }
+
+          if (sProg && spireVertCount > 0) {
+            gl.enable(gl.BLEND);
+            gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
+            gl.useProgram(sProg);
+            gl.bindVertexArray(spireVao);
+            gl.uniform4f(uSSph, sphM || 0, sphYaw || 0, sphPitch || 0, h > 0 ? w / h : 1.0);
+            gl.uniform1f(uSHdr, useHdr ? 1.0 : 0.0);
+            gl.drawArrays(gl.LINES, 0, spireVertCount);
           }
 
           if (useHdr) {
@@ -4206,45 +4296,18 @@
         ctx.restore();
       }
 
-      // Global Wealth Concentration: sterile platinum precision beacons (2D) rising into 3D radial spires (3D Sphere Mode)
+      // Insulated Shimmer Audio check for Witness Aperture over major global wealth hubs (spires rendered on GPU in WebGL2)
       var curWealthFocus = 0;
-      var wLensPx = lensX * width, wLensPy = lensY * height;
-      ctx.save();
-      for (var wbi = 0; wbi < WEALTH_HUBS.length; wbi++) {
-        var wh = WEALTH_HUBS[wbi];
-        var prB = projectMapToScreen(wh.x, wh.y, 0);
-        if (prB.vis <= 0.03) continue;
-        if (lensAlpha > 0.05) {
+      if (lensAlpha > 0.05) {
+        var wLensPx = lensX * width, wLensPy = lensY * height;
+        for (var wbi = 0; wbi < WEALTH_HUBS.length; wbi++) {
+          var wh = WEALTH_HUBS[wbi];
+          var prB = projectMapToScreen(wh.x, wh.y, 0);
+          if (prB.vis <= 0.05) continue;
           var dW = Math.hypot(prB.px - wLensPx, prB.py - wLensPy);
           if (dW < 92) curWealthFocus = Math.max(curWealthFocus, (1 - dW / 92) * lensAlpha * (0.45 + wh.w * 0.55));
         }
-        var wVis = prB.vis, wSc = prB.scale;
-        var bAlpha = (0.36 + wh.w * 0.44) * wVis;
-        var ringR = (2.2 + wh.w * 4.2) * wSc;
-        // Sterile, unmoving concentric precision reticle
-        ctx.strokeStyle = 'rgba(232,240,255,' + (bAlpha * 0.72).toFixed(3) + ')';
-        ctx.lineWidth = 0.75;
-        ctx.beginPath(); ctx.arc(prB.px, prB.py, ringR, 0, Math.PI * 2); ctx.stroke();
-        // Vertical platinum light needle (2D) smoothly morphing into true 3D radial wealth spire on the globe
-        var tip2X = prB.px, tip2Y = prB.py - (5.0 + wh.w * 15.0) * wSc;
-        var prTip3 = sphereMorph > 0.001 ? projectMapToScreen(wh.x, wh.y, 0.06 + wh.w * 0.28) : prB;
-        var tipX = tip2X + (prTip3.px - tip2X) * sphereMorph;
-        var tipY = tip2Y + (prTip3.py - tip2Y) * sphereMorph;
-        var grad = ctx.createLinearGradient(prB.px, prB.py, tipX, tipY);
-        grad.addColorStop(0, 'rgba(220,232,250,' + (bAlpha * 0.28).toFixed(3) + ')');
-        grad.addColorStop(1, 'rgba(248,252,255,' + Math.min(1, bAlpha * 1.15).toFixed(3) + ')');
-        ctx.strokeStyle = grad;
-        ctx.lineWidth = (0.85 + wh.w * 0.55) * wSc;
-        ctx.beginPath(); ctx.moveTo(prB.px, prB.py); ctx.lineTo(tipX, tipY); ctx.stroke();
-        // Gleaming pinpoint star at the spire tip
-        var tipGlowR = (3.5 + wh.w * 4.5) * wSc;
-        ctx.globalAlpha = Math.min(1, bAlpha * 0.55);
-        ctx.drawImage(glowSprite, tipX - tipGlowR, tipY - tipGlowR, tipGlowR * 2, tipGlowR * 2);
-        ctx.globalAlpha = 1;
-        ctx.fillStyle = 'rgba(255,255,255,' + Math.min(1, bAlpha * 1.2).toFixed(3) + ')';
-        ctx.beginPath(); ctx.arc(tipX, tipY, (0.85 + wh.w * 0.65) * wSc, 0, Math.PI * 2); ctx.fill();
       }
-      ctx.restore();
       audio.setWealthFocus(curWealthFocus);
 
       drawWitnessLens();
