@@ -3868,14 +3868,15 @@
     function scheduleGuiHide() {
       clearTimeout(guiIdleTimer);
       guiIdleTimer = setTimeout(function () {
-        if (!hudHovered && !notesOpen) { guiVisible = false; syncUi(); }
+        if ((!hudHovered || isMobileDevice) && !notesOpen) { guiVisible = false; syncUi(); }
       }, 3000);
     }
 
-    function onPointerActive() {
+    function onPointerActive(e) {
       if (ritualActive) return;
+      if (isMobileDevice && e && e.pointerType === 'touch') return;
       if (!guiVisible) { guiVisible = true; syncUi(); }
-      if (!hudHovered && !notesOpen) scheduleGuiHide();
+      if ((!hudHovered || isMobileDevice) && !notesOpen) scheduleGuiHide();
       else clearTimeout(guiIdleTimer);
     }
 
@@ -3885,9 +3886,17 @@
       if (!notesOpen && guiVisible) { guiVisible = false; syncUi(); }
     }
 
-    window.addEventListener('pointermove', onPointerActive, { passive: true });
-    document.documentElement.addEventListener('mouseenter', onPointerActive, { passive: true });
-    document.documentElement.addEventListener('mouseleave', onPointerLeave, { passive: true });
+    if (!isMobileDevice) {
+      window.addEventListener('pointermove', onPointerActive, { passive: true });
+      document.documentElement.addEventListener('mouseenter', onPointerActive, { passive: true });
+      document.documentElement.addEventListener('mouseleave', onPointerLeave, { passive: true });
+      topbar.addEventListener('mouseenter', function () { hudHovered = true; clearTimeout(guiIdleTimer); if (!guiVisible) { guiVisible = true; syncUi(); } });
+      topbar.addEventListener('mouseleave', function () { hudHovered = false; if (!notesOpen) scheduleGuiHide(); });
+    } else {
+      topbar.addEventListener('click', function () {
+        if (!notesOpen) scheduleGuiHide();
+      });
+    }
     function syncWindowFocus() {
       var focused = !document.hidden && (typeof document.hasFocus !== 'function' || document.hasFocus());
       audio.setFocused(focused);
@@ -3895,8 +3904,6 @@
     window.addEventListener('blur', function () { onPointerLeave(); audio.setFocused(false); });
     window.addEventListener('focus', syncWindowFocus);
     document.addEventListener('visibilitychange', syncWindowFocus);
-    topbar.addEventListener('mouseenter', function () { hudHovered = true; clearTimeout(guiIdleTimer); if (!guiVisible) { guiVisible = true; syncUi(); } });
-    topbar.addEventListener('mouseleave', function () { hudHovered = false; if (!notesOpen) scheduleGuiHide(); });
 
     function toggleAudio() {
       if (audio.enabled) { userMutedAudio = true; audio.disable(); syncUi(); }
@@ -3944,14 +3951,34 @@
     document.addEventListener('webkitfullscreenchange', function () { resize(); syncUi(); });
     if (btnSphere) btnSphere.addEventListener('click', toggleSphereMode);
     btnAudio.addEventListener('click', toggleAudio);
-    canvas.addEventListener('click', function () {
+    function onMobileScreenTap(e) {
       if (dragMoved) { dragMoved = false; return; }
-      if (isMobileDevice && !ritualActive && !notesOpen) onPointerActive();
-      if (!audio.enabled && !notesOpen && !userMutedAudio) audio.enable().then(syncUi);
-    });
-    btnNotes.addEventListener('click', function () { notesOpen = !notesOpen; syncUi(); });
-    btnCloseNotes.addEventListener('click', function () { notesOpen = false; syncUi(); });
-    notesDialog.addEventListener('click', function (e) { if (e.target === notesDialog) { notesOpen = false; syncUi(); } });
+      if (ritualActive || notesOpen) return;
+      if (e && e.target && (topbar.contains(e.target) || notesDialog.contains(e.target))) return;
+      if (!audio.enabled && !userMutedAudio) audio.enable().then(syncUi);
+      if (isMobileDevice) {
+        if (guiVisible) {
+          clearTimeout(guiIdleTimer);
+          guiVisible = false;
+          syncUi();
+        } else {
+          guiVisible = true;
+          syncUi();
+          scheduleGuiHide();
+        }
+      }
+    }
+    if (isMobileDevice) {
+      document.addEventListener('click', onMobileScreenTap);
+    } else {
+      canvas.addEventListener('click', function () {
+        if (dragMoved) { dragMoved = false; return; }
+        if (!audio.enabled && !notesOpen && !userMutedAudio) audio.enable().then(syncUi);
+      });
+    }
+    btnNotes.addEventListener('click', function () { notesOpen = !notesOpen; if (!notesOpen && isMobileDevice) scheduleGuiHide(); syncUi(); });
+    btnCloseNotes.addEventListener('click', function () { notesOpen = false; if (isMobileDevice) scheduleGuiHide(); syncUi(); });
+    notesDialog.addEventListener('click', function (e) { if (e.target === notesDialog) { notesOpen = false; if (isMobileDevice) scheduleGuiHide(); syncUi(); } });
     window.addEventListener('keydown', function (e) {
       if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
       if (ritualActive) return;
