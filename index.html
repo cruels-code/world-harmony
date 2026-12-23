@@ -1659,7 +1659,49 @@
         { t: 'road', minZ: 2.3, flow: 0.95, pts: [[-33.92,18.42],[-29.12,26.21],[-26.20,28.04],[-25.75,28.19]] }, // South Africa N1 (Cape Town-Johannesburg-Pretoria)
         { t: 'rail', minZ: 2.3, flow: 0.90, pts: [[-4.04,39.67],[-2.68,38.17],[-1.29,36.82]] }, // Kenya Standard Gauge Railway (Mombasa-Nairobi)
         { t: 'road', minZ: 2.2, flow: 1.05, pts: [[19.43,-99.13],[20.59,-100.39],[20.66,-103.35]] }, // Mexico City-Queretaro-Guadalajara Highway
-        { t: 'road', minZ: 2.2, flow: 1.00, pts: [[19.43,-99.13],[22.15,-100.98],[25.69,-100.32]] } // Mexico City-SLP-Monterrey Highway
+        { t: 'road', minZ: 2.2, flow: 1.00, pts: [[19.43,-99.13],[22.15,-100.98],[25.69,-100.32]] }, // Mexico City-SLP-Monterrey Highway
+
+        // ── REAL-WORLD MARITIME PASSENGER ROUTES: FERRIES, BOATS & SHIPS (1x1 px passengers, zero lines) ──
+        // English Channel, Irish Sea & North Sea
+        { t: 'sea', minZ: 1.6, flow: 1.45, pts: [[51.127,1.335],[51.060,1.590],[50.967,1.855]] }, // Dover <-> Calais
+        { t: 'sea', minZ: 1.8, flow: 1.00, pts: [[50.810,-1.095],[50.250,-0.800],[49.285,-0.245]] }, // Portsmouth <-> Caen
+        { t: 'sea', minZ: 1.8, flow: 1.05, pts: [[51.946,1.253],[51.965,2.650],[51.976,4.122]] }, // Harwich <-> Hook of Holland
+        { t: 'sea', minZ: 1.8, flow: 1.15, pts: [[53.310,-4.628],[53.335,-5.400],[53.346,-6.205]] }, // Holyhead <-> Dublin
+        { t: 'sea', minZ: 1.9, flow: 0.95, pts: [[54.972,-5.020],[54.820,-5.450],[54.618,-5.902]] }, // Cairnryan <-> Belfast
+        { t: 'sea', minZ: 1.9, flow: 0.85, pts: [[53.742,-0.290],[52.850,1.900],[51.945,4.140]] }, // Hull <-> Rotterdam
+        // Nordic & Baltic Ferries
+        { t: 'sea', minZ: 1.7, flow: 1.45, pts: [[60.155,24.920],[59.800,24.840],[59.444,24.762]] }, // Helsinki <-> Tallinn
+        { t: 'sea', minZ: 1.8, flow: 1.15, pts: [[59.325,18.100],[59.850,20.200],[60.155,24.920]] }, // Stockholm <-> Helsinki
+        { t: 'sea', minZ: 1.9, flow: 1.00, pts: [[59.905,10.720],[57.600,10.900],[54.325,10.145]] }, // Oslo <-> Kiel
+        // Mediterranean, Aegean & Bosphorus
+        { t: 'sea', minZ: 1.6, flow: 1.50, pts: [[36.128,-5.437],[35.950,-5.520],[35.792,-5.802]] }, // Algeciras <-> Tangier (Strait of Gibraltar)
+        { t: 'sea', minZ: 1.7, flow: 1.10, pts: [[41.365,2.180],[40.480,2.450],[39.558,2.635]] }, // Barcelona <-> Palma de Mallorca
+        { t: 'sea', minZ: 1.7, flow: 1.00, pts: [[41.365,2.180],[41.550,6.800],[42.094,11.785]] }, // Barcelona <-> Rome (Civitavecchia)
+        { t: 'sea', minZ: 1.7, flow: 1.05, pts: [[43.305,5.355],[40.100,4.200],[36.775,3.065]] }, // Marseille <-> Algiers
+        { t: 'sea', minZ: 1.7, flow: 1.25, pts: [[40.840,14.260],[39.500,13.800],[38.125,13.368]] }, // Naples <-> Palermo (Sicily)
+        { t: 'sea', minZ: 2.0, flow: 1.35, pts: [[38.218,15.635],[38.198,15.565]] }, // Strait of Messina Ferries
+        { t: 'sea', minZ: 1.7, flow: 1.35, pts: [[37.942,23.640],[37.445,25.325],[36.415,25.430],[35.344,25.145]] }, // Piraeus (Athens) <-> Cyclades <-> Crete
+        { t: 'sea', minZ: 1.8, flow: 1.05, pts: [[41.132,16.872],[40.300,18.600],[39.502,20.258]] }, // Bari <-> Igoumenitsa (Adriatic)
+        { t: 'sea', minZ: 2.8, flow: 1.50, pts: [[41.021,28.975],[40.992,29.022],[40.750,29.050],[40.375,28.885]] }, // Istanbul Bosphorus & Sea of Marmara Ferries
+        // East & Southeast Asia High-Volume Ferries & Island Shipping
+        { t: 'sea', minZ: 2.0, flow: 1.55, pts: [[22.288,114.152],[22.240,113.860],[22.198,113.558]] }, // Hong Kong <-> Macau
+        { t: 'sea', minZ: 1.7, flow: 1.15, pts: [[35.102,129.042],[34.350,129.700],[33.605,130.402]] }, // Busan <-> Fukuoka
+        { t: 'sea', minZ: 1.8, flow: 1.15, pts: [[35.102,129.042],[34.250,127.800],[33.524,126.535]] }, // Busan <-> Jeju Island
+        { t: 'sea', minZ: 1.8, flow: 1.10, pts: [[40.829,140.735],[41.300,140.700],[41.773,140.726]] }, // Tsugaru Strait (Aomori <-> Hakodate)
+        { t: 'sea', minZ: 1.9, flow: 1.50, pts: [[-5.932,105.995],[-5.900,105.875],[-5.868,105.752]] }, // Sunda Strait (Java Merak <-> Sumatra Bakauheni)
+        { t: 'sea', minZ: 2.0, flow: 1.35, pts: [[-8.146,114.400],[-8.155,114.420],[-8.163,114.437]] }, // Bali Strait (Java <-> Bali)
+        { t: 'sea', minZ: 1.6, flow: 1.25, pts: [[-6.105,106.885],[-6.450,110.200],[-7.200,112.735],[-5.135,119.405]] }, // Indonesia Java Sea (Jakarta-Surabaya-Makassar)
+        { t: 'sea', minZ: 1.6, flow: 1.35, pts: [[14.585,120.960],[12.800,121.800],[10.295,123.908],[7.075,125.625]] }, // Philippines Inter-Island (Manila-Cebu-Davao)
+        { t: 'sea', minZ: 2.2, flow: 1.55, pts: [[1.264,103.820],[1.195,103.920],[1.132,104.055]] }, // Singapore <-> Batam/Bintan
+        { t: 'sea', minZ: 1.8, flow: 1.05, pts: [[-41.285,174.785],[-41.295,174.400],[-41.288,174.005]] }, // New Zealand Cook Strait (Wellington <-> Picton)
+        // Americas & Africa Ferries & Passenger Ships
+        { t: 'sea', minZ: 1.8, flow: 1.30, pts: [[47.602,-122.338],[47.612,-122.425],[47.623,-122.510]] }, // Seattle <-> Bainbridge (Puget Sound)
+        { t: 'sea', minZ: 1.8, flow: 1.25, pts: [[49.007,-123.130],[48.830,-123.280],[48.688,-123.412]] }, // Vancouver <-> Victoria (BC Ferries)
+        { t: 'sea', minZ: 2.8, flow: 1.45, pts: [[40.701,-74.013],[40.672,-74.042],[40.644,-74.073]] }, // NYC Staten Island Ferry
+        { t: 'sea', minZ: 1.6, flow: 1.25, pts: [[25.775,-80.175],[25.080,-77.345],[20.510,-86.955]] }, // Caribbean Ships (Miami <-> Nassau <-> Cozumel)
+        { t: 'sea', minZ: 1.7, flow: 1.15, pts: [[-34.595,-58.368],[-34.530,-58.110],[-34.472,-57.848],[-34.908,-56.212]] }, // Rio de la Plata (Buenos Aires <-> Colonia <-> Montevideo)
+        { t: 'sea', minZ: 2.0, flow: 1.25, pts: [[-6.820,39.295],[-6.480,39.240],[-6.162,39.188]] }, // Dar es Salaam <-> Zanzibar
+        { t: 'sea', minZ: 1.9, flow: 1.10, pts: [[-0.092,34.748],[-0.600,33.600],[0.060,32.470]] } // Lake Victoria Ferries (Kisumu <-> Entebbe)
       ];
       return raw.map(function (r) {
         var pts = [], cum = [0], minX = 1, maxX = 0, minY = 1, maxY = 0;
@@ -2204,7 +2246,7 @@
       );
 
       var lodProg = link(
-        '#version 300 es\nprecision highp float;layout(location=0) in vec2 a_cell;uniform sampler2D u_popTex;uniform sampler2D u_cityTex;uniform sampler2D u_waveTex;uniform ivec2 u_waveSize;uniform float u_t;uniform vec2 u_res;uniform vec3 u_lens;uniform float u_hdr;uniform vec3 u_zoom;uniform float u_gridN;uniform vec2 u_lodOct;uniform int u_cCount;uniform vec4 u_cBox[4];uniform vec2 u_cTile[4];out float v_a;out float v_sp;float h21(vec2 p){vec3 p3=fract(vec3(p.xyx)*0.1031);p3+=dot(p3,p3.yzx+33.33);return fract((p3.x+p3.y)*p3.z);}vec2 h22(vec2 p){vec3 p3=fract(vec3(p.xyx)*vec3(0.1031,0.1030,0.0973));p3+=dot(p3,p3.yzx+33.33);return fract((p3.xx+p3.yz)*p3.zy);}float u16(vec2 rg){return ((rg.r*255.0*256.0+rg.g*255.0)/65534.0)*2.0-1.0;}void main(){float z=max(1.0,u_zoom.x);float octAlpha=u_lodOct.y;float lodFade=smoothstep(1.8,5.5,z)*octAlpha;if(lodFade<=0.002){gl_Position=vec4(2.0,2.0,0.0,1.0);gl_PointSize=0.0;v_a=0.0;v_sp=0.0;return;}float oct=u_lodOct.x;float zSnap=pow(2.0,oct);float cellSize=1.0/(u_gridN*zSnap*0.82);vec2 vMin=vec2(u_zoom.y-0.5/z,u_zoom.z-0.5/z);vec2 baseC=floor(vMin/cellSize);vec2 wcId=baseC+a_cell;vec2 rnd=h22(wcId+vec2(oct*17.3,oct*31.7));vec2 pos=(wcId+rnd)*cellSize;float xn=fract(pos.x+1.0);float yn=pos.y;if(yn<0.065||yn>0.945){gl_Position=vec4(2.0,2.0,0.0,1.0);gl_PointSize=0.0;v_a=0.0;v_sp=0.0;return;}float gy=(yn-0.065)/0.88;float dRaw=texture(u_popTex,vec2(xn,gy)).r;for(int ci=0;ci<4;ci++){if(ci>=u_cCount)break;vec4 cb=u_cBox[ci];if(xn>=cb.x&&xn<=cb.z&&yn>=cb.y&&yn<=cb.w){vec2 luv=(vec2(xn,yn)-cb.xy)/(cb.zw-cb.xy);vec2 e=min(luv,1.0-luv);float bl=smoothstep(0.0,0.08,min(e.x,e.y));vec2 auv=u_cTile[ci]+(luv*0.984375+0.0078125)*0.125;dRaw=mix(dRaw,texture(u_cityTex,auv).r,bl);break;}}if(dRaw<=0.006){gl_Position=vec4(2.0,2.0,0.0,1.0);gl_PointSize=0.0;v_a=0.0;v_sp=0.0;return;}float linPop=pow(dRaw,3.3333);vec2 blk=floor(pos*vec2(7200.0,3200.0));float micro=0.58+0.42*h21(blk);float accept=clamp(linPop*micro*(18.0+zSnap*0.32),0.0,1.0);float rAcc=h21(wcId*1.37+vec2(5.1,9.7));if(rAcc>accept){gl_Position=vec4(2.0,2.0,0.0,1.0);gl_PointSize=0.0;v_a=0.0;v_sp=0.0;return;}float rAge=h21(wcId*2.13+vec2(19.4,3.2));float lifeM=(48.0+rAge*42.0)*12.0;float tt=u_t+rnd.x*lifeM;float cy=floor(tt/lifeM);float ag=tt-cy*lifeM;float ar=clamp(ag/lifeM,0.0,1.0);float ef=(cy>0.0?smoothstep(0.0,0.02,ar):1.0)*(1.0-smoothstep(0.985,1.0,ar));float ang=rnd.y*6.2831853;float commFreq=0.55+rAge*0.85;float commAmp=(0.00018+0.00028*dRaw)/sqrt(zSnap);vec2 comm=vec2(cos(ang),sin(ang))*sin(u_t*commFreq+rnd.x*6.2831853)*commAmp;float mx=fract(pos.x+comm.x+1.0);float my=clamp(pos.y+comm.y,0.065,0.945);vec2 ndc=vec2((mx-u_zoom.y)*z*2.0,(u_zoom.z-my)*z*2.0);if(abs(ndc.x)>1.02||abs(ndc.y)>1.02){gl_Position=vec4(2.0,2.0,0.0,1.0);gl_PointSize=0.0;v_a=0.0;v_sp=0.0;return;}ivec2 wvc=ivec2(clamp(int(mx*float(u_waveSize.x)),0,u_waveSize.x-1),clamp(int((1.0-my)*float(u_waveSize.y)),0,u_waveSize.y-1));float wH=u16(texelFetch(u_waveTex,wvc,0).rg);float wB=clamp(wH*0.9,-0.12,0.45);float lB=0.0;if(u_lens.z>0.01){vec2 scrUv=vec2(ndc.x*0.5+0.5,0.5-ndc.y*0.5);float dL=length((scrUv-u_lens.xy)*u_res);lB=(1.0-smoothstep(24.0,96.0,dL))*u_lens.z*0.42;}float al=pow(1.0-ar,1.15);float rawA=lodFade*ef*al*(0.16+0.36*min(1.0,z/28.0))*(1.0+wB+lB);v_a=u_hdr>0.5?min(rawA,1.5):clamp(rawA,0.0,0.92);v_sp=clamp(al+max(0.0,wB)*0.2,0.0,1.0);gl_Position=vec4(ndc,0.0,1.0);gl_PointSize=1.0;}',
+        '#version 300 es\nprecision highp float;layout(location=0) in vec2 a_cell;uniform sampler2D u_popTex;uniform sampler2D u_cityTex;uniform sampler2D u_waveTex;uniform ivec2 u_waveSize;uniform float u_t;uniform vec2 u_res;uniform vec3 u_lens;uniform float u_hdr;uniform vec3 u_zoom;uniform float u_gridN;uniform vec2 u_lodOct;uniform int u_cCount;uniform vec4 u_cBox[4];uniform vec2 u_cTile[4];out float v_a;out float v_sp;float h21(vec2 p){vec3 p3=fract(vec3(p.xyx)*0.1031);p3+=dot(p3,p3.yzx+33.33);return fract((p3.x+p3.y)*p3.z);}vec2 h22(vec2 p){vec3 p3=fract(vec3(p.xyx)*vec3(0.1031,0.1030,0.0973));p3+=dot(p3,p3.yzx+33.33);return fract((p3.xx+p3.yz)*p3.zy);}float u16(vec2 rg){return ((rg.r*255.0*256.0+rg.g*255.0)/65534.0)*2.0-1.0;}void main(){float z=max(1.0,u_zoom.x);float octAlpha=u_lodOct.y;float lodFade=smoothstep(1.8,5.5,z)*octAlpha;if(lodFade<=0.002){gl_Position=vec4(2.0,2.0,0.0,1.0);gl_PointSize=0.0;v_a=0.0;v_sp=0.0;return;}float oct=u_lodOct.x;float zSnap=pow(2.0,oct);float cellSize=1.0/(u_gridN*zSnap*0.82);vec2 vMin=vec2(u_zoom.y-0.5/z,u_zoom.z-0.5/z);vec2 baseC=floor(vMin/cellSize);vec2 wcId=baseC+a_cell;vec2 rnd=h22(wcId+vec2(oct*17.3,oct*31.7));vec2 pos=(wcId+rnd)*cellSize;float xn=fract(pos.x+1.0);float yn=pos.y;if(yn<0.065||yn>0.945){gl_Position=vec4(2.0,2.0,0.0,1.0);gl_PointSize=0.0;v_a=0.0;v_sp=0.0;return;}float gy=(yn-0.065)/0.88;float dRaw=texture(u_popTex,vec2(xn,gy)).r;for(int ci=0;ci<4;ci++){if(ci>=u_cCount)break;vec4 cb=u_cBox[ci];if(xn>=cb.x&&xn<=cb.z&&yn>=cb.y&&yn<=cb.w){vec2 luv=(vec2(xn,yn)-cb.xy)/(cb.zw-cb.xy);float rad=length((luv-vec2(0.5))*2.0);float bl=1.0-smoothstep(0.45,0.96,rad);if(bl>0.001){vec2 auv=u_cTile[ci]+(luv*0.984375+0.0078125)*0.125;float dCity=min(1.0,texture(u_cityTex,auv).r*1.379);dRaw=mix(dRaw,dCity,bl);}break;}}if(dRaw<=0.006){gl_Position=vec4(2.0,2.0,0.0,1.0);gl_PointSize=0.0;v_a=0.0;v_sp=0.0;return;}float linPop=pow(dRaw,3.3333);vec2 blk=floor(pos*vec2(7200.0,3200.0));float micro=0.58+0.42*h21(blk);float accept=clamp(linPop*micro*(18.0+zSnap*0.32),0.0,1.0);float rAcc=h21(wcId*1.37+vec2(5.1,9.7));if(rAcc>accept){gl_Position=vec4(2.0,2.0,0.0,1.0);gl_PointSize=0.0;v_a=0.0;v_sp=0.0;return;}float rAge=h21(wcId*2.13+vec2(19.4,3.2));float lifeM=(48.0+rAge*42.0)*12.0;float tt=u_t+rnd.x*lifeM;float cy=floor(tt/lifeM);float ag=tt-cy*lifeM;float ar=clamp(ag/lifeM,0.0,1.0);float ef=(cy>0.0?smoothstep(0.0,0.02,ar):1.0)*(1.0-smoothstep(0.985,1.0,ar));float ang=rnd.y*6.2831853;float commFreq=0.55+rAge*0.85;float commAmp=(0.00018+0.00028*dRaw)/sqrt(zSnap);vec2 comm=vec2(cos(ang),sin(ang))*sin(u_t*commFreq+rnd.x*6.2831853)*commAmp;float mx=fract(pos.x+comm.x+1.0);float my=clamp(pos.y+comm.y,0.065,0.945);vec2 ndc=vec2((mx-u_zoom.y)*z*2.0,(u_zoom.z-my)*z*2.0);if(abs(ndc.x)>1.02||abs(ndc.y)>1.02){gl_Position=vec4(2.0,2.0,0.0,1.0);gl_PointSize=0.0;v_a=0.0;v_sp=0.0;return;}ivec2 wvc=ivec2(clamp(int(mx*float(u_waveSize.x)),0,u_waveSize.x-1),clamp(int((1.0-my)*float(u_waveSize.y)),0,u_waveSize.y-1));float wH=u16(texelFetch(u_waveTex,wvc,0).rg);float wB=clamp(wH*0.9,-0.12,0.45);float lB=0.0;if(u_lens.z>0.01){vec2 scrUv=vec2(ndc.x*0.5+0.5,0.5-ndc.y*0.5);float dL=length((scrUv-u_lens.xy)*u_res);lB=(1.0-smoothstep(24.0,96.0,dL))*u_lens.z*0.42;}float al=pow(1.0-ar,1.15);float rawA=lodFade*ef*al*(0.16+0.36*min(1.0,z/28.0))*(1.0+wB+lB);v_a=u_hdr>0.5?min(rawA,1.5):clamp(rawA,0.0,0.92);v_sp=clamp(al+max(0.0,wB)*0.2,0.0,1.0);gl_Position=vec4(ndc,0.0,1.0);gl_PointSize=1.0;}',
         '#version 300 es\nprecision highp float;in float v_a;in float v_sp;uniform float u_hdr;out vec4 outColor;void main(){float a=v_a;if(a<=0.0002)discard;vec3 baseC=mix(vec3(0.68,0.685,0.695),vec3(1.0,1.0,1.0),v_sp);if(u_hdr>0.5){float gain=1.05+v_sp*1.55;outColor=vec4(pow(baseC,vec3(2.2))*gain,a);}else{outColor=vec4(baseC,a);}}'
       );
 
@@ -5895,7 +5937,7 @@
 
       // Real-world Offline Transit Networks (High-Speed Rail, Motorways & Underground/Metro) revealed on 2D zoom
       // Pure 1x1 pixel passengers moving along exact real-world routes at 1s = 1 month (no drawn route lines)
-      if (sphereMorph < 0.05 && mapZoom > 1.85 && TRANSIT_ROUTES.length > 0) {
+      if (sphereMorph < 0.05 && mapZoom > 1.60 && TRANSIT_ROUTES.length > 0) {
         var halfV = 0.5 / mapZoom + 0.02;
         var vMinX = mapPanX - halfV, vMaxX = mapPanX + halfV, vMinY = mapPanY - halfV, vMaxY = mapPanY + halfV;
         var isLunarNY = ((((Math.floor(simMonthFloat) % 12) + 12) % 12) <= 1);
@@ -5908,14 +5950,14 @@
 
           // 1s = 1 month high-frequency bidirectional 1x1 pixel commuter, rail & motorway particles
           var chinaBoost = (isLunarNY && trR.minX > 0.78 && trR.maxX < 0.86 && trR.minY > 0.34 && trR.maxY < 0.46) ? 1.45 : 1.0;
-          var baseDense = trR.t === 'metro' ? 28 : trR.t === 'rail' ? 24 : 22;
+          var baseDense = trR.t === 'metro' ? 28 : trR.t === 'rail' ? 24 : trR.t === 'sea' ? 20 : 22;
           var pCount = Math.max(8, Math.min(isMobileDevice ? 26 : 52, Math.round(baseDense * trR.flow * chinaBoost * (0.6 + 0.4 * revAlpha))));
-          var speed = (trR.t === 'metro' ? 0.82 : trR.t === 'rail' ? 0.60 : 0.44) * (0.9 + 0.15 * trR.flow);
-          var baseAlpha = Math.min(0.95, revAlpha * (trR.t === 'metro' ? 0.88 : trR.t === 'rail' ? 0.80 : 0.72));
+          var speed = (trR.t === 'metro' ? 0.82 : trR.t === 'rail' ? 0.60 : trR.t === 'sea' ? 0.34 : 0.44) * (0.9 + 0.15 * trR.flow);
+          var baseAlpha = Math.min(0.95, revAlpha * (trR.t === 'metro' ? 0.88 : trR.t === 'rail' ? 0.80 : trR.t === 'sea' ? 0.78 : 0.72));
           for (var kP = 0; kP < pCount; kP++) {
             var dir = (kP & 1) === 0 ? 1 : -1;
             var seedP = ((kP * 0.6180339887) % 1);
-            var pSpeed = speed * (trR.t === 'road' ? (0.82 + seedP * 0.36) : (0.94 + seedP * 0.12));
+            var pSpeed = speed * (trR.t === 'road' || trR.t === 'sea' ? (0.82 + seedP * 0.36) : (0.94 + seedP * 0.12));
             var phase = ((kP / pCount) + ((kP * 0.371) % 0.13) + dir * popAgeMonths * pSpeed);
             phase = ((phase % 1) + 1) % 1;
             var targetD = phase * trR.len;
@@ -5927,11 +5969,13 @@
             var ly = trR.pts[seg][1] + (trR.pts[seg + 1][1] - trR.pts[seg][1]) * fSeg;
             var prTr = projectMapToScreen(lx, ly);
             if (prTr.px < -2 || prTr.px > width + 2 || prTr.py < -2 || prTr.py > height + 2) continue;
-            var laneOff = trR.t === 'road' ? ((seedP - 0.5) * 2.2) : 0;
+            var laneOff = trR.t === 'road' ? ((seedP - 0.5) * 2.2) : trR.t === 'sea' ? ((seedP - 0.5) * 3.0) : 0;
             var pA = baseAlpha * (0.55 + 0.45 * seedP);
             ctx.fillStyle = trR.t === 'metro'
               ? 'rgba(255,255,255,' + pA.toFixed(3) + ')'
-              : 'rgba(238,242,250,' + pA.toFixed(3) + ')';
+              : trR.t === 'sea'
+                ? 'rgba(222,236,252,' + pA.toFixed(3) + ')'
+                : 'rgba(238,242,250,' + pA.toFixed(3) + ')';
             ctx.fillRect(Math.round(prTr.px + laneOff), Math.round(prTr.py + laneOff * 0.5), 1, 1);
           }
         }
