@@ -1539,6 +1539,7 @@
       [4.05,9.77,4.2],[-8.05,-34.88,4.2],[-25.43,-49.27,3.8],[6.25,-75.56,4.1],[25.69,-100.32,4.8],[20.66,-103.35,4.7],
       [-27.47,153.03,2.7],[-31.95,115.86,2.3]
     ].map(function (sc) { return { x: (sc[1] + 180) / 360, y: latToMercY(sc[0]), m: sc[2] }; });
+    var ALL_CITY_HUBS = MEGACITIES_33.concat(SECONDARY_CITIES);
 
     // Offline Real-World Major Transit Networks: High-Speed Rail, Motorways & Flagship Metro/Tube Systems
     // Revealed progressively on 2D zoom; particles run sped up to 1s = 1 month (high-frequency bidirectional commuter/freight streams)
@@ -1627,7 +1628,36 @@
         { t: 'metro', minZ: 4.5, flow: 1.50, pts: [[37.566,126.977],[37.566,127.037],[37.513,127.100],[37.498,127.028],[37.508,126.891],[37.557,126.924],[37.566,126.977]] }, // Seoul Metro Line 2 Loop
         { t: 'metro', minZ: 4.5, flow: 1.50, pts: [[31.194,121.320],[31.230,121.474],[31.239,121.501],[31.150,121.805]] }, // Shanghai Metro Line 2
         { t: 'metro', minZ: 4.5, flow: 1.35, pts: [[-23.480,-46.603],[-23.550,-46.634],[-23.646,-46.641]] }, // Sao Paulo Metro Line 1
-        { t: 'metro', minZ: 4.5, flow: 1.35, pts: [[-23.525,-46.667],[-23.550,-46.634],[-23.542,-46.471]] }  // Sao Paulo Metro Line 3
+        { t: 'metro', minZ: 4.5, flow: 1.35, pts: [[-23.525,-46.667],[-23.550,-46.634],[-23.542,-46.471]] }, // Sao Paulo Metro Line 3
+        // Beijing, Guangzhou/Shenzhen, Mumbai, Jakarta, Manila, Bangkok
+        { t: 'metro', minZ: 4.5, flow: 1.55, pts: [[39.908,116.185],[39.907,116.391],[39.909,116.462],[39.909,116.650]] }, // Beijing Subway Line 1
+        { t: 'metro', minZ: 4.8, flow: 1.50, pts: [[39.948,116.356],[39.948,116.434],[39.900,116.434],[39.900,116.356],[39.948,116.356]] }, // Beijing Subway Line 2 Loop
+        { t: 'metro', minZ: 4.5, flow: 1.45, pts: [[23.389,113.299],[23.136,113.324],[23.000,113.324],[22.936,113.364]] }, // Guangzhou Metro Line 3
+        { t: 'metro', minZ: 4.5, flow: 1.40, pts: [[22.639,113.814],[22.543,113.941],[22.540,114.059],[22.531,114.119]] }, // Shenzhen Metro Line 1
+        { t: 'metro', minZ: 4.2, flow: 1.70, pts: [[19.456,72.812],[19.229,72.857],[19.060,72.841],[18.935,72.827]] }, // Mumbai Western Suburban Railway
+        { t: 'metro', minZ: 4.2, flow: 1.65, pts: [[19.240,73.130],[19.186,72.976],[19.066,72.879],[18.940,72.835]] }, // Mumbai Central Suburban Railway
+        { t: 'metro', minZ: 4.5, flow: 1.50, pts: [[-6.137,106.815],[-6.176,106.830],[-6.261,106.851],[-6.402,106.818],[-6.595,106.790]] }, // Jakarta KRL Commuterline (Kota-Bogor)
+        { t: 'metro', minZ: 4.5, flow: 1.40, pts: [[14.652,121.032],[14.604,121.053],[14.554,121.028],[14.538,121.001]] }, // Manila MRT-3 EDSA
+        { t: 'metro', minZ: 4.5, flow: 1.35, pts: [[13.813,100.561],[13.746,100.534],[13.737,100.560],[13.667,100.605]] }, // Bangkok BTS Sukhumvit
+        // Mexico City, Cairo, Istanbul, Lagos, Buenos Aires, Sydney, Toronto, Chicago, Berlin, Madrid, Milan
+        { t: 'metro', minZ: 4.5, flow: 1.55, pts: [[19.398,-99.200],[19.427,-99.163],[19.430,-99.121],[19.415,-99.072]] }, // Mexico City Metro Line 1
+        { t: 'metro', minZ: 4.5, flow: 1.50, pts: [[19.495,-99.119],[19.435,-99.141],[19.371,-99.165],[19.324,-99.174]] }, // Mexico City Metro Line 3
+        { t: 'metro', minZ: 4.5, flow: 1.50, pts: [[30.153,31.335],[30.063,31.247],[30.044,31.235],[29.960,31.258],[29.849,31.334]] }, // Cairo Metro Line 1
+        { t: 'metro', minZ: 4.4, flow: 1.45, pts: [[40.996,28.795],[41.005,28.951],[41.015,28.977],[41.025,29.015],[40.979,29.092],[40.878,29.235]] }, // Istanbul Marmaray (Europe-Asia Bosphorus)
+        { t: 'metro', minZ: 4.5, flow: 1.40, pts: [[6.462,3.188],[6.468,3.298],[6.455,3.389],[6.447,3.472]] }, // Lagos Blue Line & Lekki Corridor
+        { t: 'metro', minZ: 4.6, flow: 1.30, pts: [[-34.608,-58.370],[-34.609,-58.406],[-34.629,-58.463]] }, // Buenos Aires Subte Line A
+        { t: 'metro', minZ: 4.5, flow: 1.30, pts: [[-33.815,151.005],[-33.873,151.106],[-33.883,151.206],[-33.796,151.181]] }, // Sydney Trains Western/North Shore
+        { t: 'metro', minZ: 4.5, flow: 1.35, pts: [[43.780,-79.415],[43.671,-79.386],[43.645,-79.380],[43.750,-79.462]] }, // Toronto TTC Line 1 Yonge-University
+        { t: 'metro', minZ: 4.5, flow: 1.35, pts: [[42.019,-87.673],[41.947,-87.654],[41.885,-87.628],[41.795,-87.631],[41.722,-87.624]] }, // Chicago L Red Line
+        { t: 'metro', minZ: 4.6, flow: 1.35, pts: [[52.549,13.389],[52.521,13.453],[52.468,13.431],[52.478,13.309],[52.536,13.304],[52.549,13.389]] }, // Berlin S-Bahn Ringbahn Loop
+        { t: 'metro', minZ: 4.6, flow: 1.35, pts: [[40.466,-3.689],[40.425,-3.702],[40.407,-3.690],[40.371,-3.621]] }, // Madrid Metro Line 1
+        { t: 'metro', minZ: 4.8, flow: 1.30, pts: [[45.512,9.224],[45.477,9.205],[45.464,9.190],[45.465,9.124]] }, // Milan Metro M1
+        // Additional Global National Rail & Highway Arteries (Africa, Latin America, Europe)
+        { t: 'road', minZ: 2.2, flow: 1.10, pts: [[6.52,3.38],[7.38,3.95],[8.48,4.55],[9.07,7.49]] }, // Nigeria Lagos-Ibadan-Abuja Corridor
+        { t: 'road', minZ: 2.3, flow: 0.95, pts: [[-33.92,18.42],[-29.12,26.21],[-26.20,28.04],[-25.75,28.19]] }, // South Africa N1 (Cape Town-Johannesburg-Pretoria)
+        { t: 'rail', minZ: 2.3, flow: 0.90, pts: [[-4.04,39.67],[-2.68,38.17],[-1.29,36.82]] }, // Kenya Standard Gauge Railway (Mombasa-Nairobi)
+        { t: 'road', minZ: 2.2, flow: 1.05, pts: [[19.43,-99.13],[20.59,-100.39],[20.66,-103.35]] }, // Mexico City-Queretaro-Guadalajara Highway
+        { t: 'road', minZ: 2.2, flow: 1.00, pts: [[19.43,-99.13],[22.15,-100.98],[25.69,-100.32]] } // Mexico City-SLP-Monterrey Highway
       ];
       return raw.map(function (r) {
         var pts = [], cum = [0], minX = 1, maxX = 0, minY = 1, maxY = 0;
@@ -2005,8 +2035,11 @@
 
           var nzCount = 0;
           var landMask = new Uint8Array(POP_GRID_W * POP_GRID_H);
+          var rawDensity = new Uint8Array(POP_GRID_W * POP_GRID_H);
           for (var k = 0; k < POP_GRID_W * POP_GRID_H; k++) {
-            if (px[k * 4] > 0) { landMask[k] = 1; nzCount++; }
+            var rv = px[k * 4];
+            rawDensity[k] = rv;
+            if (rv > 0) { landMask[k] = 1; nzCount++; }
           }
           var cellX = new Uint16Array(nzCount), cellY = new Uint16Array(nzCount), cellReg = new Uint8Array(nzCount);
           var wPop = new Float32Array(nzCount), wBirth = new Float32Array(nzCount), wDeath = new Float32Array(nzCount), wViol = new Float32Array(nzCount);
@@ -2092,6 +2125,7 @@
               }
               return null;
             },
+            rawDensity: rawDensity,
             sample: function (kind) {
               var tbl = kind === 'birth' ? this.birthAlias : kind === 'death' ? this.deathAlias : kind === 'violence' ? this.violAlias : this.popAlias;
               var k = (Math.random() * tbl.n) | 0;
@@ -2165,6 +2199,11 @@
       var pProg = link(
         '#version 300 es\nprecision highp float;layout(location=0) in float a_x;layout(location=1) in float a_y;layout(location=2) in float a_phase;layout(location=3) in float a_life;layout(location=4) in float a_seed;uniform sampler2D u_waveTex;uniform ivec2 u_waveSize;uniform float u_t;uniform vec2 u_res;uniform float u_dpr;uniform float u_as;uniform float u_rm;uniform vec3 u_lens;uniform float u_hdr;uniform float u_rt;uniform vec4 u_sphere;uniform vec3 u_zoom;out float v_a;out float v_sp;float h11(float p){p=fract(p*0.1031);p*=p+33.33;p*=p+p;return fract(p);}float u16(vec2 rg){return ((rg.r*255.0*256.0+rg.g*255.0)/65534.0)*2.0-1.0;}void main(){if(a_life<0.002){gl_Position=vec4(2.0,2.0,0.0,1.0);gl_PointSize=0.0;v_a=0.0;v_sp=0.0;return;}float life=12.0+((a_life*255.0-1.0)/254.0)*94.0;float lifeM=life*12.0;float ar;float sp=0.0;float ef;float jx=0.0;float jy=0.0;bool isLiveBirth=(a_seed>=0.5);float seedN=fract(a_seed*2.0);if(isLiveBirth){float birthM=floor(a_phase*65535.0+0.5);float ag=max(0.0,u_t-birthM);ar=clamp(ag/lifeM,0.0,1.0);ef=1.0-smoothstep(0.985,1.0,ar);}else{float tt=u_t+a_phase*lifeM;float cy=floor(tt/lifeM);float ag=tt-cy*lifeM;ar=clamp(ag/lifeM,0.0,1.0);jx=cy>0.0?(h11(seedN*91.7+cy*13.3)-0.5)*0.0024:0.0;jy=cy>0.0?(h11(seedN*47.3+cy*29.1)-0.5)*0.0032:0.0;ef=(cy>0.0?smoothstep(0.0,0.02,ar):1.0)*(1.0-smoothstep(0.985,1.0,ar));}float xn=fract(a_x+jx+1.0);float yn=clamp(a_y+jy,0.03,0.97);ivec2 wc=ivec2(clamp(int(xn*float(u_waveSize.x)),0,u_waveSize.x-1),clamp(int((1.0-yn)*float(u_waveSize.y)),0,u_waveSize.y-1));float wH=u16(texelFetch(u_waveTex,wc,0).rg);float wDisp=clamp(wH,-0.85,0.85)*(1.0-u_rm);float z=max(1.0,u_zoom.x);vec2 ndc2=vec2((xn-u_zoom.y)*z*2.0,(u_zoom.z-yn)*z*2.0);float distFog=1.0;vec2 ndc=ndc2*(3.15/(3.15-wDisp*0.032));if(u_sphere.x>0.0005){float lon=(xn*2.0-1.0)*3.14159265;float tm=(yn-0.065)/0.88;float m=1.84273003-tm*3.09189064;float lat=2.0*atan(exp(m))-1.57079633;float sx=cos(lat)*sin(lon);float sy=sin(lat);float sz=cos(lat)*cos(lon);float cy=cos(u_sphere.y),syw=sin(u_sphere.y);float x1=sx*cy+sz*syw;float z1=-sx*syw+sz*cy;float cp=cos(u_sphere.z),spp=sin(u_sphere.z);float y2=sy*cp-z1*spp;float z2=sy*spp+z1*cp;float asp=u_sphere.w;float kX=asp>=1.0?(1.0/asp):1.0;float kY=asp>=1.0?1.0:asp;vec3 p2=vec3((ndc2.x/kX)*(3.15/2.35),(ndc2.y/kY)*(3.15/2.35),wDisp*0.032);vec3 p3=vec3(x1,y2,z2)*(1.0+wDisp*0.048);vec3 pm=mix(p2,p3,u_sphere.x);float invD=2.35/(3.15-pm.z);ndc=vec2(pm.x*kX,pm.y*kY)*invD;float depthT=clamp((1.0-pm.z)*0.5,0.0,1.0);distFog=mix(1.0,exp(-depthT*2.25),u_sphere.x);}gl_Position=vec4(ndc,0.0,1.0);float wB=clamp(wH*1.1,-0.15,0.55);float lB=0.0;if(u_lens.z>0.01){vec2 scrUv=vec2(ndc.x*0.5+0.5,0.5-ndc.y*0.5);float dL=length((scrUv-u_lens.xy)*u_res);lB=(1.0-smoothstep(24.0,96.0,dL))*u_lens.z*0.48;}float al=pow(1.0-ar,1.15);float zLift=min(14.0,pow(z,1.35));float bA=(0.036*al*zLift)*ef*(1.0+wB+lB);float rawA=(isLiveBirth?(0.78*al*ef*(1.0+wB*0.5+lB)):((bA+0.26*sp)*u_as))*distFog;v_a=u_hdr>0.5?min(rawA,1.8):clamp(rawA,0.0,0.96);v_sp=isLiveBirth?al:clamp(al+sp*0.35+max(0.0,wB)*0.22,0.0,1.0);gl_PointSize=1.0;}',
         '#version 300 es\nprecision highp float;in float v_a;in float v_sp;uniform float u_hdr;out vec4 outColor;void main(){float a=v_a;if(a<=0.00018)discard;vec3 baseC=mix(vec3(0.68,0.685,0.695),vec3(1.0,1.0,1.0),v_sp);if(u_hdr>0.5){float gain=1.05+v_sp*1.75;outColor=vec4(pow(baseC,vec3(2.2))*gain,a);}else{outColor=vec4(baseC,a);}}'
+      );
+
+      var lodProg = link(
+        '#version 300 es\nprecision highp float;layout(location=0) in vec2 a_cell;uniform sampler2D u_popTex;uniform sampler2D u_waveTex;uniform ivec2 u_waveSize;uniform float u_t;uniform vec2 u_res;uniform vec3 u_lens;uniform float u_hdr;uniform vec3 u_zoom;uniform float u_gridN;out float v_a;out float v_sp;float h21(vec2 p){vec3 p3=fract(vec3(p.xyx)*0.1031);p3+=dot(p3,p3.yzx+33.33);return fract((p3.x+p3.y)*p3.z);}vec2 h22(vec2 p){vec3 p3=fract(vec3(p.xyx)*vec3(0.1031,0.1030,0.0973));p3+=dot(p3,p3.yzx+33.33);return fract((p3.xx+p3.yz)*p3.zy);}float u16(vec2 rg){return ((rg.r*255.0*256.0+rg.g*255.0)/65534.0)*2.0-1.0;}void main(){float z=max(1.0,u_zoom.x);float lodFade=smoothstep(2.2,6.0,z);if(lodFade<=0.001){gl_Position=vec4(2.0,2.0,0.0,1.0);gl_PointSize=0.0;v_a=0.0;v_sp=0.0;return;}float oct=floor(log2(max(2.0,z)));float zSnap=pow(2.0,oct);float cellSize=1.0/(u_gridN*zSnap*0.82);vec2 vMin=vec2(u_zoom.y-0.5/z,u_zoom.z-0.5/z);vec2 baseC=floor(vMin/cellSize);vec2 wcId=baseC+a_cell;vec2 rnd=h22(wcId+vec2(oct*17.3,oct*31.7));vec2 pos=(wcId+rnd)*cellSize;float xn=fract(pos.x+1.0);float yn=pos.y;if(yn<0.065||yn>0.945){gl_Position=vec4(2.0,2.0,0.0,1.0);gl_PointSize=0.0;v_a=0.0;v_sp=0.0;return;}float gy=(yn-0.065)/0.88;float dRaw=texture(u_popTex,vec2(xn,gy)).r;if(dRaw<=0.006){gl_Position=vec4(2.0,2.0,0.0,1.0);gl_PointSize=0.0;v_a=0.0;v_sp=0.0;return;}float linPop=pow(dRaw,3.3333);vec2 blk=floor(pos*vec2(7200.0,3200.0));float micro=0.58+0.42*h21(blk);float accept=clamp(linPop*micro*(18.0+z*0.32),0.0,1.0);float rAcc=h21(wcId*1.37+vec2(5.1,9.7));if(rAcc>accept){gl_Position=vec4(2.0,2.0,0.0,1.0);gl_PointSize=0.0;v_a=0.0;v_sp=0.0;return;}float rAge=h21(wcId*2.13+vec2(19.4,3.2));float lifeM=(48.0+rAge*42.0)*12.0;float tt=u_t+rnd.x*lifeM;float cy=floor(tt/lifeM);float ag=tt-cy*lifeM;float ar=clamp(ag/lifeM,0.0,1.0);float ef=(cy>0.0?smoothstep(0.0,0.02,ar):1.0)*(1.0-smoothstep(0.985,1.0,ar));float ang=rnd.y*6.2831853;float commFreq=0.55+rAge*0.85;float commAmp=(0.00018+0.00028*dRaw)/sqrt(z);vec2 comm=vec2(cos(ang),sin(ang))*sin(u_t*commFreq+rnd.x*6.2831853)*commAmp;float mx=fract(pos.x+comm.x+1.0);float my=clamp(pos.y+comm.y,0.065,0.945);vec2 ndc=vec2((mx-u_zoom.y)*z*2.0,(u_zoom.z-my)*z*2.0);if(abs(ndc.x)>1.02||abs(ndc.y)>1.02){gl_Position=vec4(2.0,2.0,0.0,1.0);gl_PointSize=0.0;v_a=0.0;v_sp=0.0;return;}ivec2 wvc=ivec2(clamp(int(mx*float(u_waveSize.x)),0,u_waveSize.x-1),clamp(int((1.0-my)*float(u_waveSize.y)),0,u_waveSize.y-1));float wH=u16(texelFetch(u_waveTex,wvc,0).rg);float wB=clamp(wH*0.9,-0.12,0.45);float lB=0.0;if(u_lens.z>0.01){vec2 scrUv=vec2(ndc.x*0.5+0.5,0.5-ndc.y*0.5);float dL=length((scrUv-u_lens.xy)*u_res);lB=(1.0-smoothstep(24.0,96.0,dL))*u_lens.z*0.42;}float al=pow(1.0-ar,1.15);float rawA=lodFade*ef*al*(0.16+0.36*min(1.0,z/28.0))*(1.0+wB+lB);v_a=u_hdr>0.5?min(rawA,1.5):clamp(rawA,0.0,0.92);v_sp=clamp(al+max(0.0,wB)*0.2,0.0,1.0);gl_Position=vec4(ndc,0.0,1.0);gl_PointSize=1.0;}',
+        '#version 300 es\nprecision highp float;in float v_a;in float v_sp;uniform float u_hdr;out vec4 outColor;void main(){float a=v_a;if(a<=0.0002)discard;vec3 baseC=mix(vec3(0.68,0.685,0.695),vec3(1.0,1.0,1.0),v_sp);if(u_hdr>0.5){float gain=1.05+v_sp*1.55;outColor=vec4(pow(baseC,vec3(2.2))*gain,a);}else{outColor=vec4(baseC,a);}}'
       );
 
       var sProg = link(
@@ -2665,6 +2704,50 @@
       var uSSph = sProg ? gl.getUniformLocation(sProg, 'u_sphere') : null;
       var uSHdr = sProg ? gl.getUniformLocation(sProg, 'u_hdr') : null;
 
+      // GPU Population Density Texture & World-Locked Procedural Subdivision (LOD) VBO for 1:1 city/neighborhood scale
+      var popTex = gl.createTexture();
+      var popTexReady = false;
+      var LOD_GRID_N = isMobileDevice ? 288 : 520;
+      var lodVertCount = LOD_GRID_N * LOD_GRID_N;
+      var lodVao = gl.createVertexArray();
+      var lodVbo = gl.createBuffer();
+      (function () {
+        var arr = new Float32Array(lodVertCount * 2);
+        var p = 0;
+        for (var gy = 0; gy < LOD_GRID_N; gy++) {
+          for (var gx = 0; gx < LOD_GRID_N; gx++) {
+            arr[p++] = gx; arr[p++] = gy;
+          }
+        }
+        gl.bindVertexArray(lodVao);
+        gl.bindBuffer(gl.ARRAY_BUFFER, lodVbo);
+        gl.bufferData(gl.ARRAY_BUFFER, arr, gl.STATIC_DRAW);
+        gl.enableVertexAttribArray(0);
+        gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 8, 0);
+        gl.bindVertexArray(null);
+      })();
+      function uploadPopDensityTex(sampler) {
+        if (!sampler || !sampler.rawDensity) return;
+        gl.bindTexture(gl.TEXTURE_2D, popTex);
+        gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, POP_GRID_W, POP_GRID_H, 0, gl.RED, gl.UNSIGNED_BYTE, sampler.rawDensity);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        gl.bindTexture(gl.TEXTURE_2D, null);
+        popTexReady = true;
+      }
+      var uLPop = lodProg ? gl.getUniformLocation(lodProg, 'u_popTex') : null;
+      var uLW = lodProg ? gl.getUniformLocation(lodProg, 'u_waveTex') : null;
+      var uLWS = lodProg ? gl.getUniformLocation(lodProg, 'u_waveSize') : null;
+      var uLT = lodProg ? gl.getUniformLocation(lodProg, 'u_t') : null;
+      var uLR = lodProg ? gl.getUniformLocation(lodProg, 'u_res') : null;
+      var uLL = lodProg ? gl.getUniformLocation(lodProg, 'u_lens') : null;
+      var uLHdr = lodProg ? gl.getUniformLocation(lodProg, 'u_hdr') : null;
+      var uLZm = lodProg ? gl.getUniformLocation(lodProg, 'u_zoom') : null;
+      var uLGN = lodProg ? gl.getUniformLocation(lodProg, 'u_gridN') : null;
+
       var uET = extractProg ? gl.getUniformLocation(extractProg, 'u_tex') : null;
       var uBlT = blurProg ? gl.getUniformLocation(blurProg, 'u_tex') : null;
       var uBlD = blurProg ? gl.getUniformLocation(blurProg, 'u_dir') : null;
@@ -2677,7 +2760,7 @@
         count: count,
         hdr: hasHdr,
         mode: isSw ? 'webgl2-software' : (hasHdr ? 'webgl2-hdr' : 'webgl2'),
-        populateFromGrid: function (sampler) { populateParticles(sampler); buildWealthSpires(sampler); },
+        populateFromGrid: function (sampler) { populateParticles(sampler); buildWealthSpires(sampler); uploadPopDensityTex(sampler); },
         spawnRealtimeBirth: spawnRealtimeBirth,
         extinguishRealtimeParticle: extinguishRealtimeParticle,
         getLiveCount: function () { return liveCount; },
@@ -2758,6 +2841,28 @@
             gl.uniform4f(uPSph, sphM || 0, sphYaw || 0, sphPitch || 0, h > 0 ? w / h : 1.0);
             gl.uniform3f(uPZm, mZoom || 1.0, mPanX !== undefined ? mPanX : 0.5, mPanY !== undefined ? mPanY : 0.5);
             gl.drawArrays(gl.POINTS, 0, readyCount);
+          }
+
+          // Zoom-based Procedural Subdivision (LOD) down to true 1:1 person scale (>=32.2x up to 160x)
+          if (lodProg && popTexReady && (mZoom || 1.0) > 2.2 && (sphM || 0) < 0.05) {
+            gl.enable(gl.BLEND);
+            gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
+            gl.useProgram(lodProg);
+            gl.bindVertexArray(lodVao);
+            gl.activeTexture(gl.TEXTURE2);
+            gl.bindTexture(gl.TEXTURE_2D, popTex);
+            gl.uniform1i(uLPop, 2);
+            gl.activeTexture(gl.TEXTURE1);
+            gl.bindTexture(gl.TEXTURE_2D, wTexs[wRead]);
+            gl.uniform1i(uLW, 1);
+            gl.uniform2i(uLWS, ww, wh);
+            gl.uniform1f(uLT, simT);
+            gl.uniform2f(uLR, w, h);
+            gl.uniform3f(uLL, lX, lY, lA);
+            gl.uniform1f(uLHdr, useHdr ? 1.0 : 0.0);
+            gl.uniform3f(uLZm, mZoom || 1.0, mPanX !== undefined ? mPanX : 0.5, mPanY !== undefined ? mPanY : 0.5);
+            gl.uniform1f(uLGN, LOD_GRID_N);
+            gl.drawArrays(gl.POINTS, 0, lodVertCount);
           }
 
           if (sProg && spireVertCount > 0 && sphM > 0.42) {
@@ -4691,7 +4796,7 @@
     }
 
     function applyMapZoomAt(newZ, fx, fy) {
-      var zClamped = Math.max(1.0, Math.min(28.0, newZ));
+      var zClamped = Math.max(1.0, Math.min(160.0, newZ));
       var mx = mapPanXTarget + (fx - 0.5) / mapZoomTarget;
       var my = mapPanYTarget + (fy - 0.5) / mapZoomTarget;
       mapZoomTarget = zClamped;
@@ -5754,6 +5859,34 @@
         ctx.restore();
       }
 
+      // Intra-City Commuter Circulation across all 33 Megacities + 44 Secondary Cities when zoomed in (>4x, 1:1 local urban pulse)
+      if (sphereMorph < 0.05 && mapZoom > 4.0) {
+        var cRev = Math.min(1, (mapZoom - 4.0) / 6.0);
+        var halfC = 0.5 / mapZoom + 0.025;
+        var cMinX = mapPanX - halfC, cMaxX = mapPanX + halfC, cMinY = mapPanY - halfC, cMaxY = mapPanY + halfC;
+        ctx.save();
+        for (var hi = 0; hi < ALL_CITY_HUBS.length; hi++) {
+          var hb = ALL_CITY_HUBS[hi];
+          if (hb.x < cMinX || hb.x > cMaxX || hb.y < cMinY || hb.y > cMaxY) continue;
+          var cnt = Math.min(isMobileDevice ? 22 : 44, Math.max(10, Math.round(hb.m * 1.15)));
+          var ringR = (0.0022 + Math.min(0.0045, hb.m * 0.00011)) * (1.0 + 0.25 * Math.min(1, mapZoom / 20));
+          for (var ci2 = 0; ci2 < cnt; ci2++) {
+            var s1 = ((ci2 * 0.6180339887 + hi * 0.173) % 1);
+            var s2 = ((ci2 * 0.3819660113 + hi * 0.291) % 1);
+            var ang = s1 * Math.PI * 2;
+            var radial = 0.5 + 0.5 * Math.sin(popAgeMonths * (1.1 + s2 * 1.4) + s1 * 12.566); // continuous inward/outward commuter tide
+            var cxU = hb.x + Math.cos(ang) * ringR * radial;
+            var cyU = hb.y + Math.sin(ang) * ringR * radial * 1.25;
+            var prH = projectMapToScreen(cxU, cyU);
+            if (prH.px < -2 || prH.px > width + 2 || prH.py < -2 || prH.py > height + 2) continue;
+            var hA = cRev * (0.42 + 0.45 * (1 - radial * 0.5));
+            ctx.fillStyle = 'rgba(242,246,255,' + hA.toFixed(3) + ')';
+            ctx.fillRect(Math.round(prH.px), Math.round(prH.py), 1, 1);
+          }
+        }
+        ctx.restore();
+      }
+
       // 33 Global Megacities + 44 Secondary City Hubs inward urbanization & outward suburban sprawl rings
       if (urbanDrifts.length > 0) {
         ctx.save();
@@ -6059,7 +6192,11 @@
 
       if (nowMs - lastHudMs >= 1000) {
         lastHudMs = nowMs;
-        if (metaSim) metaSim.textContent = fmtSimDate() + ' · ' + (globalSimPop / 1e9).toFixed(2) + 'B';
+        if (metaSim) {
+        var baseP = Math.max(1, Math.round((globalSimPop / Math.max(1, hasWebGL ? glRenderer.count : 1500000)) / (mapZoom * mapZoom)));
+        var scaleTxt = baseP <= 1 ? '1:1 PERSON' : ('1:' + baseP.toLocaleString());
+        metaSim.textContent = fmtSimDate() + ' · ' + (globalSimPop / 1e9).toFixed(2) + 'B · ' + scaleTxt;
+      }
         metaUtc.textContent = pad2(nowDate.getUTCHours()) + ':' + pad2(nowDate.getUTCMinutes()) + ':' + pad2(nowDate.getUTCSeconds()) + ' UTC';
         metaLon.textContent = 'SOLAR NOON ' + fmtLon(solar.subsolarLonDeg);
         metaDecl.textContent = 'DECL ' + (solar.declinationDeg >= 0 ? '+' : '-') + Math.abs(solar.declinationDeg).toFixed(1) + '°';
