@@ -4987,6 +4987,17 @@
     window.addEventListener('pointerup', endSphereDrag);
     window.addEventListener('pointercancel', endSphereDrag);
 
+    var telemetryEnabled = false;
+    canvas.addEventListener('click', function (e) {
+      if (e.button !== 0 || dragMoved || notesOpen || ritualActive) return;
+      if (e.clientY < 54) return;
+      telemetryEnabled = !telemetryEnabled;
+      if (telemetryEnabled) {
+        lastPtrMs = performance.now();
+        lastTelemetryMs = -1000;
+      }
+    });
+
     // Silent spatial Witness Lens pointer tracking (auto-fades after 4.2s of stillness)
     var lensTargetX = 0.5, lensTargetY = 0.5, lensX = 0.5, lensY = 0.5, lensAlpha = 0, lastPtrMs = -10000;
     window.addEventListener('pointermove', function (e) {
@@ -5129,7 +5140,7 @@
     var lastTelemetryMs = -1000;
     function updateCountryTelemetry(nowMs) {
       if (!ctPanel) return;
-      if (ritualActive || notesOpen || lensAlpha <= 0.18 || width <= 0 || height <= 0) {
+      if (!telemetryEnabled || ritualActive || notesOpen || lensAlpha <= 0.18 || width <= 0 || height <= 0) {
         ctPanel.classList.remove('show');
         ctPanel.setAttribute('aria-hidden', 'true');
         return;
