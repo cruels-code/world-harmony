@@ -2202,7 +2202,7 @@
       );
 
       var lodProg = link(
-        '#version 300 es\nprecision highp float;layout(location=0) in vec2 a_cell;uniform sampler2D u_popTex;uniform sampler2D u_waveTex;uniform ivec2 u_waveSize;uniform float u_t;uniform vec2 u_res;uniform vec3 u_lens;uniform float u_hdr;uniform vec3 u_zoom;uniform float u_gridN;out float v_a;out float v_sp;float h21(vec2 p){vec3 p3=fract(vec3(p.xyx)*0.1031);p3+=dot(p3,p3.yzx+33.33);return fract((p3.x+p3.y)*p3.z);}vec2 h22(vec2 p){vec3 p3=fract(vec3(p.xyx)*vec3(0.1031,0.1030,0.0973));p3+=dot(p3,p3.yzx+33.33);return fract((p3.xx+p3.yz)*p3.zy);}float u16(vec2 rg){return ((rg.r*255.0*256.0+rg.g*255.0)/65534.0)*2.0-1.0;}void main(){float z=max(1.0,u_zoom.x);float lodFade=smoothstep(2.2,6.0,z);if(lodFade<=0.001){gl_Position=vec4(2.0,2.0,0.0,1.0);gl_PointSize=0.0;v_a=0.0;v_sp=0.0;return;}float oct=floor(log2(max(2.0,z)));float zSnap=pow(2.0,oct);float cellSize=1.0/(u_gridN*zSnap*0.82);vec2 vMin=vec2(u_zoom.y-0.5/z,u_zoom.z-0.5/z);vec2 baseC=floor(vMin/cellSize);vec2 wcId=baseC+a_cell;vec2 rnd=h22(wcId+vec2(oct*17.3,oct*31.7));vec2 pos=(wcId+rnd)*cellSize;float xn=fract(pos.x+1.0);float yn=pos.y;if(yn<0.065||yn>0.945){gl_Position=vec4(2.0,2.0,0.0,1.0);gl_PointSize=0.0;v_a=0.0;v_sp=0.0;return;}float gy=(yn-0.065)/0.88;float dRaw=texture(u_popTex,vec2(xn,gy)).r;if(dRaw<=0.006){gl_Position=vec4(2.0,2.0,0.0,1.0);gl_PointSize=0.0;v_a=0.0;v_sp=0.0;return;}float linPop=pow(dRaw,3.3333);vec2 blk=floor(pos*vec2(7200.0,3200.0));float micro=0.58+0.42*h21(blk);float accept=clamp(linPop*micro*(18.0+z*0.32),0.0,1.0);float rAcc=h21(wcId*1.37+vec2(5.1,9.7));if(rAcc>accept){gl_Position=vec4(2.0,2.0,0.0,1.0);gl_PointSize=0.0;v_a=0.0;v_sp=0.0;return;}float rAge=h21(wcId*2.13+vec2(19.4,3.2));float lifeM=(48.0+rAge*42.0)*12.0;float tt=u_t+rnd.x*lifeM;float cy=floor(tt/lifeM);float ag=tt-cy*lifeM;float ar=clamp(ag/lifeM,0.0,1.0);float ef=(cy>0.0?smoothstep(0.0,0.02,ar):1.0)*(1.0-smoothstep(0.985,1.0,ar));float ang=rnd.y*6.2831853;float commFreq=0.55+rAge*0.85;float commAmp=(0.00018+0.00028*dRaw)/sqrt(z);vec2 comm=vec2(cos(ang),sin(ang))*sin(u_t*commFreq+rnd.x*6.2831853)*commAmp;float mx=fract(pos.x+comm.x+1.0);float my=clamp(pos.y+comm.y,0.065,0.945);vec2 ndc=vec2((mx-u_zoom.y)*z*2.0,(u_zoom.z-my)*z*2.0);if(abs(ndc.x)>1.02||abs(ndc.y)>1.02){gl_Position=vec4(2.0,2.0,0.0,1.0);gl_PointSize=0.0;v_a=0.0;v_sp=0.0;return;}ivec2 wvc=ivec2(clamp(int(mx*float(u_waveSize.x)),0,u_waveSize.x-1),clamp(int((1.0-my)*float(u_waveSize.y)),0,u_waveSize.y-1));float wH=u16(texelFetch(u_waveTex,wvc,0).rg);float wB=clamp(wH*0.9,-0.12,0.45);float lB=0.0;if(u_lens.z>0.01){vec2 scrUv=vec2(ndc.x*0.5+0.5,0.5-ndc.y*0.5);float dL=length((scrUv-u_lens.xy)*u_res);lB=(1.0-smoothstep(24.0,96.0,dL))*u_lens.z*0.42;}float al=pow(1.0-ar,1.15);float rawA=lodFade*ef*al*(0.16+0.36*min(1.0,z/28.0))*(1.0+wB+lB);v_a=u_hdr>0.5?min(rawA,1.5):clamp(rawA,0.0,0.92);v_sp=clamp(al+max(0.0,wB)*0.2,0.0,1.0);gl_Position=vec4(ndc,0.0,1.0);gl_PointSize=1.0;}',
+        '#version 300 es\nprecision highp float;layout(location=0) in vec2 a_cell;uniform sampler2D u_popTex;uniform sampler2D u_waveTex;uniform ivec2 u_waveSize;uniform float u_t;uniform vec2 u_res;uniform vec3 u_lens;uniform float u_hdr;uniform vec3 u_zoom;uniform float u_gridN;uniform vec2 u_lodOct;out float v_a;out float v_sp;float h21(vec2 p){vec3 p3=fract(vec3(p.xyx)*0.1031);p3+=dot(p3,p3.yzx+33.33);return fract((p3.x+p3.y)*p3.z);}vec2 h22(vec2 p){vec3 p3=fract(vec3(p.xyx)*vec3(0.1031,0.1030,0.0973));p3+=dot(p3,p3.yzx+33.33);return fract((p3.xx+p3.yz)*p3.zy);}float u16(vec2 rg){return ((rg.r*255.0*256.0+rg.g*255.0)/65534.0)*2.0-1.0;}void main(){float z=max(1.0,u_zoom.x);float octAlpha=u_lodOct.y;float lodFade=smoothstep(1.8,5.5,z)*octAlpha;if(lodFade<=0.002){gl_Position=vec4(2.0,2.0,0.0,1.0);gl_PointSize=0.0;v_a=0.0;v_sp=0.0;return;}float oct=u_lodOct.x;float zSnap=pow(2.0,oct);float cellSize=1.0/(u_gridN*zSnap*0.82);vec2 vMin=vec2(u_zoom.y-0.5/z,u_zoom.z-0.5/z);vec2 baseC=floor(vMin/cellSize);vec2 wcId=baseC+a_cell;vec2 rnd=h22(wcId+vec2(oct*17.3,oct*31.7));vec2 pos=(wcId+rnd)*cellSize;float xn=fract(pos.x+1.0);float yn=pos.y;if(yn<0.065||yn>0.945){gl_Position=vec4(2.0,2.0,0.0,1.0);gl_PointSize=0.0;v_a=0.0;v_sp=0.0;return;}float gy=(yn-0.065)/0.88;float dRaw=texture(u_popTex,vec2(xn,gy)).r;if(dRaw<=0.006){gl_Position=vec4(2.0,2.0,0.0,1.0);gl_PointSize=0.0;v_a=0.0;v_sp=0.0;return;}float linPop=pow(dRaw,3.3333);vec2 blk=floor(pos*vec2(7200.0,3200.0));float micro=0.58+0.42*h21(blk);float accept=clamp(linPop*micro*(18.0+zSnap*0.32),0.0,1.0);float rAcc=h21(wcId*1.37+vec2(5.1,9.7));if(rAcc>accept){gl_Position=vec4(2.0,2.0,0.0,1.0);gl_PointSize=0.0;v_a=0.0;v_sp=0.0;return;}float rAge=h21(wcId*2.13+vec2(19.4,3.2));float lifeM=(48.0+rAge*42.0)*12.0;float tt=u_t+rnd.x*lifeM;float cy=floor(tt/lifeM);float ag=tt-cy*lifeM;float ar=clamp(ag/lifeM,0.0,1.0);float ef=(cy>0.0?smoothstep(0.0,0.02,ar):1.0)*(1.0-smoothstep(0.985,1.0,ar));float ang=rnd.y*6.2831853;float commFreq=0.55+rAge*0.85;float commAmp=(0.00018+0.00028*dRaw)/sqrt(zSnap);vec2 comm=vec2(cos(ang),sin(ang))*sin(u_t*commFreq+rnd.x*6.2831853)*commAmp;float mx=fract(pos.x+comm.x+1.0);float my=clamp(pos.y+comm.y,0.065,0.945);vec2 ndc=vec2((mx-u_zoom.y)*z*2.0,(u_zoom.z-my)*z*2.0);if(abs(ndc.x)>1.02||abs(ndc.y)>1.02){gl_Position=vec4(2.0,2.0,0.0,1.0);gl_PointSize=0.0;v_a=0.0;v_sp=0.0;return;}ivec2 wvc=ivec2(clamp(int(mx*float(u_waveSize.x)),0,u_waveSize.x-1),clamp(int((1.0-my)*float(u_waveSize.y)),0,u_waveSize.y-1));float wH=u16(texelFetch(u_waveTex,wvc,0).rg);float wB=clamp(wH*0.9,-0.12,0.45);float lB=0.0;if(u_lens.z>0.01){vec2 scrUv=vec2(ndc.x*0.5+0.5,0.5-ndc.y*0.5);float dL=length((scrUv-u_lens.xy)*u_res);lB=(1.0-smoothstep(24.0,96.0,dL))*u_lens.z*0.42;}float al=pow(1.0-ar,1.15);float rawA=lodFade*ef*al*(0.16+0.36*min(1.0,z/28.0))*(1.0+wB+lB);v_a=u_hdr>0.5?min(rawA,1.5):clamp(rawA,0.0,0.92);v_sp=clamp(al+max(0.0,wB)*0.2,0.0,1.0);gl_Position=vec4(ndc,0.0,1.0);gl_PointSize=1.0;}',
         '#version 300 es\nprecision highp float;in float v_a;in float v_sp;uniform float u_hdr;out vec4 outColor;void main(){float a=v_a;if(a<=0.0002)discard;vec3 baseC=mix(vec3(0.68,0.685,0.695),vec3(1.0,1.0,1.0),v_sp);if(u_hdr>0.5){float gain=1.05+v_sp*1.55;outColor=vec4(pow(baseC,vec3(2.2))*gain,a);}else{outColor=vec4(baseC,a);}}'
       );
 
@@ -2747,6 +2747,7 @@
       var uLHdr = lodProg ? gl.getUniformLocation(lodProg, 'u_hdr') : null;
       var uLZm = lodProg ? gl.getUniformLocation(lodProg, 'u_zoom') : null;
       var uLGN = lodProg ? gl.getUniformLocation(lodProg, 'u_gridN') : null;
+      var uLOct = lodProg ? gl.getUniformLocation(lodProg, 'u_lodOct') : null;
 
       var uET = extractProg ? gl.getUniformLocation(extractProg, 'u_tex') : null;
       var uBlT = blurProg ? gl.getUniformLocation(blurProg, 'u_tex') : null;
@@ -2843,8 +2844,14 @@
             gl.drawArrays(gl.POINTS, 0, readyCount);
           }
 
-          // Zoom-based Procedural Subdivision (LOD) down to true 1:1 person scale (>=32.2x up to 160x)
-          if (lodProg && popTexReady && (mZoom || 1.0) > 2.2 && (sphM || 0) < 0.05) {
+          // Dual-Octave Cross-Faded Zoom Procedural Subdivision (LOD) down to true 1:1 person scale (zero snap between octaves)
+          if (lodProg && popTexReady && (mZoom || 1.0) > 1.8 && (sphM || 0) < 0.05) {
+            var zCur = mZoom || 1.0;
+            var logZ = Math.log2(Math.max(2.0, zCur));
+            var oct0 = Math.floor(logZ);
+            var fracZ = logZ - oct0;
+            var blend1 = fracZ * fracZ * (3.0 - 2.0 * fracZ); // smoothstep cross-fade 0 -> 1 across each octave
+            var blend0 = 1.0 - blend1;
             gl.enable(gl.BLEND);
             gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
             gl.useProgram(lodProg);
@@ -2860,9 +2867,16 @@
             gl.uniform2f(uLR, w, h);
             gl.uniform3f(uLL, lX, lY, lA);
             gl.uniform1f(uLHdr, useHdr ? 1.0 : 0.0);
-            gl.uniform3f(uLZm, mZoom || 1.0, mPanX !== undefined ? mPanX : 0.5, mPanY !== undefined ? mPanY : 0.5);
+            gl.uniform3f(uLZm, zCur, mPanX !== undefined ? mPanX : 0.5, mPanY !== undefined ? mPanY : 0.5);
             gl.uniform1f(uLGN, LOD_GRID_N);
-            gl.drawArrays(gl.POINTS, 0, lodVertCount);
+            if (blend0 > 0.005) {
+              gl.uniform2f(uLOct, oct0, blend0);
+              gl.drawArrays(gl.POINTS, 0, lodVertCount);
+            }
+            if (blend1 > 0.005) {
+              gl.uniform2f(uLOct, oct0 + 1.0, blend1);
+              gl.drawArrays(gl.POINTS, 0, lodVertCount);
+            }
           }
 
           if (sProg && spireVertCount > 0 && sphM > 0.42) {
