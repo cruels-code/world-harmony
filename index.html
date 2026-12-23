@@ -1510,10 +1510,36 @@
       }
       var nReg = DEMO_REGIONS.length;
       var rLat = new Float32Array(nReg), rLon = new Float32Array(nReg), rSLat = new Float32Array(nReg), rSLon = new Float32Array(nReg), rLam = new Float32Array(nReg);
+      // Regional Lotka-Weibull age-pyramid inverse-CDF LUT (UN WPP 2024: young pyramids ~15–20 in Sahel/Africa, aging ~44–50 in Europe/Japan, ~30.5 global median)
+      var ageLut = new Float32Array(nReg * 256);
+      var agePdf = new Float64Array(105);
       for (var rj = 0; rj < nReg; rj++) {
-        rLat[rj] = DEMO_REGIONS[rj][0]; rLon[rj] = DEMO_REGIONS[rj][1];
-        rSLat[rj] = DEMO_REGIONS[rj][2]; rSLon[rj] = DEMO_REGIONS[rj][3];
-        rLam[rj] = DEMO_REGIONS[rj][6] / 0.9293;
+        var rD = DEMO_REGIONS[rj];
+        rLat[rj] = rD[0]; rLon[rj] = rD[1];
+        rSLat[rj] = rD[2]; rSLon[rj] = rD[3];
+        var lamR = rD[6] / 0.9293;
+        rLam[rj] = lamR;
+        var popM = Math.max(1, rD[5]);
+        var cbr = rD[7] / (popM * 1000);
+        var cdr = rD[8] / (popM * 1000);
+        var rEff = Math.max(-0.022, Math.min(0.044, (cbr - cdr) * 0.95 + (cbr - 0.0115) * 0.35));
+        var pSum = 0;
+        for (var ay = 0; ay < 105; ay++) {
+          var vA = Math.exp(-rEff * (ay + 0.5)) * Math.exp(-Math.pow((ay + 0.5) / lamR, 6.2));
+          agePdf[ay] = vA;
+          pSum += vA;
+        }
+        var cdfA = 0, aCur = 0, lutOff = rj << 8;
+        for (var ab = 0; ab < 256; ab++) {
+          var targetP = (ab + 0.5) / 256;
+          while (aCur < 104 && cdfA + agePdf[aCur] / pSum < targetP) {
+            cdfA += agePdf[aCur] / pSum;
+            aCur++;
+          }
+          var stepP = Math.max(1e-12, agePdf[aCur] / pSum);
+          var fracA = Math.max(0, Math.min(1, (targetP - cdfA) / stepP));
+          ageLut[lutOff + ab] = Math.min(104.0, aCur + fracA);
+        }
       }
 
       var fsVao = gl.createVertexArray();
@@ -1656,10 +1682,13 @@
             if (x16 < 0) x16 += 65536; else if (x16 > 65535) x16 -= 65536;
             if (y16 < 0) y16 = 0; else if (y16 > 65535) y16 = 65535;
             seed ^= seed << 13; seed ^= seed >>> 17; seed ^= seed << 5;
-            var phaseU16 = (seed >>> 16) || 1;
             var regK = cReg[k];
+            var ageY = ageLut[(regK << 8) | ((seed >>> 16) & 255)] + ((seed >>> 24) * 0.0039);
             var lifeS = rLam[regK] * lifeLut[seed & 2047];
+            if (lifeS < ageY + 1.5) lifeS = ageY + 1.5;
             if (lifeS < 12) lifeS = 12; else if (lifeS > 106) lifeS = 106;
+            var phaseU16 = ((ageY / lifeS) * 65535) | 0;
+            if (phaseU16 < 1) phaseU16 = 1; else if (phaseU16 > 65535) phaseU16 = 65535;
             seed ^= seed << 13; seed ^= seed >>> 17; seed ^= seed << 5;
             var lifeU8 = 1 + ((((lifeS - 12) / 94) * 254) | 0);
             var seedU8 = seed >>> 24;
@@ -1698,9 +1727,12 @@
             var mIdx = ((lat + 56) * mercScale) | 0;
             var yNorm = mercLut[mIdx];
             seed ^= seed << 13; seed ^= seed >>> 17; seed ^= seed << 5;
-            var phaseU16b = (seed >>> 16) || 1;
+            var ageYb = ageLut[(rIdx << 8) | ((seed >>> 16) & 255)] + ((seed >>> 24) * 0.0039);
             var lifeSb = rLam[rIdx] * lifeLut[seed & 2047];
+            if (lifeSb < ageYb + 1.5) lifeSb = ageYb + 1.5;
             if (lifeSb < 12) lifeSb = 12; else if (lifeSb > 106) lifeSb = 106;
+            var phaseU16b = ((ageYb / lifeSb) * 65535) | 0;
+            if (phaseU16b < 1) phaseU16b = 1; else if (phaseU16b > 65535) phaseU16b = 65535;
             seed ^= seed << 13; seed ^= seed >>> 17; seed ^= seed << 5;
             var x16b = (lon * (65535 / 360)) | 0;
             var y16b = (yNorm * 65535) | 0;
