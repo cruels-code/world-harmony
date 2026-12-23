@@ -5710,7 +5710,7 @@
       }
 
       // Real-world Offline Transit Networks (High-Speed Rail, Motorways & Underground/Metro) revealed on 2D zoom
-      // Sped up to 1s = 1 month: continuous high-frequency bidirectional 1x1 pixel commuter & freight streams
+      // Pure 1x1 pixel passengers moving along exact real-world routes at 1s = 1 month (no drawn route lines)
       if (sphereMorph < 0.05 && mapZoom > 1.85 && TRANSIT_ROUTES.length > 0) {
         var halfV = 0.5 / mapZoom + 0.02;
         var vMinX = mapPanX - halfV, vMaxX = mapPanX + halfV, vMinY = mapPanY - halfV, vMaxY = mapPanY + halfV;
@@ -5720,34 +5720,19 @@
           var trR = TRANSIT_ROUTES[tri2];
           if (mapZoom < trR.minZ) continue;
           if (trR.maxX < vMinX || trR.minX > vMaxX || trR.maxY < vMinY || trR.minY > vMaxY) continue;
-          var revAlpha = Math.min(1, (mapZoom - trR.minZ) / (trR.minZ * 0.75 + 0.8));
-          // Ultra-subtle monochrome hairline track/road vector
-          var lineA = revAlpha * (trR.t === 'metro' ? 0.22 : trR.t === 'rail' ? 0.16 : 0.11);
-          ctx.strokeStyle = trR.t === 'metro'
-            ? 'rgba(230,238,255,' + lineA.toFixed(3) + ')'
-            : trR.t === 'rail'
-              ? 'rgba(218,226,240,' + lineA.toFixed(3) + ')'
-              : 'rgba(195,202,214,' + lineA.toFixed(3) + ')';
-          ctx.lineWidth = trR.t === 'metro' ? 0.75 : 0.6;
-          ctx.beginPath();
-          for (var pIdx = 0; pIdx < trR.pts.length; pIdx++) {
-            var prPt = projectMapToScreen(trR.pts[pIdx][0], trR.pts[pIdx][1]);
-            if (pIdx === 0) ctx.moveTo(prPt.px, prPt.py);
-            else ctx.lineTo(prPt.px, prPt.py);
-          }
-          ctx.stroke();
+          var revAlpha = Math.min(1, (mapZoom - trR.minZ) / (trR.minZ * 0.65 + 0.7));
 
-          // 1s = 1 month high-frequency bidirectional 1x1 pixel commuter & train particles along actual polyline
+          // 1s = 1 month high-frequency bidirectional 1x1 pixel commuter, rail & motorway particles
           var chinaBoost = (isLunarNY && trR.minX > 0.78 && trR.maxX < 0.86 && trR.minY > 0.34 && trR.maxY < 0.46) ? 1.45 : 1.0;
-          var pCount = Math.max(4, Math.min(isMobileDevice ? 14 : 26, Math.round((trR.t === 'metro' ? 14 : 11) * trR.flow * chinaBoost * (0.65 + 0.35 * revAlpha))));
-          var speed = (trR.t === 'metro' ? 0.85 : trR.t === 'rail' ? 0.62 : 0.48) * (0.9 + 0.15 * trR.flow);
-          var pAlpha = Math.min(0.95, revAlpha * (trR.t === 'metro' ? 0.86 : 0.72));
-          ctx.fillStyle = trR.t === 'metro'
-            ? 'rgba(255,255,255,' + pAlpha.toFixed(3) + ')'
-            : 'rgba(238,244,255,' + pAlpha.toFixed(3) + ')';
+          var baseDense = trR.t === 'metro' ? 28 : trR.t === 'rail' ? 24 : 22;
+          var pCount = Math.max(8, Math.min(isMobileDevice ? 26 : 52, Math.round(baseDense * trR.flow * chinaBoost * (0.6 + 0.4 * revAlpha))));
+          var speed = (trR.t === 'metro' ? 0.82 : trR.t === 'rail' ? 0.60 : 0.44) * (0.9 + 0.15 * trR.flow);
+          var baseAlpha = Math.min(0.95, revAlpha * (trR.t === 'metro' ? 0.88 : trR.t === 'rail' ? 0.80 : 0.72));
           for (var kP = 0; kP < pCount; kP++) {
             var dir = (kP & 1) === 0 ? 1 : -1;
-            var phase = ((kP / pCount) + ((kP * 0.371) % 0.13) + dir * popAgeMonths * speed);
+            var seedP = ((kP * 0.6180339887) % 1);
+            var pSpeed = speed * (trR.t === 'road' ? (0.82 + seedP * 0.36) : (0.94 + seedP * 0.12));
+            var phase = ((kP / pCount) + ((kP * 0.371) % 0.13) + dir * popAgeMonths * pSpeed);
             phase = ((phase % 1) + 1) % 1;
             var targetD = phase * trR.len;
             var seg = 0;
@@ -5758,7 +5743,12 @@
             var ly = trR.pts[seg][1] + (trR.pts[seg + 1][1] - trR.pts[seg][1]) * fSeg;
             var prTr = projectMapToScreen(lx, ly);
             if (prTr.px < -2 || prTr.px > width + 2 || prTr.py < -2 || prTr.py > height + 2) continue;
-            ctx.fillRect(Math.round(prTr.px), Math.round(prTr.py), 1, 1);
+            var laneOff = trR.t === 'road' ? ((seedP - 0.5) * 2.2) : 0;
+            var pA = baseAlpha * (0.55 + 0.45 * seedP);
+            ctx.fillStyle = trR.t === 'metro'
+              ? 'rgba(255,255,255,' + pA.toFixed(3) + ')'
+              : 'rgba(238,242,250,' + pA.toFixed(3) + ')';
+            ctx.fillRect(Math.round(prTr.px + laneOff), Math.round(prTr.py + laneOff * 0.5), 1, 1);
           }
         }
         ctx.restore();
