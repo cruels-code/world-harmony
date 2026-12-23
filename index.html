@@ -1540,6 +1540,108 @@
       [-27.47,153.03,2.7],[-31.95,115.86,2.3]
     ].map(function (sc) { return { x: (sc[1] + 180) / 360, y: latToMercY(sc[0]), m: sc[2] }; });
 
+    // Offline Real-World Major Transit Networks: High-Speed Rail, Motorways & Flagship Metro/Tube Systems
+    // Revealed progressively on 2D zoom; particles run sped up to 1s = 1 month (high-frequency bidirectional commuter/freight streams)
+    // { t: 'rail'|'road'|'metro', minZ: zoomThreshold, flow: monthlyRidershipWeight, pts: [[lat,lon],...] }
+    var TRANSIT_ROUTES = (function () {
+      var raw = [
+        // ── HIGH-SPEED & MAJOR INTERCITY RAIL ─────────────────────────────────────────
+        // UK Rail
+        { t: 'rail', minZ: 2.0, flow: 1.0, pts: [[51.528,-0.134],[51.66,-0.40],[52.04,-0.77],[52.48,-1.89],[53.09,-2.44],[53.48,-2.23],[53.76,-2.70],[54.89,-2.93],[55.86,-4.25]] }, // UK West Coast Main Line (London-Birmingham-Manchester-Glasgow)
+        { t: 'rail', minZ: 2.0, flow: 0.9, pts: [[51.531,-0.124],[51.90,-0.20],[52.57,-0.25],[53.52,-1.13],[53.96,-1.09],[54.97,-1.62],[55.95,-3.19]] }, // UK East Coast Main Line (London-York-Newcastle-Edinburgh)
+        { t: 'rail', minZ: 2.2, flow: 0.8, pts: [[51.516,-0.176],[51.459,-0.972],[51.565,-1.785],[51.449,-2.581],[51.476,-3.179]] }, // UK Great Western Main Line (London-Reading-Bristol-Cardiff)
+        { t: 'rail', minZ: 1.9, flow: 1.0, pts: [[51.531,-0.126],[51.443,0.321],[51.143,0.875],[50.951,1.858],[50.638,3.076],[48.881,2.355]] }, // Eurostar / HS1 (London-Calais-Lille-Paris)
+        { t: 'rail', minZ: 2.0, flow: 0.85, pts: [[50.638,3.076],[50.836,4.337],[51.217,4.421],[51.924,4.469],[52.379,4.900]] }, // Eurostar/Thalys (Lille-Brussels-Antwerp-Rotterdam-Amsterdam)
+        // Continental Europe HSR
+        { t: 'rail', minZ: 1.9, flow: 1.1, pts: [[48.844,2.374],[47.32,5.04],[45.760,4.859],[44.93,4.89],[43.94,4.81],[43.303,5.380]] }, // France TGV Sud-Est (Paris-Lyon-Marseille)
+        { t: 'rail', minZ: 2.1, flow: 0.85, pts: [[48.841,2.320],[47.39,0.69],[46.58,0.34],[44.826,-0.556]] }, // France TGV Atlantique (Paris-Tours-Bordeaux)
+        { t: 'rail', minZ: 1.9, flow: 1.0, pts: [[53.553,10.007],[52.377,9.742],[51.31,9.49],[50.107,8.664],[48.784,9.182],[48.140,11.558]] }, // Germany ICE North-South (Hamburg-Hannover-Frankfurt-Stuttgart-Munich)
+        { t: 'rail', minZ: 2.0, flow: 0.9, pts: [[50.943,6.959],[50.107,8.664],[49.48,8.47],[48.58,7.75],[47.547,7.590],[47.378,8.540]] }, // Germany/Swiss ICE (Cologne-Frankfurt-Basel-Zurich)
+        { t: 'rail', minZ: 2.0, flow: 0.95, pts: [[45.486,9.204],[44.506,11.343],[43.776,11.248],[41.901,12.502],[40.853,14.273]] }, // Italy Frecciarossa (Milan-Bologna-Florence-Rome-Naples)
+        { t: 'rail', minZ: 2.0, flow: 0.85, pts: [[40.407,-3.690],[41.659,-0.912],[41.379,2.140]] }, // Spain AVE (Madrid-Zaragoza-Barcelona)
+        { t: 'rail', minZ: 2.1, flow: 0.75, pts: [[40.407,-3.690],[37.888,-4.789],[37.392,-5.975]] }, // Spain AVE (Madrid-Cordoba-Seville)
+        { t: 'rail', minZ: 1.9, flow: 0.85, pts: [[55.776,37.655],[56.86,35.91],[59.930,30.362]] }, // Russia Sapsan (Moscow-St Petersburg)
+        // East Asia High-Speed Rail
+        { t: 'rail', minZ: 1.8, flow: 1.45, pts: [[33.590,130.421],[34.397,132.475],[34.666,133.918],[34.733,135.500],[35.171,136.882],[35.466,139.622],[35.681,139.767],[36.559,139.898],[38.260,140.882],[40.829,140.735]] }, // Japan Tokaido/Sanyo/Tohoku Shinkansen
+        { t: 'rail', minZ: 1.8, flow: 1.4, pts: [[39.865,116.379],[39.136,117.210],[36.670,116.991],[34.267,117.185],[32.060,118.797],[31.300,120.619],[31.194,121.320]] }, // China Beijing-Shanghai HSR
+        { t: 'rail', minZ: 1.8, flow: 1.45, pts: [[39.895,116.321],[38.042,114.515],[34.747,113.625],[30.607,114.424],[28.147,113.065],[23.000,113.269],[22.610,114.029],[22.304,114.165]] }, // China Beijing-Guangzhou-Shenzhen-HK HSR
+        { t: 'rail', minZ: 1.9, flow: 1.25, pts: [[31.194,121.320],[31.820,117.227],[30.607,114.424],[30.70,111.29],[29.563,106.552],[30.630,104.141]] }, // China Shanghai-Wuhan-Chongqing-Chengdu HSR
+        { t: 'rail', minZ: 2.0, flow: 1.15, pts: [[37.555,126.971],[36.332,127.434],[35.879,128.628],[35.115,129.041]] }, // South Korea KTX (Seoul-Daejeon-Daegu-Busan)
+        // North America Rail
+        { t: 'rail', minZ: 1.9, flow: 1.05, pts: [[42.352,-71.055],[41.829,-71.413],[41.298,-72.927],[40.750,-73.994],[39.956,-75.182],[39.307,-76.616],[38.897,-77.006]] }, // US Northeast Corridor (Boston-NYC-Phila-DC)
+        { t: 'rail', minZ: 2.1, flow: 0.75, pts: [[32.717,-117.170],[34.056,-118.236],[35.373,-119.019],[36.738,-119.787],[37.795,-122.279]] }, // US California Rail Corridor (San Diego-LA-SF)
+        { t: 'rail', minZ: 2.1, flow: 0.75, pts: [[46.817,-71.214],[45.500,-73.567],[45.416,-75.652],[43.645,-79.381],[42.317,-83.036]] }, // Canada VIA Rail Corridor (Quebec-Montreal-Ottawa-Toronto-Windsor)
+        // India & MENA Rail
+        { t: 'rail', minZ: 1.8, flow: 1.35, pts: [[28.643,77.220],[27.176,78.008],[26.449,80.331],[25.435,81.846],[25.603,85.138],[22.584,88.342]] }, // India Howrah-Delhi Main Line
+        { t: 'rail', minZ: 1.8, flow: 1.3, pts: [[28.643,77.220],[26.912,75.787],[23.022,72.571],[21.170,72.831],[18.969,72.819]] }, // India Delhi-Ahmedabad-Mumbai Rail
+        { t: 'rail', minZ: 1.9, flow: 1.15, pts: [[18.969,72.819],[18.528,73.874],[15.364,75.124],[12.978,77.571],[13.082,80.275]] }, // India Mumbai-Pune-Bengaluru-Chennai
+        { t: 'rail', minZ: 2.1, flow: 0.9, pts: [[31.193,29.906],[30.063,31.247],[27.180,31.184],[25.699,32.642],[24.091,32.899]] }, // Egypt Nile Valley Rail (Alexandria-Cairo-Luxor-Aswan)
+
+        // ── MAJOR MOTORWAYS & HIGHWAYS ────────────────────────────────────────────────
+        // UK Motorways
+        { t: 'road', minZ: 3.5, flow: 1.2, pts: [[51.690,-0.22],[51.68,0.12],[51.52,0.29],[51.34,0.23],[51.26,-0.08],[51.31,-0.41],[51.47,-0.51],[51.63,-0.49],[51.690,-0.22]] }, // UK M25 London Orbital Loop
+        { t: 'road', minZ: 2.3, flow: 1.0, pts: [[51.60,-0.24],[51.88,-0.42],[52.24,-0.89],[52.63,-1.18],[52.95,-1.25],[53.38,-1.40],[53.80,-1.55]] }, // UK M1 (London-Leicester-Sheffield-Leeds)
+        { t: 'road', minZ: 2.4, flow: 0.9, pts: [[51.49,-0.26],[51.45,-0.97],[51.55,-1.78],[51.53,-2.56],[51.52,-3.18],[51.65,-3.94]] }, // UK M4 (London-Reading-Bristol-Cardiff-Swansea)
+        { t: 'road', minZ: 2.4, flow: 0.95, pts: [[52.40,-1.22],[52.51,-1.88],[53.00,-2.22],[53.45,-2.57],[53.76,-2.65],[54.89,-2.90]] }, // UK M6 (Rugby-Birmingham-Manchester-Carlisle)
+        // US Interstates
+        { t: 'road', minZ: 2.0, flow: 1.15, pts: [[25.77,-80.19],[28.54,-81.00],[30.33,-81.66],[32.08,-81.10],[35.78,-78.30],[37.54,-77.44],[38.90,-77.04],[39.95,-75.16],[40.71,-74.01],[41.82,-71.41],[42.36,-71.06]] }, // US I-95 East Coast
+        { t: 'road', minZ: 2.0, flow: 1.05, pts: [[32.72,-117.16],[34.05,-118.24],[36.50,-120.40],[38.58,-121.49],[42.33,-122.87],[45.52,-122.68],[47.61,-122.33]] }, // US I-5 West Coast
+        { t: 'road', minZ: 2.1, flow: 0.95, pts: [[34.05,-118.24],[33.45,-112.07],[31.76,-106.49],[29.42,-98.49],[29.76,-95.37],[29.95,-90.07],[30.33,-81.66]] }, // US I-10 Southern Transcontinental
+        { t: 'road', minZ: 2.2, flow: 0.85, pts: [[47.61,-122.33],[47.66,-117.43],[45.78,-108.50],[43.55,-96.73],[41.88,-87.63],[41.50,-81.69],[42.89,-78.88],[42.36,-71.06]] }, // US I-90 Northern Transcontinental
+        // Europe & Global Motorways
+        { t: 'road', minZ: 2.3, flow: 0.95, pts: [[53.55,9.99],[52.37,9.73],[51.31,9.50],[49.79,9.95],[48.40,9.99],[47.56,10.70]] }, // Germany Autobahn A7
+        { t: 'road', minZ: 2.3, flow: 0.95, pts: [[51.23,6.78],[50.94,6.96],[50.11,8.68],[49.45,11.08],[48.14,11.58]] }, // Germany Autobahn A3
+        { t: 'road', minZ: 2.3, flow: 0.9, pts: [[48.86,2.35],[47.80,3.57],[45.76,4.84],[44.56,4.75],[43.30,5.37]] }, // France Autoroute A6/A7
+        { t: 'road', minZ: 2.1, flow: 1.2, pts: [[39.90,116.41],[38.04,114.51],[34.75,113.62],[30.59,114.30],[28.23,112.94],[23.13,113.26],[22.32,114.17]] }, // China G4 Expressway
+        { t: 'road', minZ: 2.1, flow: 1.15, pts: [[28.61,77.21],[27.18,78.01],[23.26,77.41],[21.15,79.09],[17.39,78.49],[12.97,77.59],[8.09,77.54]] }, // India NH44 North-South
+        { t: 'road', minZ: 2.4, flow: 1.0, pts: [[-23.55,-46.63],[-23.18,-45.88],[-22.52,-44.10],[-22.91,-43.17]] }, // Brazil Via Dutra (Sao Paulo-Rio)
+        { t: 'road', minZ: 2.3, flow: 0.8, pts: [[-37.81,144.96],[-36.08,146.92],[-35.28,149.13],[-33.87,151.21],[-30.30,153.11],[-27.47,153.03]] }, // Australia Hume/Pacific Hwy
+
+        // ── URBAN UNDERGROUNDS, TUBES & METROS (revealed at deep zoom >= 4.5x) ────────
+        // London Underground & Elizabeth Line
+        { t: 'metro', minZ: 4.5, flow: 1.35, pts: [[51.515,-0.301],[51.505,-0.219],[51.515,-0.141],[51.513,-0.089],[51.542,-0.004],[51.693,0.114]] }, // London Central Line
+        { t: 'metro', minZ: 4.5, flow: 1.30, pts: [[51.471,-0.454],[51.493,-0.224],[51.494,-0.174],[51.510,-0.134],[51.531,-0.124],[51.564,-0.106],[51.652,-0.149]] }, // London Piccadilly Line
+        { t: 'metro', minZ: 4.5, flow: 1.30, pts: [[51.402,-0.195],[51.462,-0.138],[51.503,-0.113],[51.528,-0.134],[51.539,-0.143],[51.650,-0.194]] }, // London Northern Line
+        { t: 'metro', minZ: 4.8, flow: 1.25, pts: [[51.463,-0.115],[51.496,-0.144],[51.515,-0.141],[51.531,-0.124],[51.583,-0.020]] }, // London Victoria Line
+        { t: 'metro', minZ: 4.5, flow: 1.25, pts: [[51.619,-0.303],[51.523,-0.157],[51.501,-0.125],[51.505,-0.018],[51.542,-0.004]] }, // London Jubilee Line
+        { t: 'metro', minZ: 5.0, flow: 1.20, pts: [[51.516,-0.176],[51.523,-0.157],[51.531,-0.124],[51.518,-0.081],[51.510,-0.086],[51.501,-0.125],[51.496,-0.144],[51.494,-0.174],[51.516,-0.176]] }, // London Circle Line
+        { t: 'metro', minZ: 4.2, flow: 1.40, pts: [[51.459,-0.972],[51.471,-0.454],[51.516,-0.176],[51.516,-0.131],[51.518,-0.081],[51.506,-0.018],[51.491,0.120]] }, // London Elizabeth Line
+        // New York City Subway
+        { t: 'metro', minZ: 4.5, flow: 1.45, pts: [[40.869,-73.894],[40.804,-73.938],[40.752,-73.977],[40.735,-73.991],[40.707,-74.011],[40.684,-73.977],[40.661,-73.951]] }, // NYC Lexington Ave 4/5/6
+        { t: 'metro', minZ: 4.5, flow: 1.40, pts: [[40.851,-73.935],[40.768,-73.982],[40.752,-73.993],[40.712,-74.010],[40.689,-73.981],[40.660,-73.830]] }, // NYC 8th Ave A/C/E
+        { t: 'metro', minZ: 4.8, flow: 1.35, pts: [[40.889,-73.899],[40.794,-73.972],[40.756,-73.987],[40.750,-73.991],[40.702,-74.013],[40.690,-73.989]] }, // NYC 7th Ave 1/2/3
+        { t: 'metro', minZ: 4.8, flow: 1.25, pts: [[40.756,-74.002],[40.756,-73.987],[40.752,-73.977],[40.747,-73.945],[40.759,-73.830]] }, // NYC Flushing 7 Train
+        // Tokyo JR Yamanote & Metro
+        { t: 'metro', minZ: 4.5, flow: 1.65, pts: [[35.681,139.767],[35.714,139.777],[35.729,139.711],[35.690,139.700],[35.658,139.702],[35.628,139.739],[35.681,139.767]] }, // Tokyo JR Yamanote Loop
+        { t: 'metro', minZ: 4.5, flow: 1.50, pts: [[35.681,139.767],[35.690,139.700],[35.706,139.666],[35.703,139.580],[35.698,139.414]] }, // Tokyo Chuo Line
+        { t: 'metro', minZ: 4.8, flow: 1.35, pts: [[35.658,139.702],[35.671,139.765],[35.711,139.798]] }, // Tokyo Ginza Line
+        // Paris Metro & RER
+        { t: 'metro', minZ: 4.5, flow: 1.40, pts: [[48.898,2.094],[48.892,2.238],[48.874,2.295],[48.862,2.347],[48.848,2.396],[48.870,2.783]] }, // Paris RER A
+        { t: 'metro', minZ: 4.5, flow: 1.35, pts: [[49.004,2.571],[48.881,2.355],[48.862,2.347],[48.834,2.332],[48.725,2.259]] }, // Paris RER B
+        { t: 'metro', minZ: 5.0, flow: 1.30, pts: [[48.892,2.238],[48.874,2.295],[48.861,2.336],[48.853,2.369],[48.844,2.440]] }, // Paris Metro Line 1
+        // Moscow, Delhi, Seoul, Shanghai, Sao Paulo Metros
+        { t: 'metro', minZ: 4.5, flow: 1.45, pts: [[55.776,37.655],[55.779,37.582],[55.744,37.566],[55.729,37.611],[55.742,37.654],[55.776,37.655]] }, // Moscow Koltsevaya Circle Line
+        { t: 'metro', minZ: 4.8, flow: 1.35, pts: [[55.819,37.734],[55.758,37.618],[55.662,37.482]] }, // Moscow Sokolnicheskaya Line
+        { t: 'metro', minZ: 4.5, flow: 1.45, pts: [[28.745,77.138],[28.643,77.220],[28.632,77.219],[28.543,77.207],[28.459,77.072]] }, // Delhi Metro Yellow Line
+        { t: 'metro', minZ: 4.5, flow: 1.40, pts: [[28.552,77.058],[28.632,77.219],[28.613,77.277],[28.585,77.365]] }, // Delhi Metro Blue Line
+        { t: 'metro', minZ: 4.5, flow: 1.50, pts: [[37.566,126.977],[37.566,127.037],[37.513,127.100],[37.498,127.028],[37.508,126.891],[37.557,126.924],[37.566,126.977]] }, // Seoul Metro Line 2 Loop
+        { t: 'metro', minZ: 4.5, flow: 1.50, pts: [[31.194,121.320],[31.230,121.474],[31.239,121.501],[31.150,121.805]] }, // Shanghai Metro Line 2
+        { t: 'metro', minZ: 4.5, flow: 1.35, pts: [[-23.480,-46.603],[-23.550,-46.634],[-23.646,-46.641]] }, // Sao Paulo Metro Line 1
+        { t: 'metro', minZ: 4.5, flow: 1.35, pts: [[-23.525,-46.667],[-23.550,-46.634],[-23.542,-46.471]] }  // Sao Paulo Metro Line 3
+      ];
+      return raw.map(function (r) {
+        var pts = [], cum = [0], minX = 1, maxX = 0, minY = 1, maxY = 0;
+        for (var i = 0; i < r.pts.length; i++) {
+          var x = (r.pts[i][1] + 180) / 360, y = latToMercY(r.pts[i][0]);
+          pts.push([x, y]);
+          if (x < minX) minX = x; if (x > maxX) maxX = x;
+          if (y < minY) minY = y; if (y > maxY) maxY = y;
+          if (i > 0) cum.push(cum[i - 1] + Math.hypot(x - pts[i - 1][0], y - pts[i - 1][1]));
+        }
+        return { t: r.t, minZ: r.minZ, flow: r.flow, pts: pts, cum: cum, len: cum[cum.length - 1] || 0.0001, minX: minX, maxX: maxX, minY: minY, maxY: maxY };
+      });
+    })();
+
     // Climate & Disaster Internal Displacement Hotspots (~13.6M/yr IDMC baseline)
     var CLIMATE_DISASTER_ZONES = [
       { lat: 26.8, lon: 68.5, sLat: 2.6, sLon: 2.4, w: 0.14, monsoon: true },  // Pakistan floods
@@ -4589,7 +4691,7 @@
     }
 
     function applyMapZoomAt(newZ, fx, fy) {
-      var zClamped = Math.max(1.0, Math.min(14.0, newZ));
+      var zClamped = Math.max(1.0, Math.min(28.0, newZ));
       var mx = mapPanXTarget + (fx - 0.5) / mapZoomTarget;
       var my = mapPanYTarget + (fy - 0.5) / mapZoomTarget;
       mapZoomTarget = zClamped;
@@ -5603,6 +5705,61 @@
           if (dA <= 0.01) continue;
           ctx.fillStyle = 'rgba(232,236,244,' + dA.toFixed(3) + ')';
           ctx.fillRect(Math.round(prD.px), Math.round(prD.py), 1, 1);
+        }
+        ctx.restore();
+      }
+
+      // Real-world Offline Transit Networks (High-Speed Rail, Motorways & Underground/Metro) revealed on 2D zoom
+      // Sped up to 1s = 1 month: continuous high-frequency bidirectional 1x1 pixel commuter & freight streams
+      if (sphereMorph < 0.05 && mapZoom > 1.85 && TRANSIT_ROUTES.length > 0) {
+        var halfV = 0.5 / mapZoom + 0.02;
+        var vMinX = mapPanX - halfV, vMaxX = mapPanX + halfV, vMinY = mapPanY - halfV, vMaxY = mapPanY + halfV;
+        var isLunarNY = ((((Math.floor(simMonthFloat) % 12) + 12) % 12) <= 1);
+        ctx.save();
+        for (var tri2 = 0; tri2 < TRANSIT_ROUTES.length; tri2++) {
+          var trR = TRANSIT_ROUTES[tri2];
+          if (mapZoom < trR.minZ) continue;
+          if (trR.maxX < vMinX || trR.minX > vMaxX || trR.maxY < vMinY || trR.minY > vMaxY) continue;
+          var revAlpha = Math.min(1, (mapZoom - trR.minZ) / (trR.minZ * 0.75 + 0.8));
+          // Ultra-subtle monochrome hairline track/road vector
+          var lineA = revAlpha * (trR.t === 'metro' ? 0.22 : trR.t === 'rail' ? 0.16 : 0.11);
+          ctx.strokeStyle = trR.t === 'metro'
+            ? 'rgba(230,238,255,' + lineA.toFixed(3) + ')'
+            : trR.t === 'rail'
+              ? 'rgba(218,226,240,' + lineA.toFixed(3) + ')'
+              : 'rgba(195,202,214,' + lineA.toFixed(3) + ')';
+          ctx.lineWidth = trR.t === 'metro' ? 0.75 : 0.6;
+          ctx.beginPath();
+          for (var pIdx = 0; pIdx < trR.pts.length; pIdx++) {
+            var prPt = projectMapToScreen(trR.pts[pIdx][0], trR.pts[pIdx][1]);
+            if (pIdx === 0) ctx.moveTo(prPt.px, prPt.py);
+            else ctx.lineTo(prPt.px, prPt.py);
+          }
+          ctx.stroke();
+
+          // 1s = 1 month high-frequency bidirectional 1x1 pixel commuter & train particles along actual polyline
+          var chinaBoost = (isLunarNY && trR.minX > 0.78 && trR.maxX < 0.86 && trR.minY > 0.34 && trR.maxY < 0.46) ? 1.45 : 1.0;
+          var pCount = Math.max(4, Math.min(isMobileDevice ? 14 : 26, Math.round((trR.t === 'metro' ? 14 : 11) * trR.flow * chinaBoost * (0.65 + 0.35 * revAlpha))));
+          var speed = (trR.t === 'metro' ? 0.85 : trR.t === 'rail' ? 0.62 : 0.48) * (0.9 + 0.15 * trR.flow);
+          var pAlpha = Math.min(0.95, revAlpha * (trR.t === 'metro' ? 0.86 : 0.72));
+          ctx.fillStyle = trR.t === 'metro'
+            ? 'rgba(255,255,255,' + pAlpha.toFixed(3) + ')'
+            : 'rgba(238,244,255,' + pAlpha.toFixed(3) + ')';
+          for (var kP = 0; kP < pCount; kP++) {
+            var dir = (kP & 1) === 0 ? 1 : -1;
+            var phase = ((kP / pCount) + ((kP * 0.371) % 0.13) + dir * popAgeMonths * speed);
+            phase = ((phase % 1) + 1) % 1;
+            var targetD = phase * trR.len;
+            var seg = 0;
+            while (seg < trR.cum.length - 2 && trR.cum[seg + 1] < targetD) seg++;
+            var segLen = Math.max(1e-7, trR.cum[seg + 1] - trR.cum[seg]);
+            var fSeg = (targetD - trR.cum[seg]) / segLen;
+            var lx = trR.pts[seg][0] + (trR.pts[seg + 1][0] - trR.pts[seg][0]) * fSeg;
+            var ly = trR.pts[seg][1] + (trR.pts[seg + 1][1] - trR.pts[seg][1]) * fSeg;
+            var prTr = projectMapToScreen(lx, ly);
+            if (prTr.px < -2 || prTr.px > width + 2 || prTr.py < -2 || prTr.py > height + 2) continue;
+            ctx.fillRect(Math.round(prTr.px), Math.round(prTr.py), 1, 1);
+          }
         }
         ctx.restore();
       }
