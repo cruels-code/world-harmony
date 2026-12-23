@@ -3322,16 +3322,22 @@
         }
       },
       paused: false,
+      hasFadedIn: false,
       windowFocused: !document.hidden && (typeof document.hasFocus !== 'function' || document.hasFocus()),
       setPaused: function (p) { this.paused = !!p; this.syncGain(); },
       setFocused: function (f) { this.windowFocused = !!f; this.syncGain(); },
-      syncGain: function () {
+      syncGain: function (slowFade) {
         if (!this.ctx || !this.master) return;
         var now = this.ctx.currentTime;
         var active = this.enabled && !this.paused && this.windowFocused;
         var target = active ? Math.max(0.0001, this.volume * 0.44) : 0.0001;
         this.master.gain.cancelScheduledValues(now);
-        this.master.gain.setTargetAtTime(target, now, active ? 0.38 : 0.08);
+        if (active && slowFade) {
+          this.master.gain.setValueAtTime(Math.max(0.0001, this.master.gain.value), now);
+          this.master.gain.exponentialRampToValueAtTime(target, now + 4.5);
+        } else {
+          this.master.gain.setTargetAtTime(target, now, active ? 0.38 : 0.08);
+        }
       },
       updateDynamics: function (now, category) {
         var score = category === 'natural-full' ? 1.0 : category === 'natural-adult' ? 0.55 : 0.0;
@@ -3422,8 +3428,27 @@
           this.buildBuffers(this.ctx);
         }
         var self = this;
-        var done = function () { self.enabled = true; self.syncPadChord(self.ctx.currentTime, self.song.curChordIdx, true); self.syncGain(); return true; };
-        if (this.ctx.state === 'suspended') return this.ctx.resume().then(done).catch(function () { return false; });
+        var done = function () {
+          if (self.ctx.state !== 'running') return false;
+          var isFirst = !self.hasFadedIn;
+          self.hasFadedIn = true;
+          if (isFirst) {
+            self.clockOrigin = self.ctx.currentTime;
+            self.initSong(0, 0);
+            if (self.master) self.master.gain.setValueAtTime(0.0001, self.ctx.currentTime);
+          }
+          self.enabled = true;
+          self.syncPadChord(self.ctx.currentTime, self.song.curChordIdx, true);
+          self.syncGain(isFirst);
+          return true;
+        };
+        if (this.ctx.state === 'suspended') {
+          try {
+            return this.ctx.resume().then(done).catch(function () { return false; });
+          } catch (_e) {
+            return Promise.resolve(false);
+          }
+        }
         return Promise.resolve(done());
       },
       disable: function () { this.enabled = false; this.syncGain(); },
@@ -4630,29 +4655,32 @@
     }
 
     syncUi();
-    // Default sound ON: attempt immediate playback, and auto-unlock on first user gesture if browser autoplay policy suspends AudioContext
+    // Default sound ON with smooth 4.5s fade-in: attempt immediate playback on load, and attach synchronous first-gesture unlock for browsers that suspend AudioContext until interaction
+    var unlockAudio = function () {
+      if (userMutedAudio || (audio.enabled && audio.ctx && audio.ctx.state === 'running')) {
+        window.removeEventListener('pointerdown', unlockAudio);
+        window.removeEventListener('touchend', unlockAudio);
+        window.removeEventListener('keydown', unlockAudio);
+        return;
+      }
+      audio.enable().then(function (started) {
+        syncUi();
+        if (started) {
+          window.removeEventListener('pointerdown', unlockAudio);
+          window.removeEventListener('touchend', unlockAudio);
+          window.removeEventListener('keydown', unlockAudio);
+        }
+      });
+    };
+    window.addEventListener('pointerdown', unlockAudio, { passive: true });
+    window.addEventListener('touchend', unlockAudio, { passive: true });
+    window.addEventListener('keydown', unlockAudio, { passive: true });
     audio.enable().then(function (ok) {
       syncUi();
-      if (!ok || !audio.ctx || audio.ctx.state !== 'running') {
-        var unlockAudio = function () {
-          if (userMutedAudio || audio.enabled) {
-            window.removeEventListener('pointerdown', unlockAudio);
-            window.removeEventListener('touchend', unlockAudio);
-            window.removeEventListener('keydown', unlockAudio);
-            return;
-          }
-          audio.enable().then(function (started) {
-            syncUi();
-            if (started) {
-              window.removeEventListener('pointerdown', unlockAudio);
-              window.removeEventListener('touchend', unlockAudio);
-              window.removeEventListener('keydown', unlockAudio);
-            }
-          });
-        };
-        window.addEventListener('pointerdown', unlockAudio, { passive: true });
-        window.addEventListener('touchend', unlockAudio, { passive: true });
-        window.addEventListener('keydown', unlockAudio, { passive: true });
+      if (ok && audio.ctx && audio.ctx.state === 'running') {
+        window.removeEventListener('pointerdown', unlockAudio);
+        window.removeEventListener('touchend', unlockAudio);
+        window.removeEventListener('keydown', unlockAudio);
       }
     });
     window.requestAnimationFrame(render);
