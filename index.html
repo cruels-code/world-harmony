@@ -457,6 +457,98 @@
       opacity: 1;
     }
 
+    #country-telemetry {
+      position: fixed;
+      z-index: 24;
+      pointer-events: none;
+      width: 256px;
+      padding: 11px 13px;
+      background: rgba(10, 10, 10, 0.90);
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      color: #ffffff;
+      opacity: 0;
+      transform: translateY(4px);
+      transition: opacity 180ms ease, transform 180ms ease;
+      font-variant-numeric: tabular-nums;
+    }
+
+    #country-telemetry.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .ct-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 7px;
+      margin-bottom: 7px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+    }
+
+    .ct-name {
+      font-size: 11px;
+      letter-spacing: 0.14em;
+      color: #ffffff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .ct-date {
+      font-size: 8.5px;
+      letter-spacing: 0.12em;
+      color: rgba(255, 255, 255, 0.48);
+      white-space: nowrap;
+    }
+
+    .ct-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 7px 10px;
+      margin-bottom: 8px;
+    }
+
+    .ct-cell {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .ct-lbl {
+      font-size: 7.5px;
+      letter-spacing: 0.12em;
+      color: rgba(255, 255, 255, 0.44);
+    }
+
+    .ct-val {
+      font-size: 11px;
+      letter-spacing: 0.06em;
+      color: rgba(255, 255, 255, 0.92);
+    }
+
+    .ct-val.pos { color: #e8f0ff; }
+    .ct-val.neg { color: #e87874; }
+    .ct-val.idp { color: #ff5a54; }
+
+    .ct-corridors {
+      padding-top: 6px;
+      border-top: 1px solid rgba(255, 255, 255, 0.12);
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      font-size: 8.5px;
+      letter-spacing: 0.1em;
+      color: rgba(255, 255, 255, 0.66);
+    }
+
+    .ct-corridors span b {
+      font-weight: 400;
+      color: rgba(255, 255, 255, 0.40);
+      margin-right: 4px;
+    }
+
     .btn-mobile-only {
       display: none;
     }
@@ -503,6 +595,24 @@
 
   <div id="kiosk-toast" aria-hidden="true">KIOSK MODE · [H] TO EXIT</div>
 
+  <aside id="country-telemetry" aria-hidden="true">
+    <div class="ct-head">
+      <span id="ct-name" class="ct-name">—</span>
+      <span id="ct-date" class="ct-date">DEC 2026</span>
+    </div>
+    <div class="ct-grid">
+      <div class="ct-cell"><span class="ct-lbl">POPULATION</span><span id="ct-pop" class="ct-val">0</span></div>
+      <div class="ct-cell"><span class="ct-lbl">NET MIGRATION</span><span id="ct-net" class="ct-val">0</span></div>
+      <div class="ct-cell"><span class="ct-lbl">INFLOWS / MO</span><span id="ct-in" class="ct-val pos">+0</span></div>
+      <div class="ct-cell"><span class="ct-lbl">OUTFLOWS / MO</span><span id="ct-out" class="ct-val neg">-0</span></div>
+      <div class="ct-cell" style="grid-column: span 2;"><span class="ct-lbl">INTERNALLY DISPLACED (IDP)</span><span id="ct-idp" class="ct-val idp">0</span></div>
+    </div>
+    <div class="ct-corridors">
+      <span><b>ORIGINS</b><span id="ct-top-in">—</span></span>
+      <span><b>DESTINATIONS</b><span id="ct-top-out">—</span></span>
+    </div>
+  </aside>
+
   <header id="topbar" class="topbar" aria-hidden="true">
     <div class="brand-group"></div>
     <nav class="controls" aria-label="Installation controls">
@@ -515,6 +625,8 @@
 
   <footer id="footer" class="footer" aria-hidden="true">
     <div class="footer-meta">
+      <span id="meta-sim">DEC 2026 · 8.30B</span>
+      <span aria-hidden="true">/</span>
       <span id="meta-utc">00:00:00 UTC</span>
       <span aria-hidden="true">/</span>
       <span id="meta-lon">SOLAR NOON 000.0°E</span>
@@ -671,6 +783,29 @@
             </div>
             <div class="legend-item">
               <svg class="legend-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M4 17 Q12 4 20 14" fill="none" stroke="rgba(235,242,255,0.45)" stroke-width="0.9"/>
+                <circle cx="15" cy="9.6" r="1.5" fill="#ffffff"/>
+              </svg>
+              <div class="legend-copy">
+                <span class="legend-label">GLOBAL MIGRATION ARCS</span>
+                <span class="legend-desc">All-country cross-border flows &amp; seasonal waves (~35M/yr)</span>
+              </div>
+            </div>
+            <div class="legend-item">
+              <svg class="legend-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="12" cy="12" r="2.2" fill="rgba(255,255,255,0.88)"/>
+                <line x1="4" y1="6" x2="9" y2="10" stroke="rgba(220,228,242,0.55)" stroke-width="0.8"/>
+                <line x1="20" y1="7" x2="15" y2="10.5" stroke="rgba(220,228,242,0.55)" stroke-width="0.8"/>
+                <line x1="6" y1="19" x2="9.8" y2="14.5" stroke="rgba(220,228,242,0.55)" stroke-width="0.8"/>
+                <line x1="18" y1="18" x2="14.5" y2="14.5" stroke="rgba(220,228,242,0.55)" stroke-width="0.8"/>
+              </svg>
+              <div class="legend-copy">
+                <span class="legend-label">MEGACITY URBANIZATION</span>
+                <span class="legend-desc">Radial inward rural drift into 33 global megacities</span>
+              </div>
+            </div>
+            <div class="legend-item">
+              <svg class="legend-icon" viewBox="0 0 24 24" aria-hidden="true">
                 <circle cx="12" cy="12" r="8" fill="none" stroke="rgba(255,255,255,0.4)" stroke-width="0.9"/>
                 <line x1="2" y1="12" x2="6" y2="12" stroke="#ffffff" stroke-width="0.9"/>
                 <line x1="18" y1="12" x2="22" y2="12" stroke="#ffffff" stroke-width="0.9"/>
@@ -679,7 +814,7 @@
               </svg>
               <div class="legend-copy">
                 <span class="legend-label">WITNESS APERTURE</span>
-                <span class="legend-desc">Pointer lifts local light &amp; audio intimacy</span>
+                <span class="legend-desc">Hover any country for live population, migration &amp; IDP telemetry</span>
               </div>
             </div>
           </div>
@@ -990,6 +1125,305 @@
         tag: z.tag
       };
     }
+
+    // =========================================================================
+    // 2026 GLOBAL DEMOGRAPHICS, BILATERAL MIGRATION, SEASONAL WAVES, IDPs & 33 MEGACITIES
+    // Baseline: 8.30B pop | ~11.0M births/mo | ~5.2M deaths/mo | +5.8M/mo net
+    // International moves: ~35M/yr (~2.92M/mo) | Migrant stock: 304M (3.7%)
+    // Internal Displacement (IDMC): ~82.2M (68.6M conflict + 13.6M climate/disaster)
+    // =========================================================================
+    // Tuple: [code, name, lat, lon, rDeg, popM_2026, birthK_mo, deathK_mo, inK_mo, outK_mo, idpConfK, idpClimK, regionTag, topInStr, topOutStr]
+    var COUNTRIES_RAW = [
+      // North America
+      ['USA','United States',39.0,-98.5,14.0,348.0,305,260,310,62,0,1450,'nam','MEX · IND · CHN','MEX · CAN · GBR'],
+      ['CAN','Canada',56.0,-106.0,15.0,42.2,31,27,108,24,0,180,'nam','IND · PHL · CHN','USA · GBR · AUS'],
+      ['MEX','Mexico',23.5,-102.0,7.5,132.5,148,72,42,146,390,320,'lat','USA · VEN · HND','USA · CAN · ESP'],
+      // Central America & Caribbean
+      ['GTM','Guatemala',15.6,-90.2,2.5,18.9,33,9,6,34,240,160,'lat','SLV · HND · MEX','USA · MEX · CAN'],
+      ['HND','Honduras',14.8,-86.6,2.5,11.1,19,5,4,26,250,140,'lat','SLV · NIC · GTM','USA · ESP · MEX'],
+      ['CUB','Cuba',21.6,-79.0,3.2,10.9,8,10,2,28,0,120,'lat','HTI · VEN · ESP','USA · ESP · MEX'],
+      ['HTI','Haiti',19.0,-72.4,1.8,12.1,23,9,2,24,700,190,'lat','DOM · CUB · USA','USA · DOM · CHL'],
+      ['DOM','Dominican Rep.',18.9,-70.2,2.0,11.6,16,6,18,22,0,85,'lat','HTI · VEN · USA','USA · ESP · ITA'],
+      // South America
+      ['BRA','Brazil',-11.5,-52.0,14.5,215.5,212,130,52,68,0,840,'sam','VEN · HTI · BOL','USA · PRT · JPN'],
+      ['COL','Colombia',4.5,-73.8,5.5,53.6,55,27,54,48,5100,480,'sam','VEN · ECU · PER','USA · ESP · CHL'],
+      ['VEN','Venezuela',7.2,-66.2,5.0,29.1,36,20,8,96,0,140,'sam','COL · PER · ECU','COL · PER · USA'],
+      ['PER','Peru',-9.8,-75.2,6.0,35.0,45,18,34,36,60,210,'sam','VEN · COL · BOL','USA · ESP · CHL'],
+      ['ARG','Argentina',-35.0,-64.5,10.5,46.4,48,31,32,26,0,150,'sam','PRY · BOL · VEN','ESP · USA · ITA'],
+      ['CHL','Chile',-34.5,-70.6,7.0,19.9,17,11,36,14,0,90,'sam','VEN · PER · COL','ARG · USA · ESP'],
+      ['ECU','Ecuador',-1.5,-78.4,3.0,18.6,24,9,20,26,0,130,'sam','VEN · COL · PER','USA · ESP · ITA'],
+      ['BOL','Bolivia',-16.5,-64.5,4.8,12.7,21,7,6,16,0,110,'sam','BRA · ARG · PER','ARG · ESP · BRA'],
+      // Western & Northern Europe
+      ['GBR','United Kingdom',54.2,-2.2,4.5,69.8,56,55,126,52,0,35,'eur','IND · NGA · PAK','AUS · USA · ESP'],
+      ['FRA','France',46.6,2.4,5.0,66.8,58,54,96,46,0,40,'eur','DZA · MAR · TUN','ESP · CHE · GBR'],
+      ['DEU','Germany',51.2,10.4,4.5,84.4,59,86,168,64,0,30,'eur','UKR · TUR · POL','CHE · AUT · USA'],
+      ['ESP','Spain',40.2,-3.7,4.8,49.2,28,38,98,34,0,65,'eur','MAR · COL · VEN','FRA · DEU · GBR'],
+      ['ITA','Italy',42.5,12.6,4.8,58.6,32,58,64,42,0,75,'eur','ROU · ALB · MAR','DEU · CHE · GBR'],
+      ['NLD','Netherlands',52.2,5.3,2.0,18.4,14,14,44,24,0,10,'eur','POL · DEU · TUR','BEL · DEU · ESP'],
+      ['BEL','Belgium',50.6,4.5,1.8,11.8,9,10,28,16,0,10,'eur','FRA · NLD · MAR','FRA · NLD · ESP'],
+      ['CHE','Switzerland',46.8,8.2,1.8,9.0,7,6,34,16,0,5,'eur','DEU · ITA · FRA','DEU · FRA · ITA'],
+      ['AUT','Austria',47.6,14.1,2.2,9.2,7,8,28,14,0,10,'eur','DEU · ROU · SRB','DEU · CHE · HUN'],
+      ['SWE','Sweden',62.5,15.5,6.0,10.7,9,8,24,12,0,10,'eur','SYR · IRQ · POL','NOR · GBR · USA'],
+      ['NOR','Norway',61.5,8.5,5.5,5.6,4,4,16,7,0,5,'eur','POL · UKR · SWE','SWE · GBR · DNK'],
+      ['PRT','Portugal',39.6,-8.0,2.5,10.5,7,10,24,14,0,25,'eur','BRA · AGO · GBR','FRA · CHE · GBR'],
+      ['GRC','Greece',39.2,22.5,3.2,10.2,6,11,16,18,0,60,'eur','ALB · SYR · AFG','DEU · GBR · AUS'],
+      // Eastern Europe & Russia
+      ['POL','Poland',52.1,19.4,4.2,37.8,24,35,48,54,0,15,'eeur','UKR · BLR · DEU','DEU · GBR · NLD'],
+      ['ROU','Romania',45.9,25.0,3.5,18.9,14,22,18,46,0,20,'eeur','MDA · UKR · ITA','ITA · DEU · ESP'],
+      ['UKR','Ukraine',49.0,31.4,6.5,36.8,18,46,16,94,3700,60,'eeur','RUS · POL · DEU','DEU · POL · CZE'],
+      ['RUS','Russia',60.0,88.0,26.0,143.2,108,158,118,92,0,220,'eeur','UZB · TJK · KGZ','DEU · KAZ · USA'],
+      ['CZE','Czechia',49.8,15.5,2.2,10.9,8,10,24,11,0,10,'eeur','UKR · SVK · VNM','DEU · AUT · GBR'],
+      ['HUN','Hungary',47.2,19.5,2.2,9.5,7,11,14,18,0,10,'eeur','ROU · UKR · SRB','DEU · AUT · GBR'],
+      // North Africa & Middle East
+      ['EGY','Egypt',26.8,30.8,5.5,118.5,205,54,32,64,0,110,'mena','SDN · SYR · PSE','SAU · ARE · JOR'],
+      ['MAR','Morocco',31.8,-6.5,4.8,38.6,51,19,14,42,0,80,'mena','FRA · SEN · SYR','FRA · ESP · ITA'],
+      ['DZA','Algeria',28.0,2.8,7.5,47.4,78,19,12,34,0,65,'mena','MLI · NER · SYR','FRA · ESP · CAN'],
+      ['TUN','Tunisia',34.0,9.5,2.5,12.6,14,8,8,18,0,30,'mena','LBY · DZA · FRA','FRA · ITA · DEU'],
+      ['LBY','Libya',27.0,17.5,6.0,7.5,11,4,22,16,130,45,'mena','EGY · SDN · NER','ITA · TUN · EGY'],
+      ['TUR','Türkiye',39.0,35.2,6.5,87.8,92,48,68,54,1100,480,'mena','SYR · AFG · IRQ','DEU · NLD · AUT'],
+      ['SYR','Syria',35.0,38.6,3.2,25.2,44,12,18,74,7200,190,'mena','IRQ · LBN · TUR','TUR · DEU · LBN'],
+      ['IRQ','Iraq',33.2,43.7,4.2,47.4,104,19,22,36,1150,240,'mena','SYR · IRN · TUR','DEU · TUR · GBR'],
+      ['IRN','Iran',32.5,53.7,7.5,92.4,98,46,62,48,0,260,'mena','AFG · IRQ · PAK','USA · CAN · DEU'],
+      ['SAU','Saudi Arabia',24.0,45.0,8.5,35.2,48,11,148,54,0,35,'mena','IND · PAK · EGY','EGY · IND · PAK'],
+      ['ARE','UAE',24.2,54.4,2.5,11.2,9,2,118,46,0,20,'mena','IND · PAK · BGD','IND · GBR · PAK'],
+      ['YEM','Yemen',15.6,47.6,4.0,41.6,104,22,8,28,4600,340,'mena','SOM · ETH · SAU','SAU · EGY · GBR'],
+      ['JOR','Jordan',31.2,36.6,2.2,11.6,20,4,24,18,0,20,'mena','SYR · PSE · EGY','SAU · ARE · USA'],
+      ['ISR','Israel',31.6,34.9,1.3,9.6,15,4,16,9,180,10,'mena','RUS · UKR · USA','USA · CAN · DEU'],
+      ['PSE','Gaza / Palestine',31.4,34.4,0.8,5.6,12,3,2,14,2100,30,'mena','EGY · JOR · LBN','EGY · JOR · TUR'],
+      // Sub-Saharan Africa
+      ['NGA','Nigeria',9.2,8.4,5.5,242.0,660,215,34,72,3400,620,'ssa','NER · BEN · GHA','GBR · USA · CAN'],
+      ['ETH','Ethiopia',9.0,39.8,6.0,136.0,340,72,42,46,3300,760,'ssa','SSD · SOM · ERI','SAU · USA · KEN'],
+      ['COD','DR Congo',-2.8,23.6,8.0,114.0,375,86,32,54,7300,680,'ssa','RWA · CAF · BDI','UGA · TZA · ZAF'],
+      ['TZA','Tanzania',-6.4,34.9,5.0,71.2,210,36,22,20,0,180,'ssa','BDI · COD · KEN','KEN · ZAF · GBR'],
+      ['KEN','Kenya',0.5,37.8,4.2,58.2,126,25,34,28,280,440,'ssa','SOM · SSD · UGA','USA · GBR · UGA'],
+      ['UGA','Uganda',1.3,32.3,2.8,52.0,154,24,46,24,60,210,'ssa','SSD · COD · RWA','KEN · GBR · USA'],
+      ['SDN','Sudan',15.6,30.2,6.8,51.8,142,32,16,88,11600,520,'ssa','SSD · ERI · ETH','EGY · TCD · SSD'],
+      ['SSD','South Sudan',7.2,30.2,3.8,12.4,34,10,24,42,2000,380,'ssa','SDN · UGA · ETH','UGA · ETH · KEN'],
+      ['SOM','Somalia',5.2,46.2,4.5,19.8,66,18,8,34,3800,680,'ssa','ETH · YEM · KEN','KEN · ETH · GBR'],
+      ['ZAF','South Africa',-29.0,24.5,6.8,64.8,98,54,54,28,0,140,'ssa','ZWE · MOZ · LSO','GBR · AUS · USA'],
+      ['GHA','Ghana',7.9,-1.1,2.6,35.6,76,22,22,26,0,95,'ssa','NGA · BFA · TGO','GBR · USA · DEU'],
+      ['CIV','Côte d\'Ivoire',7.5,-5.5,2.8,33.2,86,24,34,18,0,80,'ssa','BFA · MLI · GIN','FRA · GHA · ITA'],
+      ['CMR','Cameroon',6.0,12.4,3.8,30.4,82,22,20,24,1100,150,'ssa','CAF · NGA · TCD','FRA · USA · DEU'],
+      ['NER','Niger',16.5,9.5,5.5,29.6,108,22,12,26,380,290,'ssa','NGA · MLI · BFA','NGA · CIV · DZA'],
+      ['MLI','Mali',16.5,-3.2,5.5,25.6,86,19,10,28,420,180,'ssa','BFA · NER · SEN','CIV · FRA · SEN'],
+      ['BFA','Burkina Faso',12.3,-1.6,2.8,24.6,70,17,8,32,2100,160,'ssa','MLI · NER · CIV','CIV · GHA · MLI'],
+      ['TCD','Chad',15.2,18.8,5.2,21.4,74,19,28,16,380,320,'ssa','SDN · CAF · NGA','CMR · NGA · SDN'],
+      ['SEN','Senegal',14.5,-14.5,2.6,19.2,48,9,14,22,0,75,'ssa','GIN · MLI · GMB','FRA · ESP · ITA'],
+      ['MOZ','Mozambique',-17.8,35.5,5.2,36.2,108,24,12,24,900,420,'ssa','MWI · ZWE · TZA','ZAF · MWI · PRT'],
+      ['AGO','Angola',-12.3,17.5,5.2,39.2,122,24,14,16,0,120,'ssa','COD · NAM · BRA','PRT · COD · ZAF'],
+      ['MDG','Madagascar',-19.2,46.8,4.2,33.2,82,18,4,12,0,260,'ssa','COM · FRA · MUS','FRA · MUS · REU'],
+      ['ZWE','Zimbabwe',-19.0,29.8,3.2,17.2,42,12,6,34,0,110,'ssa','MOZ · MWI · ZAF','ZAF · GBR · BWA'],
+      // Central & South Asia
+      ['KAZ','Kazakhstan',48.0,67.0,10.5,20.8,32,12,28,22,0,110,'cas','RUS · UZB · KGZ','RUS · DEU · USA'],
+      ['UZB','Uzbekistan',41.4,64.6,4.8,37.4,72,15,12,56,0,75,'cas','KAZ · TJK · RUS','RUS · KAZ · KOR'],
+      ['AFG','Afghanistan',33.9,66.0,4.5,44.8,128,26,24,78,4200,460,'sas','PAK · IRN · TJK','IRN · PAK · DEU'],
+      ['PAK','Pakistan',29.8,69.3,6.0,256.0,535,134,38,94,210,1280,'sas','AFG · IND · SAU','SAU · ARE · GBR'],
+      ['IND','India',22.5,79.5,12.5,1472.0,1920,860,64,215,620,1650,'sas','BGD · NPL · PAK','ARE · USA · SAU'],
+      ['BGD','Bangladesh',23.8,90.3,2.5,176.5,245,84,22,98,420,1180,'sas','MMR · IND · SAU','SAU · ARE · IND'],
+      ['NPL','Nepal',28.3,84.1,2.4,30.2,44,16,12,48,0,190,'sas','IND · QAT · SAU','IND · QAT · SAU'],
+      ['LKA','Sri Lanka',7.8,80.7,1.8,23.2,24,13,6,26,0,130,'sas','IND · SAU · ARE','SAU · ARE · GBR'],
+      // Southeast Asia
+      ['MMR','Myanmar',20.5,96.2,4.8,55.2,76,38,8,54,3200,360,'sea','THA · BGD · CHN','THA · MYS · BGD'],
+      ['THA','Thailand',15.2,101.0,4.5,71.6,42,48,54,28,0,190,'sea','MMR · KHM · LAO','USA · DEU · AUS'],
+      ['VNM','Vietnam',15.8,106.5,5.0,101.8,118,54,22,52,0,340,'sea','CHN · KHM · KOR','USA · JPN · KOR'],
+      ['MYS','Malaysia',3.8,109.5,5.5,36.2,42,16,52,26,0,140,'sea','IDN · BGD · MMR','SGP · AUS · GBR'],
+      ['SGP','Singapore',1.35,103.82,1.0,6.1,3,2,32,12,0,0,'sea','MYS · CHN · IND','AUS · GBR · USA'],
+      ['IDN','Indonesia',-2.2,118.0,11.0,286.0,365,168,26,74,80,720,'sea','MYS · CHN · SGP','MYS · SAU · SGP'],
+      ['PHL','Philippines',12.5,122.5,5.5,117.5,172,62,24,96,120,1120,'sea','USA · SAU · CHN','USA · SAU · CAN'],
+      // East Asia
+      ['CHN','China',35.5,104.5,16.5,1412.0,760,940,56,148,0,1150,'eas','KOR · VNM · MMR','USA · JPN · CAN'],
+      ['JPN','Japan',36.2,138.2,5.8,122.8,58,134,64,26,0,180,'eas','CHN · VNM · KOR','USA · CHN · AUS'],
+      ['KOR','South Korea',36.4,127.8,2.5,51.4,20,30,44,24,0,65,'eas','CHN · VNM · THA','USA · JPN · CAN'],
+      ['TWN','Taiwan',23.7,121.0,1.6,23.3,11,17,22,14,0,85,'eas','IDN · VNM · PHL','USA · CHN · AUS'],
+      // Oceania
+      ['AUS','Australia',-25.5,134.5,15.0,27.6,25,15,68,22,0,110,'oce','IND · CHN · GBR','GBR · USA · NZL'],
+      ['NZL','New Zealand',-41.5,173.0,4.5,5.3,5,3,18,12,0,25,'oce','IND · PHL · GBR','AUS · GBR · USA'],
+      ['PNG','Papua New Guinea',-6.3,144.8,4.2,10.8,24,6,3,5,70,110,'oce','AUS · IDN · PHL','AUS · NZL · IDN']
+    ];
+
+    // Normalize & index all countries to exact 2026 baseline (8.30B pop, 11.0M births/mo, 5.2M deaths/mo, 2.92M intl moves/mo, 82.2M IDPs)
+    var COUNTRIES_2026 = [];
+    var COUNTRY_BY_CODE = {};
+    (function () {
+      var rawPop = 0, rawB = 0, rawD = 0, rawIn = 0, rawOut = 0, rawIC = 0, rawID = 0;
+      for (var i = 0; i < COUNTRIES_RAW.length; i++) {
+        var r = COUNTRIES_RAW[i];
+        rawPop += r[5]; rawB += r[6]; rawD += r[7]; rawIn += r[8]; rawOut += r[9]; rawIC += r[10]; rawID += r[11];
+      }
+      var sPop = 8300.0 / rawPop;
+      var sB = 11000.0 / rawB;
+      var sD = 5200.0 / rawD;
+      var sIn = 2920.0 / rawIn;
+      var sOut = 2920.0 / rawOut;
+      var sIC = 68600.0 / rawIC;
+      var sID = 13600.0 / rawID;
+      for (var j = 0; j < COUNTRIES_RAW.length; j++) {
+        var c = COUNTRIES_RAW[j];
+        var obj = {
+          code: c[0], name: c[1], lat: c[2], lon: c[3], rDeg: c[4],
+          x: (c[3] + 180) / 360, y: latToMercY(c[2]),
+          pop: c[5] * sPop * 1e6,
+          birthMo: c[6] * sB * 1e3,
+          deathMo: c[7] * sD * 1e3,
+          baseInMo: c[8] * sIn * 1e3,
+          baseOutMo: c[9] * sOut * 1e3,
+          curInMo: c[8] * sIn * 1e3,
+          curOutMo: c[9] * sOut * 1e3,
+          idpConflict: Math.round(c[10] * sIC * 1e3),
+          idpClimate: Math.round(c[11] * sID * 1e3),
+          region: c[12], topIn: c[13], topOut: c[14]
+        };
+        COUNTRIES_2026.push(obj);
+        COUNTRY_BY_CODE[obj.code] = obj;
+      }
+    })();
+
+    // Lookup country under geographic (lat, lon) for live Witness Aperture telemetry
+    function findCountryAt(lat, lon) {
+      if (popGridSampler && !popGridSampler.isLand(lat, lon)) return null;
+      var best = null, bestScore = 1e9;
+      for (var i = 0; i < COUNTRIES_2026.length; i++) {
+        var c = COUNTRIES_2026[i];
+        var dLon = normalizeLon(lon - c.lon) * Math.cos(lat * DEG);
+        var dLat = lat - c.lat;
+        var dist = Math.hypot(dLat, dLon);
+        if (dist <= c.rDeg * 1.45) {
+          var score = dist / Math.max(1.0, c.rDeg);
+          if (score < bestScore) { bestScore = score; best = c; }
+        }
+      }
+      return best;
+    }
+
+    // All-Country Bilateral Migration Matrix (~35M/yr = ~2.92M/mo) with Seasonal Tagging
+    // season: 'all' | 'nh-labor' (May-Oct) | 'monsoon' (Jun-Sep) | 'winter-sun' (Nov-Mar) | 'sh-harvest' (Nov-Mar) | 'transhumance'
+    var MIGRATION_CORRIDORS = [];
+    (function () {
+      var core = [
+        // High-volume global corridors (Origins -> Major Receivers)
+        ['MEX','USA',1.00,'nh-labor'], ['GTM','USA',0.42,'nh-labor'], ['HND','USA',0.36,'nh-labor'],
+        ['IND','ARE',0.95,'all'], ['IND','SAU',0.85,'all'], ['IND','USA',0.78,'all'], ['IND','CAN',0.64,'all'], ['IND','GBR',0.58,'all'], ['IND','AUS',0.52,'all'],
+        ['CHN','USA',0.66,'all'], ['CHN','CAN',0.44,'all'], ['CHN','AUS',0.42,'all'], ['CHN','JPN',0.46,'all'], ['CHN','KOR',0.38,'all'],
+        ['PHL','USA',0.52,'all'], ['PHL','SAU',0.44,'all'], ['PHL','CAN',0.36,'all'], ['PHL','ARE',0.34,'all'], ['PHL','AUS',0.26,'all'],
+        ['BGD','SAU',0.68,'all'], ['BGD','ARE',0.56,'all'], ['BGD','IND',0.48,'monsoon'], ['BGD','MYS',0.42,'all'], ['BGD','GBR',0.28,'all'],
+        ['PAK','SAU',0.66,'all'], ['PAK','ARE',0.58,'all'], ['PAK','GBR',0.40,'all'], ['PAK','USA',0.26,'all'],
+        ['UKR','DEU',0.62,'all'], ['UKR','POL',0.58,'nh-labor'], ['UKR','CZE',0.34,'all'], ['UKR','GBR',0.28,'all'],
+        ['SYR','TUR',0.58,'all'], ['SYR','DEU',0.48,'all'], ['SYR','JOR',0.32,'all'], ['SYR','EGY',0.26,'all'],
+        ['AFG','IRN',0.64,'all'], ['AFG','PAK',0.56,'all'], ['AFG','DEU',0.28,'all'],
+        ['VEN','COL',0.66,'all'], ['VEN','PER',0.48,'all'], ['VEN','USA',0.46,'all'], ['VEN','ESP',0.38,'all'], ['VEN','CHL',0.34,'sh-harvest'],
+        // European Labor, Harvest & Winter Sunbelt
+        ['POL','DEU',0.54,'nh-labor'], ['POL','GBR',0.38,'nh-labor'], ['POL','NLD',0.36,'nh-labor'], ['POL','NOR',0.24,'nh-labor'],
+        ['ROU','ITA',0.52,'nh-labor'], ['ROU','DEU',0.48,'nh-labor'], ['ROU','ESP',0.42,'nh-labor'],
+        ['MAR','FRA',0.46,'nh-labor'], ['MAR','ESP',0.52,'nh-labor'], ['DZA','FRA',0.42,'all'], ['TUN','ITA',0.32,'nh-labor'],
+        ['TUR','DEU',0.56,'all'], ['GBR','ESP',0.38,'winter-sun'], ['DEU','ESP',0.42,'winter-sun'], ['SWE','ESP',0.24,'winter-sun'],
+        ['USA','MEX',0.40,'winter-sun'], ['CAN','USA',0.46,'winter-sun'], ['GBR','AUS',0.36,'sh-harvest'], ['NZL','AUS',0.34,'sh-harvest'],
+        // Central Asia -> Russia (May-Oct labor wave)
+        ['UZB','RUS',0.72,'nh-labor'], ['KAZ','RUS',0.40,'nh-labor'], ['RUS','KAZ',0.32,'all'], ['RUS','DEU',0.26,'all'],
+        // South & SE Asia Intra-Regional & Monsoon
+        ['NPL','IND',0.54,'monsoon'], ['NPL','SAU',0.38,'all'], ['LKA','SAU',0.30,'all'], ['LKA','ARE',0.28,'all'],
+        ['MMR','THA',0.58,'monsoon'], ['MMR','MYS',0.34,'all'], ['IDN','MYS',0.56,'all'], ['IDN','SGP',0.34,'all'],
+        ['MYS','SGP',0.46,'all'], ['VNM','JPN',0.42,'all'], ['VNM','KOR',0.38,'all'], ['VNM','TWN',0.30,'all'],
+        // Sub-Saharan Africa, Transhumance & Southern Harvest
+        ['NGA','GBR',0.46,'all'], ['NGA','USA',0.42,'all'], ['NGA','GHA',0.30,'all'],
+        ['ZWE','ZAF',0.52,'sh-harvest'], ['MOZ','ZAF',0.44,'sh-harvest'], ['COD','ZAF',0.30,'all'], ['COD','UGA',0.38,'all'],
+        ['ETH','SAU',0.46,'all'], ['SOM','KEN',0.40,'transhumance'], ['SSD','UGA',0.42,'all'], ['SDN','EGY',0.54,'all'],
+        ['BFA','CIV',0.48,'transhumance'], ['MLI','CIV',0.42,'transhumance'], ['NER','NGA',0.48,'transhumance'],
+        ['MLI','SEN',0.30,'transhumance'], ['TCD','CMR',0.32,'transhumance'], ['EGY','SAU',0.62,'all'], ['EGY','ARE',0.46,'all'],
+        // Latin America Intra-Regional
+        ['BOL','ARG',0.36,'sh-harvest'], ['PER','CHL',0.38,'sh-harvest'], ['COL','ESP',0.44,'all'], ['BRA','PRT',0.42,'all'],
+        ['HTI','DOM',0.36,'all'], ['CUB','USA',0.38,'all'], ['ECU','ESP',0.32,'all'], ['ARG','ESP',0.34,'winter-sun']
+      ];
+      for (var i = 0; i < core.length; i++) {
+        var o = COUNTRY_BY_CODE[core[i][0]], d = COUNTRY_BY_CODE[core[i][1]];
+        if (!o || !d) continue;
+        MIGRATION_CORRIDORS.push({ o: o, d: d, w: core[i][2], season: core[i][3] });
+      }
+      // Guarantee every country in COUNTRIES_2026 has both outgoing and incoming bilateral streams
+      var hasOut = {}, hasIn = {};
+      for (var k = 0; k < MIGRATION_CORRIDORS.length; k++) {
+        hasOut[MIGRATION_CORRIDORS[k].o.code] = true;
+        hasIn[MIGRATION_CORRIDORS[k].d.code] = true;
+      }
+      function pickPartner(codeListStr, selfCountry) {
+        var codes = codeListStr.split(/\s*·\s*|\s+/);
+        for (var pi = 0; pi < codes.length; pi++) {
+          var cand = COUNTRY_BY_CODE[codes[pi]];
+          if (cand && cand !== selfCountry) return cand;
+        }
+        // Fallback: nearest country in the same region
+        var best = null, bestD = 1e9;
+        for (var ri = 0; ri < COUNTRIES_2026.length; ri++) {
+          var other = COUNTRIES_2026[ri];
+          if (other === selfCountry || other.region !== selfCountry.region) continue;
+          var d = Math.hypot(other.lat - selfCountry.lat, other.lon - selfCountry.lon);
+          if (d < bestD) { bestD = d; best = other; }
+        }
+        return best;
+      }
+      for (var ci = 0; ci < COUNTRIES_2026.length; ci++) {
+        var c = COUNTRIES_2026[ci];
+        if (!hasOut[c.code]) {
+          var tOut = pickPartner(c.topOut, c);
+          if (tOut && tOut !== c) MIGRATION_CORRIDORS.push({ o: c, d: tOut, w: 0.22, season: 'all' });
+        }
+        if (!hasIn[c.code]) {
+          var tIn = pickPartner(c.topIn, c);
+          if (tIn && tIn !== c) MIGRATION_CORRIDORS.push({ o: tIn, d: c, w: 0.22, season: 'all' });
+        }
+      }
+    })();
+
+    // 33 Global Megacities (2026 UN Urban Agglomerations — continuous radial inward urbanization drift)
+    var MEGACITIES_33 = [
+      { name: 'Jakarta',     lat: -6.20, lon: 106.85, m: 42.0 }, { name: 'Dhaka',       lat: 23.81, lon: 90.41,  m: 37.0 },
+      { name: 'Tokyo',       lat: 35.68, lon: 139.69, m: 33.0 }, { name: 'Delhi',       lat: 28.61, lon: 77.21,  m: 34.0 },
+      { name: 'Shanghai',    lat: 31.23, lon: 121.47, m: 30.0 }, { name: 'São Paulo',   lat: -23.55,lon: -46.63, m: 23.0 },
+      { name: 'Cairo',       lat: 30.04, lon: 31.24,  m: 23.0 }, { name: 'Mexico City', lat: 19.43, lon: -99.13, m: 22.5 },
+      { name: 'Mumbai',      lat: 19.08, lon: 72.88,  m: 22.0 }, { name: 'Beijing',     lat: 39.90, lon: 116.41, m: 22.2 },
+      { name: 'Osaka',       lat: 34.69, lon: 135.50, m: 19.0 }, { name: 'New York',    lat: 40.71, lon: -74.01, m: 19.2 },
+      { name: 'Karachi',     lat: 24.86, lon: 67.01,  m: 18.0 }, { name: 'Chongqing',   lat: 29.56, lon: 106.55, m: 18.2 },
+      { name: 'Kinshasa',    lat: -4.44, lon: 15.27,  m: 17.8 }, { name: 'Lagos',       lat: 6.52,  lon: 3.38,   m: 17.2 },
+      { name: 'Istanbul',    lat: 41.01, lon: 28.97,  m: 16.4 }, { name: 'Buenos Aires',lat: -34.60,lon: -58.38, m: 15.8 },
+      { name: 'Kolkata',     lat: 22.57, lon: 88.36,  m: 15.7 }, { name: 'Manila',      lat: 14.60, lon: 120.98, m: 15.4 },
+      { name: 'London',      lat: 51.51, lon: -0.13,  m: 14.9 }, { name: 'Guangzhou',   lat: 23.13, lon: 113.26, m: 14.8 },
+      { name: 'Lahore',      lat: 31.52, lon: 74.36,  m: 14.6 }, { name: 'Bangalore',   lat: 12.97, lon: 77.59,  m: 14.4 },
+      { name: 'Rio',         lat: -22.91,lon: -43.17, m: 13.9 }, { name: 'Tianjin',     lat: 39.34, lon: 117.36, m: 14.2 },
+      { name: 'Shenzhen',    lat: 22.54, lon: 114.06, m: 13.6 }, { name: 'Moscow',      lat: 55.76, lon: 37.62,  m: 12.8 },
+      { name: 'Paris',       lat: 48.86, lon: 2.35,   m: 11.4 }, { name: 'Bogotá',      lat: 4.71,  lon: -74.07, m: 11.8 },
+      { name: 'Lima',        lat: -12.05,lon: -77.04, m: 11.5 }, { name: 'Bangkok',     lat: 13.76, lon: 100.50, m: 11.4 },
+      { name: 'Seoul',       lat: 37.57, lon: 126.98, m: 10.1 }
+    ];
+    var MEGA_TOTAL_W = 0;
+    for (var mci = 0; mci < MEGACITIES_33.length; mci++) {
+      MEGACITIES_33[mci].x = (MEGACITIES_33[mci].lon + 180) / 360;
+      MEGACITIES_33[mci].y = latToMercY(MEGACITIES_33[mci].lat);
+      MEGA_TOTAL_W += MEGACITIES_33[mci].m;
+    }
+
+    // Climate & Disaster Internal Displacement Hotspots (~13.6M/yr IDMC baseline)
+    var CLIMATE_DISASTER_ZONES = [
+      { lat: 26.8, lon: 68.5, sLat: 2.6, sLon: 2.4, w: 0.14, monsoon: true },  // Pakistan floods
+      { lat: 24.0, lon: 90.2, sLat: 1.8, sLon: 1.5, w: 0.13, monsoon: true },  // Bangladesh cyclones/floods
+      { lat: 23.5, lon: 84.5, sLat: 4.2, sLon: 5.5, w: 0.14, monsoon: true },  // India monsoon floods
+      { lat: 13.5, lon: 122.8,sLat: 3.2, sLon: 2.0, w: 0.13, monsoon: true },  // Philippines typhoons
+      { lat: 30.2, lon: 114.5,sLat: 4.0, sLon: 5.0, w: 0.11, monsoon: true },  // China Yangtze floods
+      { lat: 30.5, lon: -88.0,sLat: 3.5, sLon: 6.0, w: 0.08, monsoon: false }, // US Gulf/storms/wildfires
+      { lat: -29.8,lon: -51.2,sLat: 3.0, sLon: 3.5, w: 0.07, monsoon: false }, // Southern Brazil floods
+      { lat: 4.5,  lon: 43.0, sLat: 3.5, sLon: 3.5, w: 0.10, monsoon: false }, // Horn of Africa drought/flood
+      { lat: 16.5, lon: 106.5,sLat: 3.0, sLon: 2.0, w: 0.05, monsoon: true },  // Vietnam/Mekong storms
+      { lat: -6.5, lon: 110.5,sLat: 2.2, sLon: 4.5, w: 0.05, monsoon: false }  // Indonesia floods/quakes
+    ];
+
+    // Seasonal wave multiplier for active simulated calendar month (0=Jan .. 11=Dec)
+    function seasonalCorridorWeight(season, m) {
+      if (season === 'nh-labor') return (m >= 4 && m <= 9) ? 1.65 : 0.65;        // May-Oct Northern Hemisphere labor/harvest
+      if (season === 'monsoon')  return (m >= 5 && m <= 8) ? 2.05 : 0.60;        // Jun-Sep South & SE Asian monsoon
+      if (season === 'winter-sun' || season === 'sh-harvest') return (m >= 10 || m <= 2) ? 1.70 : 0.62; // Nov-Mar winter sunbelt & SH harvest
+      if (season === 'transhumance') return 1.0 + 0.45 * Math.sin(((m - 5) / 12) * Math.PI * 2); // Dry/Wet Sahel & Horn cycle
+      return 1.0;
+    }
+
+    var SIM_MONTH_NAMES = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
 
     // Real-world UNDP 2024 Education Index (0..1) & UNESCO UIS 2024 out-of-school child/youth rates
     function getEducationIndex(lat, lon) {
@@ -3828,6 +4262,101 @@
     for (var preD = 0; preD < 64; preD++) {
       spawnDisplacedTrail(null, Math.random() * 0.92);
     }
+
+    // 1s = 1 Month Simulated Calendar & Live Global Demographic / Migration / Megacity Flow State
+    var simInitD = new Date();
+    var simMonthFloat = Math.max(2026 * 12, simInitD.getUTCFullYear() * 12 + simInitD.getUTCMonth());
+    var globalSimPop = 8.30e9;
+    var migrationArcs = [], climateBursts = [], urbanDrifts = [];
+    var MAX_MIG_ARCS = isMobileDevice ? 55 : 110;
+    var MAX_CLIM_BURSTS = isMobileDevice ? 18 : 36;
+    var MAX_URBAN_DRIFT = isMobileDevice ? 60 : 120;
+    var nextMigArc = 0.05, nextClimBurst = 0.65, nextUrbanDrift = 0.04;
+
+    function spawnMigrationArc(simM, preFrac) {
+      if (migrationArcs.length >= MAX_MIG_ARCS) migrationArcs.shift();
+      var totW = 0;
+      for (var i = 0; i < MIGRATION_CORRIDORS.length; i++) {
+        totW += MIGRATION_CORRIDORS[i].w * seasonalCorridorWeight(MIGRATION_CORRIDORS[i].season, simM);
+      }
+      var u = Math.random() * totW, acc = 0, cor = MIGRATION_CORRIDORS[0];
+      for (var j = 0; j < MIGRATION_CORRIDORS.length; j++) {
+        acc += MIGRATION_CORRIDORS[j].w * seasonalCorridorWeight(MIGRATION_CORRIDORS[j].season, simM);
+        if (u <= acc) { cor = MIGRATION_CORRIDORS[j]; break; }
+      }
+      var revTrans = (cor.season === 'transhumance' && simM >= 5 && simM <= 9); // Wet season shifts Sahel/Horn transhumance northward
+      var srcC = revTrans ? cor.d : cor.o, dstC = revTrans ? cor.o : cor.d;
+      var x0 = srcC.x + sampleGaussian(Math.random) * 0.004;
+      var y0 = Math.max(0.05, Math.min(0.95, srcC.y + sampleGaussian(Math.random) * 0.005));
+      var x1 = dstC.x + sampleGaussian(Math.random) * 0.004;
+      var y1 = Math.max(0.05, Math.min(0.95, dstC.y + sampleGaussian(Math.random) * 0.005));
+      // Shortest wrapped longitude span across antimeridian
+      var dx = x1 - x0;
+      if (dx > 0.5) dx -= 1.0; else if (dx < -0.5) dx += 1.0;
+      var dy = y1 - y0, dist = Math.hypot(dx, dy);
+      var arch = Math.min(0.09, dist * 0.24) * (y0 > 0.52 ? -1 : -1); // gentle poleward curve
+      var dur = 3.2 + Math.min(8.5, dist * 18.0) + Math.random() * 1.4;
+      migrationArcs.push({
+        x0: x0, y0: y0, dx: dx, dy: dy, arch: arch,
+        age: preFrac ? preFrac * dur : 0, dur: dur
+      });
+    }
+
+    function spawnClimateBurst(simM) {
+      if (climateBursts.length >= MAX_CLIM_BURSTS) climateBursts.shift();
+      var isMonsoon = (simM >= 5 && simM <= 8);
+      var totW = 0;
+      for (var i = 0; i < CLIMATE_DISASTER_ZONES.length; i++) {
+        totW += CLIMATE_DISASTER_ZONES[i].w * (CLIMATE_DISASTER_ZONES[i].monsoon && isMonsoon ? 2.4 : 1.0);
+      }
+      var u = Math.random() * totW, acc = 0, z = CLIMATE_DISASTER_ZONES[0];
+      for (var j = 0; j < CLIMATE_DISASTER_ZONES.length; j++) {
+        acc += CLIMATE_DISASTER_ZONES[j].w * (CLIMATE_DISASTER_ZONES[j].monsoon && isMonsoon ? 2.4 : 1.0);
+        if (u <= acc) { z = CLIMATE_DISASTER_ZONES[j]; break; }
+      }
+      var lat = z.lat + (Math.random() - 0.5) * z.sLat * 1.5;
+      var lon = normalizeLon(z.lon + (Math.random() - 0.5) * z.sLon * 1.5);
+      var ang = Math.random() * Math.PI * 2;
+      var distX = (0.006 + Math.random() * 0.012) * Math.cos(ang);
+      var distY = (0.008 + Math.random() * 0.014) * Math.sin(ang);
+      var returnFrac = 0.35 + Math.random() * 0.45; // partial return or permanent resettlement
+      climateBursts.push({
+        x0: (lon + 180) / 360, y0: latToMercY(lat),
+        dx: distX, dy: distY, ret: returnFrac,
+        age: 0, dur: 4.5 + Math.random() * 2.5
+      });
+    }
+
+    function spawnUrbanDrift(simM, preFrac) {
+      if (urbanDrifts.length >= MAX_URBAN_DRIFT) urbanDrifts.shift();
+      var isMonsoon = (simM >= 5 && simM <= 8);
+      var totW = 0;
+      for (var i = 0; i < MEGACITIES_33.length; i++) {
+        var mc = MEGACITIES_33[i];
+        var mBoost = (isMonsoon && mc.lon >= 65 && mc.lon <= 125 && mc.lat >= 5 && mc.lat <= 32) ? 1.6 : 1.0;
+        totW += mc.m * mBoost;
+      }
+      var u = Math.random() * totW, acc = 0, city = MEGACITIES_33[0];
+      for (var j = 0; j < MEGACITIES_33.length; j++) {
+        var mc2 = MEGACITIES_33[j];
+        var mBoost2 = (isMonsoon && mc2.lon >= 65 && mc2.lon <= 125 && mc2.lat >= 5 && mc2.lat <= 32) ? 1.6 : 1.0;
+        acc += mc2.m * mBoost2;
+        if (u <= acc) { city = mc2; break; }
+      }
+      var ang = Math.random() * Math.PI * 2;
+      var rad = 0.007 + Math.random() * 0.014;
+      var dur = 3.8 + Math.random() * 3.0;
+      urbanDrifts.push({
+        x0: (city.x + Math.cos(ang) * rad + 1) % 1,
+        y0: Math.max(0.05, Math.min(0.95, city.y + Math.sin(ang) * rad * 1.25)),
+        x1: city.x, y1: city.y,
+        age: preFrac ? preFrac * dur : 0, dur: dur
+      });
+    }
+
+    var initSimM = Math.floor(simMonthFloat) % 12;
+    for (var pma = 0; pma < (isMobileDevice ? 24 : 44); pma++) spawnMigrationArc(initSimM, Math.random() * 0.92);
+    for (var pud = 0; pud < (isMobileDevice ? 28 : 52); pud++) spawnUrbanDrift(initSimM, Math.random() * 0.92);
     var sessionSec = 0, sessionBorn = 0, sessionDied = 0, sessionHomicides = 0, sessionConflict = 0, sessionHunger = 0, sessionHate = 0, sessionViolenceFloat = 0;
     var elapsed = 0, paused = false, kioskMode = false, sphereMode = false, userMutedAudio = false, timeMode = 'realtime', emberMode = 'always', guiVisible = false, hudHovered = false, notesOpen = false, guiIdleTimer = null, kioskToastTimer = null;
     // 3D Sphere Globe state (toggled via Space bar, transparent with distance fog & fluid 4.2s 3D folding morph)
@@ -4049,7 +4578,78 @@
       if (setRecHate) setRecHate.textContent = sessionHate.toLocaleString();
       if (setRecViolence) setRecViolence.textContent = Math.floor(sessionViolenceFloat).toLocaleString();
     }
-    var metaUtc = document.getElementById('meta-utc'), metaLon = document.getElementById('meta-lon'), metaDecl = document.getElementById('meta-decl');
+    var metaSim = document.getElementById('meta-sim'), metaUtc = document.getElementById('meta-utc'), metaLon = document.getElementById('meta-lon'), metaDecl = document.getElementById('meta-decl');
+    var ctPanel = document.getElementById('country-telemetry'), ctName = document.getElementById('ct-name'), ctDate = document.getElementById('ct-date');
+    var ctPop = document.getElementById('ct-pop'), ctNet = document.getElementById('ct-net'), ctIn = document.getElementById('ct-in'), ctOut = document.getElementById('ct-out');
+    var ctIdp = document.getElementById('ct-idp'), ctTopIn = document.getElementById('ct-top-in'), ctTopOut = document.getElementById('ct-top-out');
+
+    function fmtCompactPop(n) {
+      var abs = Math.abs(n);
+      if (abs >= 1e9) return (n / 1e9).toFixed(2) + 'B';
+      if (abs >= 1e6) return (n / 1e6).toFixed(abs >= 1e8 ? 1 : 2) + 'M';
+      if (abs >= 1e3) return (n / 1e3).toFixed(abs >= 1e5 ? 0 : 1) + 'K';
+      return String(Math.round(n));
+    }
+
+    function fmtSimDate() {
+      var mTot = Math.floor(simMonthFloat);
+      return SIM_MONTH_NAMES[((mTot % 12) + 12) % 12] + ' ' + Math.floor(mTot / 12);
+    }
+
+    var lastTelemetryMs = -1000;
+    function updateCountryTelemetry(nowMs) {
+      if (!ctPanel) return;
+      if (ritualActive || notesOpen || lensAlpha <= 0.18 || width <= 0 || height <= 0) {
+        ctPanel.classList.remove('show');
+        ctPanel.setAttribute('aria-hidden', 'true');
+        return;
+      }
+      var mapPt = unprojectScreenToMap(lensX, lensY);
+      if (!mapPt) {
+        ctPanel.classList.remove('show');
+        ctPanel.setAttribute('aria-hidden', 'true');
+        return;
+      }
+      var lat = mercYToLat(mapPt.y), lon = mapPt.x * 360 - 180;
+      var c = findCountryAt(lat, lon);
+      if (!c) {
+        ctPanel.classList.remove('show');
+        ctPanel.setAttribute('aria-hidden', 'true');
+        return;
+      }
+      // Position unobtrusively next to Witness Aperture reticle (auto-flipping inside viewport)
+      var pw = 256, ph = 186;
+      if (isMobileDevice && window.innerWidth < 640) {
+        ctPanel.style.left = Math.max(10, Math.round((window.innerWidth - pw) * 0.5)) + 'px';
+        ctPanel.style.top = Math.max(60, window.innerHeight - ph - 26) + 'px';
+      } else {
+        var ax = mapLeft + lensX * width, ay = mapTop + lensY * height;
+        var leftPx = ax + 104;
+        if (leftPx + pw > window.innerWidth - 14) leftPx = ax - pw - 104;
+        leftPx = Math.max(14, Math.min(window.innerWidth - pw - 14, leftPx));
+        var topPx = ay - ph * 0.5;
+        topPx = Math.max(58, Math.min(window.innerHeight - ph - 36, topPx));
+        ctPanel.style.left = Math.round(leftPx) + 'px';
+        ctPanel.style.top = Math.round(topPx) + 'px';
+      }
+      ctPanel.classList.add('show');
+      ctPanel.setAttribute('aria-hidden', 'false');
+      if (nowMs - lastTelemetryMs < 120) return;
+      lastTelemetryMs = nowMs;
+      var netMo = c.curInMo - c.curOutMo;
+      var netRate1k = (netMo * 12 / Math.max(1, c.pop)) * 1000;
+      var totIdp = c.idpConflict + c.idpClimate;
+      ctName.textContent = c.name.toUpperCase();
+      ctDate.textContent = fmtSimDate();
+      ctPop.textContent = fmtCompactPop(c.pop);
+      ctIn.textContent = '+' + fmtCompactPop(c.curInMo);
+      ctOut.textContent = '-' + fmtCompactPop(c.curOutMo);
+      ctNet.textContent = (netRate1k >= 0 ? '+' : '') + netRate1k.toFixed(1) + ' / 1K';
+      ctNet.className = 'ct-val ' + (netRate1k >= 0 ? 'pos' : 'neg');
+      ctIdp.textContent = totIdp >= 1000 ? fmtCompactPop(totIdp) : '—';
+      ctTopIn.textContent = c.topIn;
+      ctTopOut.textContent = c.topOut;
+    }
 
     function syncUi() {
       var showGui = !kioskMode && !ritualActive && (guiVisible || notesOpen);
@@ -4246,6 +4846,67 @@
       var dt = Math.max(0, Math.min(0.25, dtRaw));
       if (dt === 0) return;
       elapsed += dt;
+
+      // Advance 1s = 1 month simulated demographic clock & update all countries' live populations + seasonal inflows/outflows
+      if (!ritualHeld) {
+        simMonthFloat += dt;
+        var simM = ((Math.floor(simMonthFloat) % 12) + 12) % 12;
+        var isNhLab = (simM >= 4 && simM <= 9);
+        var isMon = (simM >= 5 && simM <= 8);
+        var isWin = (simM >= 10 || simM <= 2);
+        var popAcc = 0;
+        for (var ci = 0; ci < COUNTRIES_2026.length; ci++) {
+          var ct = COUNTRIES_2026[ci];
+          var inMult = 1.0, outMult = 1.0;
+          if (ct.region === 'nam' || ct.region === 'eur') {
+            inMult = isNhLab ? 1.24 : isWin ? 1.08 : 0.88;
+            outMult = isWin ? 1.18 : 0.92;
+          } else if (ct.region === 'sas' || ct.region === 'sea') {
+            outMult = isMon ? 1.32 : 0.90;
+            inMult = isWin ? 1.16 : 0.94;
+          } else if (ct.region === 'sam' || ct.region === 'oce') {
+            inMult = isWin ? 1.26 : 0.88;
+          } else if (ct.region === 'cas' || ct.region === 'eeur') {
+            outMult = isNhLab ? 1.30 : 0.86;
+          } else if (ct.region === 'ssa') {
+            var transW = 1.0 + 0.22 * Math.sin(((simM - 5) / 12) * Math.PI * 2);
+            inMult = transW; outMult = transW;
+          }
+          ct.curInMo = ct.baseInMo * inMult;
+          ct.curOutMo = ct.baseOutMo * outMult;
+          ct.pop = Math.max(1e5, ct.pop + (ct.birthMo - ct.deathMo + ct.curInMo - ct.curOutMo) * dt);
+          popAcc += ct.pop;
+        }
+        globalSimPop = popAcc;
+
+        nextMigArc -= dt;
+        while (nextMigArc <= 0) {
+          spawnMigrationArc(simM, 0);
+          nextMigArc += (isMobileDevice ? 0.14 : 0.075) + Math.random() * 0.07;
+        }
+        nextClimBurst -= dt;
+        while (nextClimBurst <= 0) {
+          spawnClimateBurst(simM);
+          nextClimBurst += (isMon ? 0.42 : 0.85) + Math.random() * 0.6;
+        }
+        nextUrbanDrift -= dt;
+        while (nextUrbanDrift <= 0) {
+          spawnUrbanDrift(simM, 0);
+          nextUrbanDrift += (isMobileDevice ? 0.11 : 0.06) + Math.random() * 0.06;
+        }
+      }
+      for (var mai = migrationArcs.length - 1; mai >= 0; mai--) {
+        migrationArcs[mai].age += dt;
+        if (migrationArcs[mai].age >= migrationArcs[mai].dur) migrationArcs.splice(mai, 1);
+      }
+      for (var cbi = climateBursts.length - 1; cbi >= 0; cbi--) {
+        climateBursts[cbi].age += dt;
+        if (climateBursts[cbi].age >= climateBursts[cbi].dur) climateBursts.splice(cbi, 1);
+      }
+      for (var udi = urbanDrifts.length - 1; udi >= 0; udi--) {
+        urbanDrifts[udi].age += dt;
+        if (urbanDrifts[udi].age >= urbanDrifts[udi].dur) urbanDrifts.splice(udi, 1);
+      }
 
       for (var i = points.length - 1; i >= 0; i--) {
         var p = points[i];
@@ -4544,6 +5205,74 @@
         ctx.restore();
       }
 
+      // Global bilateral cross-border migration arcs (curved streams across all countries + seasonal waves)
+      if (migrationArcs.length > 0) {
+        ctx.save();
+        for (var mai2 = 0; mai2 < migrationArcs.length; mai2++) {
+          var ma = migrationArcs[mai2];
+          var mt = Math.min(1, ma.age / ma.dur);
+          var mEnv = (mt < 0.12 ? mt / 0.12 : Math.pow(1 - (mt - 0.12) / 0.88, 1.15));
+          var mx = (ma.x0 + ma.dx * mt + 1.0) % 1.0;
+          var my = Math.max(0.03, Math.min(0.97, ma.y0 + ma.dy * mt + 4.0 * mt * (1.0 - mt) * ma.arch));
+          var prM = projectMapToScreen(mx, my, 4.0 * mt * (1.0 - mt) * 0.045);
+          var mA = mEnv * 0.72 * prM.vis;
+          if (mA <= 0.01) continue;
+          // Subtle short curved wake segment behind moving migrant cluster
+          var mtPrev = Math.max(0, mt - 0.045);
+          var mxP = (ma.x0 + ma.dx * mtPrev + 1.0) % 1.0;
+          var myP = Math.max(0.03, Math.min(0.97, ma.y0 + ma.dy * mtPrev + 4.0 * mtPrev * (1.0 - mtPrev) * ma.arch));
+          var prMP = projectMapToScreen(mxP, myP, 4.0 * mtPrev * (1.0 - mtPrev) * 0.045);
+          if (Math.abs(prM.px - prMP.px) < width * 0.35) {
+            ctx.strokeStyle = 'rgba(220,232,250,' + (mA * 0.24).toFixed(3) + ')';
+            ctx.lineWidth = 0.65;
+            ctx.beginPath(); ctx.moveTo(prMP.px, prMP.py); ctx.lineTo(prM.px, prM.py); ctx.stroke();
+          }
+          ctx.fillStyle = 'rgba(244,248,255,' + mA.toFixed(3) + ')';
+          ctx.fillRect(Math.round(prM.px), Math.round(prM.py), 1, 1);
+        }
+        ctx.restore();
+      }
+
+      // Climate & Disaster Internal Displacement episodic bursts (~13.6M/yr: outward surge -> partial return/resettlement)
+      if (climateBursts.length > 0) {
+        ctx.save();
+        for (var cbi2 = 0; cbi2 < climateBursts.length; cbi2++) {
+          var cb = climateBursts[cbi2];
+          var ct = Math.min(1, cb.age / cb.dur);
+          var dispF = ct < 0.55 ? smootherstep(0, 0.55, ct) : (1.0 - smootherstep(0.55, 1.0, ct) * cb.ret);
+          var cEnv = (ct < 0.12 ? ct / 0.12 : Math.pow(1 - (ct - 0.12) / 0.88, 1.2));
+          var cx = (cb.x0 + cb.dx * dispF + 1.0) % 1.0;
+          var cy = Math.max(0.03, Math.min(0.97, cb.y0 + cb.dy * dispF));
+          var prC = projectMapToScreen(cx, cy);
+          var cA = cEnv * 0.65 * prC.vis;
+          if (cA <= 0.01) continue;
+          ctx.fillStyle = 'rgba(216,226,238,' + cA.toFixed(3) + ')';
+          ctx.fillRect(Math.round(prC.px), Math.round(prC.py), 1, 1);
+        }
+        ctx.restore();
+      }
+
+      // 33 Global Megacities continuous radial inward urbanization drift
+      if (urbanDrifts.length > 0) {
+        ctx.save();
+        for (var udi2 = 0; udi2 < urbanDrifts.length; udi2++) {
+          var ud = urbanDrifts[udi2];
+          var ut = Math.min(1, ud.age / ud.dur);
+          var uEase = ut * ut * (3 - 2 * ut);
+          var uEnv = Math.sin(ut * Math.PI) * 0.58;
+          var udx = ud.x1 - ud.x0;
+          if (udx > 0.5) udx -= 1.0; else if (udx < -0.5) udx += 1.0;
+          var ux = (ud.x0 + udx * uEase + 1.0) % 1.0;
+          var uy = ud.y0 + (ud.y1 - ud.y0) * uEase;
+          var prU = projectMapToScreen(ux, uy);
+          var uA = uEnv * prU.vis;
+          if (uA <= 0.01) continue;
+          ctx.fillStyle = 'rgba(248,250,255,' + uA.toFixed(3) + ')';
+          ctx.fillRect(Math.round(prU.px), Math.round(prU.py), 1, 1);
+        }
+        ctx.restore();
+      }
+
       if (ghostScars.length > 0) {
         ctx.save();
         ctx.lineWidth = 0.85;
@@ -4824,9 +5553,11 @@
       audio.setWealthFocus(curWealthFocus);
 
       drawWitnessLens();
+      updateCountryTelemetry(nowMs);
 
       if (nowMs - lastHudMs >= 1000) {
         lastHudMs = nowMs;
+        if (metaSim) metaSim.textContent = fmtSimDate() + ' · ' + (globalSimPop / 1e9).toFixed(2) + 'B';
         metaUtc.textContent = pad2(nowDate.getUTCHours()) + ':' + pad2(nowDate.getUTCMinutes()) + ':' + pad2(nowDate.getUTCSeconds()) + ' UTC';
         metaLon.textContent = 'SOLAR NOON ' + fmtLon(solar.subsolarLonDeg);
         metaDecl.textContent = 'DECL ' + (solar.declinationDeg >= 0 ? '+' : '-') + Math.abs(solar.declinationDeg).toFixed(1) + '°';
