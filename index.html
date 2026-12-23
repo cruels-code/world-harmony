@@ -193,6 +193,29 @@
       display: flex;
       align-items: flex-start;
       gap: 10px;
+      padding: 5px 6px;
+      margin: -5px -6px;
+      border: 1px solid transparent;
+      transition: border-color 180ms ease, background-color 180ms ease;
+    }
+
+    .legend-item[data-sound] {
+      cursor: pointer;
+    }
+
+    .legend-item[data-sound]:hover {
+      border-color: rgba(255, 255, 255, 0.22);
+      background: rgba(255, 255, 255, 0.04);
+    }
+
+    .legend-item[data-sound]:focus-visible {
+      outline: 1px solid #ffffff;
+      outline-offset: 1px;
+    }
+
+    .legend-item.playing {
+      border-color: rgba(255, 255, 255, 0.65);
+      background: rgba(255, 255, 255, 0.09);
     }
 
     .legend-icon {
@@ -508,9 +531,9 @@
       </div>
       <div class="dialog-body">
         <div class="dialog-section" style="border-top: none; padding-top: 0;" aria-label="Visual legend">
-          <div class="legend-title">[VISUAL LEGEND]</div>
+          <div class="legend-title">[VISUAL LEGEND · CLICK SYMBOL TO HEAR INSTRUMENT]</div>
           <div class="legend-grid">
-            <div class="legend-item">
+            <div class="legend-item" data-sound="birth" role="button" tabindex="0">
               <svg class="legend-icon" viewBox="0 0 24 24" aria-hidden="true">
                 <circle cx="12" cy="12" r="8.5" fill="none" stroke="rgba(255,255,255,0.65)" stroke-width="1"/>
                 <line x1="12" y1="6.5" x2="12" y2="17.5" stroke="#ffffff" stroke-width="1"/>
@@ -522,7 +545,7 @@
                 <span class="legend-desc">Outward ring &amp; plucked note (~4.18/s)</span>
               </div>
             </div>
-            <div class="legend-item">
+            <div class="legend-item" data-sound="unopened-birth" role="button" tabindex="0">
               <svg class="legend-icon" viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M12 4 A8 8 0 0 1 19.6 14.5" fill="none" stroke="rgba(224,230,242,0.82)" stroke-width="1.05" stroke-linecap="round"/>
                 <circle cx="12" cy="12" r="1.4" fill="rgba(235,240,250,0.85)"/>
@@ -532,7 +555,7 @@
                 <span class="legend-desc">Incomplete birth ring — out-of-school rate (UNESCO)</span>
               </div>
             </div>
-            <div class="legend-item">
+            <div class="legend-item" data-sound="death" role="button" tabindex="0">
               <svg class="legend-icon" viewBox="0 0 24 24" aria-hidden="true">
                 <circle cx="12" cy="12" r="7.5" fill="none" stroke="rgba(200,206,216,0.72)" stroke-width="1" stroke-dasharray="2.5 2"/>
                 <circle cx="12" cy="12" r="1.5" fill="rgba(215,220,228,0.85)"/>
@@ -542,7 +565,7 @@
                 <span class="legend-desc">Collapsing ring &amp; reversed bass (~2.0/s)</span>
               </div>
             </div>
-            <div class="legend-item">
+            <div class="legend-item" data-sound="child" role="button" tabindex="0">
               <svg class="legend-icon" viewBox="0 0 24 24" aria-hidden="true">
                 <circle cx="12" cy="12" r="5.5" fill="none" stroke="rgba(244,248,255,0.85)" stroke-width="0.9"/>
                 <line x1="12" y1="7.5" x2="12" y2="16.5" stroke="rgba(255,255,255,0.75)" stroke-width="0.7"/>
@@ -554,7 +577,7 @@
                 <span class="legend-desc">Subtle white onset flash &amp; fragile hollow ring</span>
               </div>
             </div>
-            <div class="legend-item">
+            <div class="legend-item" data-sound="full-life" role="button" tabindex="0">
               <svg class="legend-icon" viewBox="0 0 24 24" aria-hidden="true">
                 <circle cx="12" cy="12" r="9.5" fill="none" stroke="rgba(255,255,255,0.55)" stroke-width="1"/>
                 <circle cx="12" cy="12" r="5.5" fill="none" stroke="#ffffff" stroke-width="1.15"/>
@@ -565,7 +588,7 @@
                 <span class="legend-desc">Double ring (inward + outward) &amp; bowed strings</span>
               </div>
             </div>
-            <div class="legend-item">
+            <div class="legend-item" data-sound="war" role="button" tabindex="0">
               <svg class="legend-icon" viewBox="0 0 24 24" aria-hidden="true">
                 <circle cx="12" cy="12" r="9" fill="none" stroke="rgba(255,42,42,0.85)" stroke-width="1.2"/>
                 <line x1="7.5" y1="7.5" x2="16.5" y2="16.5" stroke="#ff2e2a" stroke-width="1.35"/>
@@ -576,7 +599,7 @@
                 <span class="legend-desc">Bright red scar, rings &amp; harmonic dip</span>
               </div>
             </div>
-            <div class="legend-item">
+            <div class="legend-item" data-sound="violence" role="button" tabindex="0">
               <svg class="legend-icon" viewBox="0 0 24 24" aria-hidden="true">
                 <circle cx="8" cy="14" r="1.4" fill="rgba(235,42,42,0.85)"/>
                 <circle cx="15" cy="9" r="1.1" fill="rgba(235,42,42,0.55)"/>
@@ -588,7 +611,7 @@
                 <span class="legend-desc">Real-time geolocated acts of violence (non-fatal)</span>
               </div>
             </div>
-            <div class="legend-item">
+            <div class="legend-item" data-sound="hunger" role="button" tabindex="0">
               <svg class="legend-icon" viewBox="0 0 24 24" aria-hidden="true">
                 <circle cx="12" cy="11" r="7.5" fill="none" stroke="rgba(186,182,172,0.82)" stroke-width="1.05" stroke-dasharray="3.2 6.2"/>
                 <line x1="12" y1="11" x2="12" y2="17" stroke="rgba(166,162,154,0.42)" stroke-width="0.7"/>
@@ -599,7 +622,7 @@
                 <span class="legend-desc">Rotating dashed ash ring &amp; sinking mote (~17/min, FAO/WFP)</span>
               </div>
             </div>
-            <div class="legend-item">
+            <div class="legend-item" data-sound="hate" role="button" tabindex="0">
               <svg class="legend-icon" viewBox="0 0 24 24" aria-hidden="true">
                 <circle cx="12" cy="12" r="8.5" fill="none" stroke="rgba(255,44,40,0.68)" stroke-width="0.95"/>
                 <circle cx="12" cy="12" r="5" fill="rgba(255,48,42,0.22)"/>
@@ -635,7 +658,7 @@
                 <span class="legend-desc">Individual 1px streams along 42 UNHCR/IOM overland routes</span>
               </div>
             </div>
-            <div class="legend-item">
+            <div class="legend-item" data-sound="wealth" role="button" tabindex="0">
               <svg class="legend-icon" viewBox="0 0 24 24" aria-hidden="true">
                 <circle cx="12" cy="15" r="5" fill="none" stroke="rgba(235,244,255,0.75)" stroke-width="0.9"/>
                 <line x1="12" y1="15" x2="12" y2="4" stroke="#f0f6ff" stroke-width="1.15"/>
@@ -3487,6 +3510,47 @@
         return Promise.resolve(finishEnable());
       },
       disable: function () { this.enabled = false; this.syncGain(); },
+      // Audition an individual assigned instrument when clicking a symbol in the Visual Legend
+      preview: function (kind) {
+        var self = this;
+        var fire = function () {
+          if (!self.ctx || self.ctx.state !== 'running' || self.birthBufs.length === 0) return;
+          var now = self.ctx.currentTime + 0.01;
+          var relNow = Math.max(0, now - self.clockOrigin);
+          var st = self.getSongState(relNow);
+          var cIdx = st.chordIdx, pal = st.pal;
+          if (kind === 'birth') {
+            var bI = pal.strong[Math.min(pal.strong.length - 1, 2)] || 10;
+            if (self.birthBufs[bI]) self.playVoice(self.birthBufs[bI], now, 1.05, 0, 0.52, 0.55, 0, 'births', 0.35, 0.28, 0.96);
+          } else if (kind === 'unopened-birth') {
+            var uI = pal.strong[Math.min(pal.strong.length - 1, 1)] || 8;
+            if (self.birthBufs[uI]) self.playVoice(self.birthBufs[uI], now, 1.05, 0, 0.45, 0.48, 0, 'births', 0.35, 0.08, 0.18);
+          } else if (kind === 'death') {
+            var dI = pal.bass[0] || 0;
+            if (self.deathBufs[dI]) self.playVoice(self.deathBufs[dI], now, 1.05, 0, 0.25, 0.45, 0, 'deaths', 0.35);
+          } else if (kind === 'child') {
+            if (self.childBufs[cIdx]) self.playVoice(self.childBufs[cIdx], now, 1.0, 0, 0.38, 0.55, 0, 'deaths', 0.35);
+          } else if (kind === 'full-life') {
+            if (self.stringBufs[cIdx]) self.playVoice(self.stringBufs[cIdx], now, 1.05, 0, 0.32, 0.92, 0, 'strings', 0.35, 0.42);
+          } else if (kind === 'war') {
+            if (self.warBufs[cIdx]) self.playVoice(self.warBufs[cIdx], now, 1.05, 0, 0.24, 0.52, 0, 'deaths', 0.35);
+          } else if (kind === 'violence') {
+            if (self.fracBufs[cIdx]) self.playVoice(self.fracBufs[cIdx], now, 1.0, 0, 0.18, 0.20, 0, 'deaths', 0.35);
+          } else if (kind === 'hunger') {
+            if (self.hungerBufs[cIdx]) self.playVoice(self.hungerBufs[cIdx], now, 1.0, 0, 0.32, 0.60, 0, 'deaths', 0.35);
+          } else if (kind === 'hate') {
+            if (self.hateBufs[cIdx]) self.playVoice(self.hateBufs[cIdx], now, 1.0, 0, 0.20, 0.28, 0, 'deaths', 0.35);
+          } else if (kind === 'wealth') {
+            var wI = pal.strong[pal.strong.length - 1] || 13;
+            if (self.birthBufs[wI]) self.playVoice(self.birthBufs[wI], now, 0.85, 0, 0.45, 0.70, 1200, 'player', 0, 0.95);
+          }
+        };
+        if (!this.enabled || !this.ctx || this.ctx.state !== 'running') {
+          this.enable().then(function (ok) { if (ok) { fire(); } });
+        } else {
+          fire();
+        }
+      },
       ping: function (type, xNorm, _toneIndex, focusBoost, deathCat, eduIdx) {
         if (!this.enabled || this.paused || !this.windowFocused || !this.ctx || this.ctx.state !== 'running') return;
         if (this.birthBufs.length === 0) return;
@@ -4072,6 +4136,26 @@
     btnNotes.addEventListener('click', function () { notesOpen = !notesOpen; if (!notesOpen && isMobileDevice) scheduleGuiHide(); syncUi(); });
     btnCloseNotes.addEventListener('click', function () { notesOpen = false; if (isMobileDevice) scheduleGuiHide(); syncUi(); });
     notesDialog.addEventListener('click', function (e) { if (e.target === notesDialog) { notesOpen = false; if (isMobileDevice) scheduleGuiHide(); syncUi(); } });
+    // Audition assigned instruments when clicking or pressing Enter/Space on Visual Legend symbols
+    var legendItems = notesDialog.querySelectorAll('.legend-item[data-sound]');
+    for (var li = 0; li < legendItems.length; li++) {
+      (function (el) {
+        var triggerLegendSound = function (e) {
+          if (e) e.stopPropagation();
+          var snd = el.getAttribute('data-sound');
+          if (!snd) return;
+          userMutedAudio = false;
+          audio.preview(snd);
+          el.classList.add('playing');
+          clearTimeout(el._playT);
+          el._playT = setTimeout(function () { el.classList.remove('playing'); }, 480);
+        };
+        el.addEventListener('click', triggerLegendSound);
+        el.addEventListener('keydown', function (e) {
+          if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); triggerLegendSound(e); }
+        });
+      })(legendItems[li]);
+    }
     window.addEventListener('keydown', function (e) {
       if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
       if (ritualActive) return;
