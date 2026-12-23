@@ -5854,7 +5854,7 @@
         if (backdropCanvas) ctx.drawImage(backdropCanvas, 0, 0, width, height);
       }
 
-      // Displacement & refugee corridors: crisp 1x1 pixel individuals traveling real UNHCR/IOM overland routes
+      // Displacement & refugee corridors: crisp 1x1 pixel red individuals traveling real UNHCR/IOM overland routes
       if (displacedTrails.length > 0) {
         ctx.save();
         for (var tri = 0; tri < displacedTrails.length; tri++) {
@@ -5862,15 +5862,15 @@
           var trP = Math.min(1, trD.age / trD.dur);
           var trEnv = (trP < 0.10 ? trP / 0.10 : Math.pow(1 - (trP - 0.10) / 0.90, 1.25));
           var prHead = projectMapToScreen(trD.x, trD.y);
-          var trA = trEnv * 0.92 * prHead.vis;
+          var trA = trEnv * 0.95 * prHead.vis;
           if (trA <= 0.01) continue;
-          ctx.fillStyle = 'rgba(255,255,255,' + Math.min(1, trA).toFixed(3) + ')';
+          ctx.fillStyle = 'rgba(255,54,48,' + Math.min(1, trA).toFixed(3) + ')';
           ctx.fillRect(Math.round(prHead.px), Math.round(prHead.py), 1, 1);
         }
         ctx.restore();
       }
 
-      // Global bilateral cross-border migration arcs (curved streams across all countries + seasonal waves)
+      // Global bilateral cross-border immigration corridors (red 1x1 pixel streams across all countries + seasonal waves)
       if (migrationArcs.length > 0) {
         ctx.save();
         for (var mai2 = 0; mai2 < migrationArcs.length; mai2++) {
@@ -5880,19 +5880,19 @@
           var mx = (ma.x0 + ma.dx * mt + 1.0) % 1.0;
           var my = Math.max(0.03, Math.min(0.97, ma.y0 + ma.dy * mt + 4.0 * mt * (1.0 - mt) * ma.arch));
           var prM = projectMapToScreen(mx, my, 4.0 * mt * (1.0 - mt) * 0.045);
-          var mA = mEnv * 0.72 * prM.vis;
+          var mA = mEnv * 0.85 * prM.vis;
           if (mA <= 0.01) continue;
-          // Subtle short curved wake segment behind moving migrant cluster
+          // Subtle short curved crimson wake segment behind moving migrant
           var mtPrev = Math.max(0, mt - 0.045);
           var mxP = (ma.x0 + ma.dx * mtPrev + 1.0) % 1.0;
           var myP = Math.max(0.03, Math.min(0.97, ma.y0 + ma.dy * mtPrev + 4.0 * mtPrev * (1.0 - mtPrev) * ma.arch));
           var prMP = projectMapToScreen(mxP, myP, 4.0 * mtPrev * (1.0 - mtPrev) * 0.045);
           if (Math.abs(prM.px - prMP.px) < width * 0.35) {
-            ctx.strokeStyle = 'rgba(220,232,250,' + (mA * 0.24).toFixed(3) + ')';
+            ctx.strokeStyle = 'rgba(255,48,42,' + (mA * 0.28).toFixed(3) + ')';
             ctx.lineWidth = 0.65;
             ctx.beginPath(); ctx.moveTo(prMP.px, prMP.py); ctx.lineTo(prM.px, prM.py); ctx.stroke();
           }
-          ctx.fillStyle = 'rgba(244,248,255,' + mA.toFixed(3) + ')';
+          ctx.fillStyle = 'rgba(255,58,52,' + Math.min(1, mA).toFixed(3) + ')';
           ctx.fillRect(Math.round(prM.px), Math.round(prM.py), 1, 1);
         }
         ctx.restore();
