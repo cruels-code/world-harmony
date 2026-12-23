@@ -627,7 +627,8 @@
       <div class="ct-cell"><span class="ct-lbl">NET MIGRATION</span><span id="ct-net" class="ct-val">0</span></div>
       <div class="ct-cell"><span class="ct-lbl">INFLOWS / MO</span><span id="ct-in" class="ct-val pos">+0</span></div>
       <div class="ct-cell"><span class="ct-lbl">OUTFLOWS / MO</span><span id="ct-out" class="ct-val neg">-0</span></div>
-      <div class="ct-cell" style="grid-column: span 2;"><span class="ct-lbl">INTERNALLY DISPLACED (IDP)</span><span id="ct-idp" class="ct-val idp">0</span></div>
+      <div class="ct-cell"><span class="ct-lbl">DOMESTIC / MO</span><span id="ct-dom" class="ct-val">0</span></div>
+      <div class="ct-cell"><span class="ct-lbl">DISPLACED (IDP)</span><span id="ct-idp" class="ct-val idp">0</span></div>
     </div>
     <div class="ct-corridors">
       <span><b>ORIGINS</b><span id="ct-top-in">—</span></span>
@@ -1291,12 +1292,28 @@
           baseOutMo: c[9] * sOut * 1e3,
           curInMo: c[8] * sIn * 1e3,
           curOutMo: c[9] * sOut * 1e3,
+          baseDomMo: 0, curDomMo: 0,
           idpConflict: Math.round(c[10] * sIC * 1e3),
           idpClimate: Math.round(c[11] * sID * 1e3),
           region: c[12], topIn: c[13], topOut: c[14]
         };
         COUNTRIES_2026.push(obj);
         COUNTRY_BY_CODE[obj.code] = obj;
+      }
+      // Calibrate Routine Domestic & Sub-National Internal Moves (~8.10M/mo = ~2.77x international 2.92M/mo; ~750M-1B internal migrant stock)
+      var domRegRate = { nam: 0.00145, oce: 0.00140, eas: 0.00118, sas: 0.00088, sea: 0.00105, lat: 0.00095, sam: 0.00095, eur: 0.00092, eeur: 0.00082, ssa: 0.00090, mena: 0.00078, cas: 0.00080 };
+      var rawDomSum = 0;
+      for (var di = 0; di < COUNTRIES_2026.length; di++) {
+        var dc = COUNTRIES_2026[di];
+        var mult = dc.code === 'CHN' ? 1.32 : dc.code === 'USA' ? 1.18 : dc.code === 'IND' ? 1.08 : dc.code === 'BRA' ? 1.10 : dc.code === 'GBR' ? 1.12 : dc.code === 'NGA' ? 1.14 : 1.0;
+        dc._rawDom = dc.pop * (domRegRate[dc.region] || 0.0009) * mult;
+        rawDomSum += dc._rawDom;
+      }
+      var sDom = 8.10e6 / rawDomSum; // Exact 8.10M domestic moves/month (2.77x international 2.92M/month)
+      for (var dj = 0; dj < COUNTRIES_2026.length; dj++) {
+        COUNTRIES_2026[dj].baseDomMo = COUNTRIES_2026[dj]._rawDom * sDom;
+        COUNTRIES_2026[dj].curDomMo = COUNTRIES_2026[dj].baseDomMo;
+        delete COUNTRIES_2026[dj]._rawDom;
       }
     })();
 
@@ -1421,6 +1438,105 @@
       MEGACITIES_33[mci].y = latToMercY(MEGACITIES_33[mci].lat);
       MEGA_TOTAL_W += MEGACITIES_33[mci].m;
     }
+
+    // 4B. Routine Domestic & Sub-National Regional Corridors (Province/State-Level Internal Mobility)
+    // [countryCode, oLat, oLon, dLat, dLon, weight, season]
+    // season: 'lunar-ny' (Jan-Feb China Chunyun return surge) | 'monsoon' | 'all'
+    var DOMESTIC_CORRIDORS = [
+      // China: Inland -> Coastal Manufacturing (reverses & surges Jan-Feb for Lunar New Year)
+      ['CHN', 30.6, 104.1, 23.1, 113.3, 1.15, 'lunar-ny'], // Sichuan -> Guangdong (Pearl River Delta)
+      ['CHN', 34.7, 113.6, 31.2, 121.5, 1.05, 'lunar-ny'], // Henan -> Shanghai / Yangtze Delta
+      ['CHN', 31.8, 117.3, 31.2, 121.5, 0.92, 'lunar-ny'], // Anhui -> Shanghai / Zhejiang
+      ['CHN', 28.2, 112.9, 22.5, 114.1, 0.96, 'lunar-ny'], // Hunan -> Shenzhen / Guangdong
+      ['CHN', 22.8, 108.3, 23.1, 113.3, 0.76, 'lunar-ny'], // Guangxi -> Guangzhou / PRD
+      ['CHN', 34.7, 113.6, 39.9, 116.4, 0.78, 'lunar-ny'], // Henan / Hebei -> Beijing-Tianjin
+      ['CHN', 30.6, 104.1, 30.3, 120.2, 0.72, 'lunar-ny'], // Sichuan -> Hangzhou
+      // India: Interstate Labor Corridors (Bihar / UP / Odisha / Rajasthan -> Maharashtra / Delhi / Karnataka / Gujarat)
+      ['IND', 25.6, 85.1, 28.6, 77.2, 1.10, 'all'],        // Bihar -> Delhi NCR
+      ['IND', 26.8, 80.9, 19.1, 72.9, 1.08, 'all'],        // Uttar Pradesh -> Mumbai / Maharashtra
+      ['IND', 25.6, 85.1, 19.1, 72.9, 0.94, 'monsoon'],    // Bihar -> Mumbai / Pune
+      ['IND', 26.8, 80.9, 28.6, 77.2, 0.96, 'all'],        // Uttar Pradesh -> Delhi NCR
+      ['IND', 20.3, 85.8, 12.9, 77.6, 0.74, 'all'],        // Odisha -> Bengaluru (Karnataka)
+      ['IND', 26.9, 75.8, 21.2, 72.8, 0.72, 'all'],        // Rajasthan -> Surat / Ahmedabad (Gujarat)
+      ['IND', 23.2, 77.4, 18.5, 73.9, 0.66, 'all'],        // Madhya Pradesh -> Pune
+      ['IND', 25.6, 85.1, 13.1, 80.3, 0.62, 'all'],        // Bihar -> Chennai
+      // United States: Rust Belt / Northeast / California -> Sunbelt
+      ['USA', 40.7, -74.0, 26.1, -80.2, 0.88, 'all'],      // New York -> Florida
+      ['USA', 41.9, -87.6, 32.8, -96.8, 0.78, 'all'],      // Illinois / Rust Belt -> Texas (Dallas/Austin)
+      ['USA', 42.3, -83.0, 33.7, -84.4, 0.66, 'all'],      // Michigan / Ohio -> Georgia (Atlanta)
+      ['USA', 40.0, -75.2, 35.2, -80.8, 0.68, 'all'],      // Pennsylvania / NE -> North Carolina
+      ['USA', 34.1, -118.2, 33.4, -112.1, 0.76, 'all'],    // California -> Arizona (Phoenix)
+      ['USA', 37.8, -122.4, 30.3, -97.7, 0.72, 'all'],     // Bay Area -> Austin / Texas
+      ['USA', 41.5, -81.7, 36.2, -86.8, 0.56, 'all'],      // Ohio -> Tennessee (Nashville)
+      // United Kingdom: North / Midlands -> London & South East (+ modest regional return)
+      ['GBR', 53.5, -2.2, 51.5, -0.1, 0.58, 'all'],        // Manchester / North West -> London
+      ['GBR', 52.5, -1.9, 51.5, -0.1, 0.52, 'all'],        // Birmingham / Midlands -> London & SE
+      ['GBR', 53.8, -1.5, 51.5, -0.1, 0.44, 'all'],        // Leeds / Yorkshire -> London
+      ['GBR', 55.9, -4.3, 51.5, -0.1, 0.36, 'all'],        // Glasgow / Scotland -> London
+      ['GBR', 51.5, -0.1, 51.5, -2.6, 0.32, 'all'],        // London -> Bristol / South West
+      // Brazil: Northeast -> Southeast & Center-West
+      ['BRA', -8.0, -34.9, -23.5, -46.6, 0.76, 'all'],     // Recife (NE) -> São Paulo (SE)
+      ['BRA', -12.9, -38.5, -22.9, -43.2, 0.64, 'all'],    // Salvador (NE) -> Rio de Janeiro
+      ['BRA', -3.7, -38.5, -15.8, -47.9, 0.52, 'all'],     // Fortaleza (NE) -> Brasília
+      // Sub-Saharan Africa: Rural -> Capital & Coastal Hubs
+      ['NGA', 12.0, 8.5, 6.5, 3.4, 0.84, 'all'],           // Northern Nigeria (Kano) -> Lagos
+      ['NGA', 11.8, 13.1, 9.1, 7.5, 0.62, 'all'],          // NE Nigeria -> Abuja
+      ['ETH', 11.6, 37.4, 9.0, 38.7, 0.64, 'all'],         // Amhara / Rural -> Addis Ababa
+      ['KEN', 0.1, 34.8, -1.3, 36.8, 0.54, 'all'],         // Western Kenya -> Nairobi
+      ['COD', -11.6, 27.5, -4.4, 15.3, 0.60, 'all'],       // Interior DRC -> Kinshasa
+      ['ZAF', -32.3, 28.1, -26.2, 28.0, 0.58, 'all'],      // Eastern Cape -> Johannesburg
+      ['GHA', 9.4, -0.8, 5.6, -0.2, 0.44, 'all'],          // Northern Ghana -> Accra
+      ['TZA', -6.2, 35.7, -6.8, 39.3, 0.48, 'all'],        // Interior Tanzania -> Dar es Salaam
+      // Other Major National Internal Corridors
+      ['IDN', -7.5, 110.4, -6.2, 106.8, 0.78, 'all'],      // Central Java -> Jakarta
+      ['IDN', 3.6, 98.7, -6.2, 106.8, 0.56, 'all'],        // Sumatra -> Jakarta
+      ['MEX', 17.1, -96.7, 19.4, -99.1, 0.66, 'all'],      // Oaxaca / South -> Mexico City
+      ['MEX', 19.2, -96.1, 25.7, -100.3, 0.52, 'all'],     // Veracruz -> Monterrey
+      ['JPN', 38.3, 140.9, 35.7, 139.7, 0.64, 'all'],      // Tohoku -> Tokyo
+      ['JPN', 33.6, 130.4, 34.7, 135.5, 0.50, 'all'],      // Kyushu -> Osaka
+      ['DEU', 51.3, 12.4, 48.1, 11.6, 0.46, 'all'],        // East Germany -> Munich / Bavaria
+      ['FRA', 45.8, 4.8, 48.9, 2.4, 0.44, 'all'],          // Regional France -> Paris
+      ['ITA', 40.8, 14.3, 45.5, 9.2, 0.48, 'all'],         // Southern Italy -> Milan / North
+      ['ESP', 37.4, -6.0, 40.4, -3.7, 0.44, 'all'],        // Andalusia -> Madrid
+      ['RUS', 55.0, 82.9, 55.8, 37.6, 0.62, 'all'],        // Siberia -> Moscow
+      ['TUR', 38.7, 35.5, 41.0, 29.0, 0.58, 'all'],        // Central Anatolia -> Istanbul
+      ['EGY', 25.7, 32.6, 30.0, 31.2, 0.64, 'all'],        // Upper Egypt -> Cairo
+      ['PAK', 30.2, 71.5, 24.9, 67.0, 0.68, 'monsoon'],    // Punjab / Interior -> Karachi
+      ['BGD', 25.7, 89.2, 23.8, 90.4, 0.66, 'monsoon'],    // Northern Bangladesh -> Dhaka
+      ['VNM', 10.0, 105.8, 10.8, 106.7, 0.58, 'monsoon'],  // Mekong Delta -> Ho Chi Minh City
+      ['PHL', 10.3, 123.9, 14.6, 121.0, 0.56, 'monsoon'],  // Visayas -> Metro Manila
+      ['AUS', -31.9, 115.9, -27.5, 153.0, 0.36, 'all'],    // Regional Australia -> Brisbane / East Coast
+      ['CAN', 44.6, -63.6, 43.7, -79.4, 0.42, 'all']       // Atlantic Canada -> Toronto
+    ].map(function (r) {
+      return {
+        code: r[0],
+        x0: (r[2] + 180) / 360, y0: latToMercY(r[1]),
+        x1: (r[4] + 180) / 360, y1: latToMercY(r[3]),
+        w: r[5], season: r[6]
+      };
+    });
+
+    // University & Youth Churn Hubs (Aug-Oct inward matriculation surge, May-Jul outward dispersion to job hubs)
+    var UNIVERSITY_HUBS = [
+      [42.36,-71.06,1.0],[42.28,-83.74,0.8],[30.27,-97.74,0.85],[51.75,-1.26,0.85],[52.20,0.12,0.8],[53.48,-2.24,0.85],
+      [55.95,-3.19,0.75],[48.86,2.35,0.95],[49.40,8.67,0.75],[52.52,13.40,0.85],[44.49,11.34,0.75],[40.42,-3.70,0.8],
+      [39.90,116.41,1.15],[31.23,121.47,1.05],[30.59,114.30,1.05],[32.06,118.80,0.95],[28.61,77.21,1.1],[12.97,77.59,1.0],
+      [18.52,73.86,0.95],[35.68,139.69,0.95],[35.01,135.77,0.8],[37.57,126.98,0.9],[-33.87,151.21,0.8],[-37.81,144.96,0.85],
+      [43.65,-79.38,0.85],[45.50,-73.57,0.8],[-23.55,-46.63,0.9],[-34.60,-58.38,0.85],[19.43,-99.13,0.9],[30.04,31.24,0.9],
+      [-1.29,36.82,0.8],[6.52,3.38,0.85],[-26.20,28.04,0.8],[41.01,28.97,0.9],[55.76,37.62,0.9],[14.60,120.98,0.85]
+    ].map(function (u) { return { x: (u[1] + 180) / 360, y: latToMercY(u[0]), w: u[2] }; });
+
+    // 44 Fast-Growing Secondary City Hubs (1M-5M regional urban centers absorbing rural-to-urban migration)
+    var SECONDARY_CITIES = [
+      [30.27,-97.74,2.5],[35.78,-78.64,2.2],[36.16,-86.78,2.1],[33.45,-112.07,4.8],[51.45,-2.59,1.6],[53.48,-2.24,2.9],
+      [45.76,4.84,2.3],[39.47,-0.38,1.8],[51.34,12.37,1.4],[50.06,19.94,1.5],[26.91,75.79,4.3],[18.52,73.86,4.9],
+      [21.17,72.83,4.8],[22.72,75.86,3.4],[9.93,76.27,3.1],[11.02,76.96,2.9],[30.57,104.07,4.9],[34.34,108.94,4.8],
+      [30.27,120.15,4.7],[30.59,114.30,4.9],[28.23,112.94,4.5],[31.82,117.23,4.4],[34.75,113.62,4.8],[-6.91,107.62,3.6],
+      [-7.25,112.75,3.9],[3.59,98.67,2.8],[10.32,123.89,3.2],[7.19,125.46,2.4],[16.05,108.21,1.6],[18.79,98.98,1.5],
+      [6.69,-1.62,3.8],[-4.04,39.67,1.8],[-6.79,39.21,4.8],[0.35,32.58,4.1],[-15.39,28.32,3.3],[-1.94,30.06,1.8],
+      [4.05,9.77,4.2],[-8.05,-34.88,4.2],[-25.43,-49.27,3.8],[6.25,-75.56,4.1],[25.69,-100.32,4.8],[20.66,-103.35,4.7],
+      [-27.47,153.03,2.7],[-31.95,115.86,2.3]
+    ].map(function (sc) { return { x: (sc[1] + 180) / 360, y: latToMercY(sc[0]), m: sc[2] }; });
 
     // Climate & Disaster Internal Displacement Hotspots (~13.6M/yr IDMC baseline)
     var CLIMATE_DISASTER_ZONES = [
@@ -4289,11 +4405,65 @@
     var simInitD = new Date();
     var simMonthFloat = Math.max(2026 * 12, simInitD.getUTCFullYear() * 12 + simInitD.getUTCMonth());
     var globalSimPop = 8.30e9;
-    var migrationArcs = [], climateBursts = [], urbanDrifts = [];
+    var migrationArcs = [], domesticFlows = [], climateBursts = [], urbanDrifts = [];
     var MAX_MIG_ARCS = isMobileDevice ? 55 : 110;
+    var MAX_DOM_FLOWS = isMobileDevice ? 145 : 290; // ~2.6x-2.8x international volume so domestic mobility dominates regionally
     var MAX_CLIM_BURSTS = isMobileDevice ? 18 : 36;
-    var MAX_URBAN_DRIFT = isMobileDevice ? 60 : 120;
-    var nextMigArc = 0.05, nextClimBurst = 0.65, nextUrbanDrift = 0.04;
+    var MAX_URBAN_DRIFT = isMobileDevice ? 84 : 168;
+    var nextMigArc = 0.05, nextDomFlow = 0.02, nextClimBurst = 0.65, nextUrbanDrift = 0.03;
+
+    function spawnDomesticFlow(simM, preFrac) {
+      if (domesticFlows.length >= MAX_DOM_FLOWS) domesticFlows.shift();
+      var isLunarNY = (simM === 0 || simM === 1); // Jan-Feb China Chunyun return surge
+      var isUniIn = (simM >= 7 && simM <= 9);     // Aug-Oct university matriculation surge
+      var isUniOut = (simM >= 4 && simM <= 6);    // May-Jul summer dispersion to job hubs
+      var isMonsoon = (simM >= 5 && simM <= 8);
+      var uniProb = isUniIn ? 0.30 : isUniOut ? 0.22 : 0.08;
+      if (Math.random() < uniProb) {
+        var uh = UNIVERSITY_HUBS[Math.floor(Math.random() * UNIVERSITY_HUBS.length)];
+        var ang = Math.random() * Math.PI * 2;
+        var rad = 0.007 + Math.random() * 0.016;
+        var rx = (uh.x + Math.cos(ang) * rad + 1) % 1;
+        var ry = Math.max(0.05, Math.min(0.95, uh.y + Math.sin(ang) * rad * 1.25));
+        var outward = isUniOut || (!isUniIn && Math.random() < 0.4);
+        var x0u = outward ? uh.x : rx, y0u = outward ? uh.y : ry;
+        var x1u = outward ? rx : uh.x, y1u = outward ? ry : uh.y;
+        var dxu = x1u - x0u; if (dxu > 0.5) dxu -= 1.0; else if (dxu < -0.5) dxu += 1.0;
+        var dyu = y1u - y0u;
+        var durU = 2.6 + Math.random() * 2.2;
+        domesticFlows.push({
+          x0: x0u, y0: y0u, dx: dxu, dy: dyu, arch: (Math.random() - 0.5) * 0.008,
+          age: preFrac ? preFrac * durU : 0, dur: durU
+        });
+        return;
+      }
+      var totW = 0;
+      for (var i = 0; i < DOMESTIC_CORRIDORS.length; i++) {
+        var dc = DOMESTIC_CORRIDORS[i];
+        var sw = (dc.season === 'lunar-ny' && isLunarNY) ? 2.2 : (dc.season === 'monsoon' && isMonsoon) ? 1.8 : 1.0;
+        totW += dc.w * sw;
+      }
+      var u = Math.random() * totW, acc = 0, cor = DOMESTIC_CORRIDORS[0];
+      for (var j = 0; j < DOMESTIC_CORRIDORS.length; j++) {
+        var dc2 = DOMESTIC_CORRIDORS[j];
+        var sw2 = (dc2.season === 'lunar-ny' && isLunarNY) ? 2.2 : (dc2.season === 'monsoon' && isMonsoon) ? 1.8 : 1.0;
+        acc += dc2.w * sw2;
+        if (u <= acc) { cor = dc2; break; }
+      }
+      var rev = (cor.season === 'lunar-ny' && isLunarNY);
+      var x0 = (rev ? cor.x1 : cor.x0) + sampleGaussian(Math.random) * 0.0035;
+      var y0 = Math.max(0.05, Math.min(0.95, (rev ? cor.y1 : cor.y0) + sampleGaussian(Math.random) * 0.0045));
+      var x1 = (rev ? cor.x0 : cor.x1) + sampleGaussian(Math.random) * 0.0035;
+      var y1 = Math.max(0.05, Math.min(0.95, (rev ? cor.y0 : cor.y1) + sampleGaussian(Math.random) * 0.0045));
+      var dx = x1 - x0; if (dx > 0.5) dx -= 1.0; else if (dx < -0.5) dx += 1.0;
+      var dy = y1 - y0, dist = Math.hypot(dx, dy);
+      var arch = Math.min(0.025, dist * 0.16) * (Math.random() < 0.5 ? -1 : 1);
+      var dur = 2.4 + Math.min(4.8, dist * 16.0) + Math.random() * 1.2;
+      domesticFlows.push({
+        x0: x0, y0: y0, dx: dx, dy: dy, arch: arch,
+        age: preFrac ? preFrac * dur : 0, dur: dur
+      });
+    }
 
     function spawnMigrationArc(simM, preFrac) {
       if (migrationArcs.length >= MAX_MIG_ARCS) migrationArcs.shift();
@@ -4352,33 +4522,44 @@
     function spawnUrbanDrift(simM, preFrac) {
       if (urbanDrifts.length >= MAX_URBAN_DRIFT) urbanDrifts.shift();
       var isMonsoon = (simM >= 5 && simM <= 8);
-      var totW = 0;
-      for (var i = 0; i < MEGACITIES_33.length; i++) {
-        var mc = MEGACITIES_33[i];
-        var mBoost = (isMonsoon && mc.lon >= 65 && mc.lon <= 125 && mc.lat >= 5 && mc.lat <= 32) ? 1.6 : 1.0;
-        totW += mc.m * mBoost;
-      }
-      var u = Math.random() * totW, acc = 0, city = MEGACITIES_33[0];
-      for (var j = 0; j < MEGACITIES_33.length; j++) {
-        var mc2 = MEGACITIES_33[j];
-        var mBoost2 = (isMonsoon && mc2.lon >= 65 && mc2.lon <= 125 && mc2.lat >= 5 && mc2.lat <= 32) ? 1.6 : 1.0;
-        acc += mc2.m * mBoost2;
-        if (u <= acc) { city = mc2; break; }
+      var rMode = Math.random();
+      var isSuburbanOut = (rMode < 0.24);      // Counter-urbanization & suburban sprawl ring (core -> suburbs)
+      var useSecondary = (!isSuburbanOut && rMode < 0.66); // ~42% of rural-to-urban flows route to fast-growing 1M-5M secondary cities
+      var city;
+      if (useSecondary) {
+        city = SECONDARY_CITIES[Math.floor(Math.random() * SECONDARY_CITIES.length)];
+      } else {
+        var totW = 0;
+        for (var i = 0; i < MEGACITIES_33.length; i++) {
+          var mc = MEGACITIES_33[i];
+          var mBoost = (isMonsoon && mc.lon >= 65 && mc.lon <= 125 && mc.lat >= 5 && mc.lat <= 32) ? 1.6 : 1.0;
+          totW += mc.m * mBoost;
+        }
+        var u = Math.random() * totW, acc = 0; city = MEGACITIES_33[0];
+        for (var j = 0; j < MEGACITIES_33.length; j++) {
+          var mc2 = MEGACITIES_33[j];
+          var mBoost2 = (isMonsoon && mc2.lon >= 65 && mc2.lon <= 125 && mc2.lat >= 5 && mc2.lat <= 32) ? 1.6 : 1.0;
+          acc += mc2.m * mBoost2;
+          if (u <= acc) { city = mc2; break; }
+        }
       }
       var ang = Math.random() * Math.PI * 2;
-      var rad = 0.007 + Math.random() * 0.014;
-      var dur = 3.8 + Math.random() * 3.0;
+      var rad = isSuburbanOut ? (0.004 + Math.random() * 0.008) : (0.007 + Math.random() * 0.014);
+      var rx = (city.x + Math.cos(ang) * rad + 1) % 1;
+      var ry = Math.max(0.05, Math.min(0.95, city.y + Math.sin(ang) * rad * 1.25));
+      var dur = (isSuburbanOut ? 5.2 : 3.6) + Math.random() * 2.8; // Suburban sprawl drifts slightly slower outward
       urbanDrifts.push({
-        x0: (city.x + Math.cos(ang) * rad + 1) % 1,
-        y0: Math.max(0.05, Math.min(0.95, city.y + Math.sin(ang) * rad * 1.25)),
-        x1: city.x, y1: city.y,
+        x0: isSuburbanOut ? city.x : rx, y0: isSuburbanOut ? city.y : ry,
+        x1: isSuburbanOut ? rx : city.x, y1: isSuburbanOut ? ry : city.y,
+        suburb: isSuburbanOut,
         age: preFrac ? preFrac * dur : 0, dur: dur
       });
     }
 
     var initSimM = Math.floor(simMonthFloat) % 12;
     for (var pma = 0; pma < (isMobileDevice ? 24 : 44); pma++) spawnMigrationArc(initSimM, Math.random() * 0.92);
-    for (var pud = 0; pud < (isMobileDevice ? 28 : 52); pud++) spawnUrbanDrift(initSimM, Math.random() * 0.92);
+    for (var pdf = 0; pdf < (isMobileDevice ? 64 : 120); pdf++) spawnDomesticFlow(initSimM, Math.random() * 0.92);
+    for (var pud = 0; pud < (isMobileDevice ? 36 : 70); pud++) spawnUrbanDrift(initSimM, Math.random() * 0.92);
     var sessionSec = 0, sessionBorn = 0, sessionDied = 0, sessionHomicides = 0, sessionConflict = 0, sessionHunger = 0, sessionHate = 0, sessionViolenceFloat = 0;
     var elapsed = 0, paused = false, kioskMode = false, sphereMode = false, userMutedAudio = false, timeMode = 'realtime', emberMode = 'always', guiVisible = false, hudHovered = false, notesOpen = false, guiIdleTimer = null, kioskToastTimer = null;
     // 3D Sphere Globe state (toggled via Space bar, transparent with distance fog & fluid 4.2s 3D folding morph)
@@ -4606,7 +4787,7 @@
     var metaSim = document.getElementById('meta-sim'), metaUtc = document.getElementById('meta-utc'), metaLon = document.getElementById('meta-lon'), metaDecl = document.getElementById('meta-decl');
     var ctPanel = document.getElementById('country-telemetry'), ctName = document.getElementById('ct-name'), ctDate = document.getElementById('ct-date');
     var ctPop = document.getElementById('ct-pop'), ctNet = document.getElementById('ct-net'), ctIn = document.getElementById('ct-in'), ctOut = document.getElementById('ct-out');
-    var ctIdp = document.getElementById('ct-idp'), ctTopIn = document.getElementById('ct-top-in'), ctTopOut = document.getElementById('ct-top-out');
+    var ctDom = document.getElementById('ct-dom'), ctIdp = document.getElementById('ct-idp'), ctTopIn = document.getElementById('ct-top-in'), ctTopOut = document.getElementById('ct-top-out');
 
     function fmtCompactPop(n) {
       var abs = Math.abs(n);
@@ -4671,6 +4852,7 @@
       ctOut.textContent = '-' + fmtCompactPop(c.curOutMo);
       ctNet.textContent = (netRate1k >= 0 ? '+' : '') + netRate1k.toFixed(1) + ' / 1K';
       ctNet.className = 'ct-val ' + (netRate1k >= 0 ? 'pos' : 'neg');
+      if (ctDom) ctDom.textContent = fmtCompactPop(c.curDomMo);
       ctIdp.textContent = totIdp >= 1000 ? fmtCompactPop(totIdp) : '—';
       ctTopIn.textContent = c.topIn;
       ctTopOut.textContent = c.topOut;
@@ -4899,6 +5081,12 @@
           }
           ct.curInMo = ct.baseInMo * inMult;
           ct.curOutMo = ct.baseOutMo * outMult;
+          var domMult = 1.0;
+          if (ct.code === 'CHN' && (simM === 0 || simM === 1)) domMult *= 1.65; // Lunar New Year Chunyun
+          if (simM >= 7 && simM <= 9) domMult *= 1.28;                         // Aug-Oct University & youth churn
+          else if (simM >= 4 && simM <= 6) domMult *= 1.14;                    // May-Jul summer job-hub dispersion
+          if (isMon && (ct.region === 'sas' || ct.region === 'sea')) domMult *= 1.22;
+          ct.curDomMo = ct.baseDomMo * domMult;
           ct.pop = Math.max(1e5, ct.pop + (ct.birthMo - ct.deathMo + ct.curInMo - ct.curOutMo) * dt);
           popAcc += ct.pop;
         }
@@ -4909,6 +5097,11 @@
           spawnMigrationArc(simM, 0);
           nextMigArc += (isMobileDevice ? 0.14 : 0.075) + Math.random() * 0.07;
         }
+        nextDomFlow -= dt;
+        while (nextDomFlow <= 0) {
+          spawnDomesticFlow(simM, 0);
+          nextDomFlow += (isMobileDevice ? 0.052 : 0.027) + Math.random() * 0.024; // ~2.75x international spawn rate
+        }
         nextClimBurst -= dt;
         while (nextClimBurst <= 0) {
           spawnClimateBurst(simM);
@@ -4917,12 +5110,16 @@
         nextUrbanDrift -= dt;
         while (nextUrbanDrift <= 0) {
           spawnUrbanDrift(simM, 0);
-          nextUrbanDrift += (isMobileDevice ? 0.11 : 0.06) + Math.random() * 0.06;
+          nextUrbanDrift += (isMobileDevice ? 0.08 : 0.042) + Math.random() * 0.04;
         }
       }
       for (var mai = migrationArcs.length - 1; mai >= 0; mai--) {
         migrationArcs[mai].age += dt;
         if (migrationArcs[mai].age >= migrationArcs[mai].dur) migrationArcs.splice(mai, 1);
+      }
+      for (var dfi = domesticFlows.length - 1; dfi >= 0; dfi--) {
+        domesticFlows[dfi].age += dt;
+        if (domesticFlows[dfi].age >= domesticFlows[dfi].dur) domesticFlows.splice(dfi, 1);
       }
       for (var cbi = climateBursts.length - 1; cbi >= 0; cbi--) {
         climateBursts[cbi].age += dt;
@@ -5277,14 +5474,32 @@
         ctx.restore();
       }
 
-      // 33 Global Megacities continuous radial inward urbanization drift
+      // 4B. Routine Domestic & Sub-National Regional Corridors + University Churn (~2.77x international volume)
+      if (domesticFlows.length > 0) {
+        ctx.save();
+        for (var dfi2 = 0; dfi2 < domesticFlows.length; dfi2++) {
+          var df = domesticFlows[dfi2];
+          var dtF = Math.min(1, df.age / df.dur);
+          var dEnv = (dtF < 0.14 ? dtF / 0.14 : Math.pow(1 - (dtF - 0.14) / 0.86, 1.2));
+          var dxF = (df.x0 + df.dx * dtF + 1.0) % 1.0;
+          var dyF = Math.max(0.03, Math.min(0.97, df.y0 + df.dy * dtF + 4.0 * dtF * (1.0 - dtF) * df.arch));
+          var prD = projectMapToScreen(dxF, dyF, 4.0 * dtF * (1.0 - dtF) * 0.012);
+          var dA = dEnv * 0.62 * prD.vis;
+          if (dA <= 0.01) continue;
+          ctx.fillStyle = 'rgba(232,236,244,' + dA.toFixed(3) + ')';
+          ctx.fillRect(Math.round(prD.px), Math.round(prD.py), 1, 1);
+        }
+        ctx.restore();
+      }
+
+      // 33 Global Megacities + 44 Secondary City Hubs inward urbanization & outward suburban sprawl rings
       if (urbanDrifts.length > 0) {
         ctx.save();
         for (var udi2 = 0; udi2 < urbanDrifts.length; udi2++) {
           var ud = urbanDrifts[udi2];
           var ut = Math.min(1, ud.age / ud.dur);
           var uEase = ut * ut * (3 - 2 * ut);
-          var uEnv = Math.sin(ut * Math.PI) * 0.58;
+          var uEnv = Math.sin(ut * Math.PI) * (ud.suburb ? 0.44 : 0.58);
           var udx = ud.x1 - ud.x0;
           if (udx > 0.5) udx -= 1.0; else if (udx < -0.5) udx += 1.0;
           var ux = (ud.x0 + udx * uEase + 1.0) % 1.0;
@@ -5292,7 +5507,7 @@
           var prU = projectMapToScreen(ux, uy);
           var uA = uEnv * prU.vis;
           if (uA <= 0.01) continue;
-          ctx.fillStyle = 'rgba(248,250,255,' + uA.toFixed(3) + ')';
+          ctx.fillStyle = (ud.suburb ? 'rgba(218,224,234,' : 'rgba(248,250,255,') + uA.toFixed(3) + ')';
           ctx.fillRect(Math.round(prU.px), Math.round(prU.py), 1, 1);
         }
         ctx.restore();
