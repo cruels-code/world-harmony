@@ -2059,7 +2059,7 @@
       );
 
       var pProg = link(
-        '#version 300 es\nprecision highp float;layout(location=0) in float a_x;layout(location=1) in float a_y;layout(location=2) in float a_phase;layout(location=3) in float a_life;layout(location=4) in float a_seed;uniform sampler2D u_waveTex;uniform ivec2 u_waveSize;uniform float u_t;uniform vec2 u_res;uniform float u_dpr;uniform float u_as;uniform float u_rm;uniform vec3 u_lens;uniform float u_hdr;uniform float u_rt;uniform vec4 u_sphere;out float v_a;out float v_sp;float h11(float p){p=fract(p*0.1031);p*=p+33.33;p*=p+p;return fract(p);}float u16(vec2 rg){return ((rg.r*255.0*256.0+rg.g*255.0)/65534.0)*2.0-1.0;}void main(){if(a_life<0.002){gl_Position=vec4(2.0,2.0,0.0,1.0);gl_PointSize=0.0;v_a=0.0;v_sp=0.0;return;}float life=12.0+((a_life*255.0-1.0)/254.0)*94.0;float ar;float sp;float ef;float jx=0.0;float jy=0.0;bool isLiveBirth=(u_rt>0.5&&a_phase<0.000008);if(u_rt>0.5){ar=clamp(a_phase+u_t/(life*12.0),0.0,1.0);sp=0.0;ef=1.0-smoothstep(0.985,1.0,ar);}else{float lifeM=life*12.0;float tt=u_t+a_phase*lifeM;float cy=floor(tt/lifeM);float ag=tt-cy*lifeM;ar=clamp(ag/lifeM,0.0,1.0);jx=cy>0.0?(h11(a_seed*91.7+cy*13.3)-0.5)*0.0024:0.0;jy=cy>0.0?(h11(a_seed*47.3+cy*29.1)-0.5)*0.0032:0.0;sp=pow(1.0-clamp(ag/1.35,0.0,1.0),2.35);ef=1.0-smoothstep(0.955,1.0,ar);}float dr=0.0;float xn=fract(a_x+jx+1.0);float yn=clamp(a_y+jy,0.03,0.97);ivec2 wc=ivec2(clamp(int(xn*float(u_waveSize.x)),0,u_waveSize.x-1),clamp(int((1.0-yn)*float(u_waveSize.y)),0,u_waveSize.y-1));float wH=u16(texelFetch(u_waveTex,wc,0).rg);float wDisp=clamp(wH,-0.85,0.85)*(1.0-u_rm);vec2 ndc2=vec2(xn*2.0-1.0,1.0-yn*2.0);float distFog=1.0;float perspScale=1.0;vec2 ndc=ndc2*(3.15/(3.15-wDisp*0.032));if(u_sphere.x>0.0005){float lon=(xn*2.0-1.0)*3.14159265;float tm=(yn-0.065)/0.88;float m=1.84273003-tm*3.09189064;float lat=2.0*atan(exp(m))-1.57079633;float sx=cos(lat)*sin(lon);float sy=sin(lat);float sz=cos(lat)*cos(lon);float cy=cos(u_sphere.y),syw=sin(u_sphere.y);float x1=sx*cy+sz*syw;float z1=-sx*syw+sz*cy;float cp=cos(u_sphere.z),spp=sin(u_sphere.z);float y2=sy*cp-z1*spp;float z2=sy*spp+z1*cp;float asp=u_sphere.w;float kX=asp>=1.0?(1.0/asp):1.0;float kY=asp>=1.0?1.0:asp;vec3 p2=vec3((ndc2.x/kX)*(3.15/2.35),(ndc2.y/kY)*(3.15/2.35),wDisp*0.032);vec3 p3=vec3(x1,y2,z2)*(1.0+wDisp*0.048);vec3 pm=mix(p2,p3,u_sphere.x);float invD=2.35/(3.15-pm.z);ndc=vec2(pm.x*kX,pm.y*kY)*invD;float depthT=clamp((1.0-pm.z)*0.5,0.0,1.0);distFog=mix(1.0,exp(-depthT*2.25),u_sphere.x);perspScale=mix(1.0,clamp(invD*0.92,0.58,1.32),u_sphere.x);}gl_Position=vec4(ndc,0.0,1.0);float wB=clamp(wH*1.1,-0.15,0.55);float lB=0.0;if(u_lens.z>0.01){vec2 scrUv=vec2(ndc.x*0.5+0.5,0.5-ndc.y*0.5);float dL=length((scrUv-u_lens.xy)*u_res);lB=(1.0-smoothstep(24.0,96.0,dL))*u_lens.z*0.48;}float al=pow(1.0-ar,1.15);float sh=1.0;float bA=(0.022*al)*ef*(1.0+wB+lB);float rawA=(isLiveBirth?(0.65*al*sh*(1.0+wB*0.5+lB)):((bA+0.26*sp)*u_as))*distFog;v_a=u_hdr>0.5?min(rawA,1.8):clamp(rawA,0.0,0.92);v_sp=isLiveBirth?al:clamp(al+sp*0.35+max(0.0,wB)*0.22,0.0,1.0);gl_PointSize=(isLiveBirth?clamp((1.45+max(0.0,wH)*0.5)*u_dpr,1.4,4.8):clamp((0.88+a_seed*0.62+al*0.42+max(0.0,wH)*0.65+sp*(u_rm>0.5?0.95:1.75))*u_dpr,1.0,6.2))*perspScale;}',
+        '#version 300 es\nprecision highp float;layout(location=0) in float a_x;layout(location=1) in float a_y;layout(location=2) in float a_phase;layout(location=3) in float a_life;layout(location=4) in float a_seed;uniform sampler2D u_waveTex;uniform ivec2 u_waveSize;uniform float u_t;uniform vec2 u_res;uniform float u_dpr;uniform float u_as;uniform float u_rm;uniform vec3 u_lens;uniform float u_hdr;uniform float u_rt;uniform vec4 u_sphere;out float v_a;out float v_sp;float h11(float p){p=fract(p*0.1031);p*=p+33.33;p*=p+p;return fract(p);}float u16(vec2 rg){return ((rg.r*255.0*256.0+rg.g*255.0)/65534.0)*2.0-1.0;}void main(){if(a_life<0.002){gl_Position=vec4(2.0,2.0,0.0,1.0);gl_PointSize=0.0;v_a=0.0;v_sp=0.0;return;}float life=12.0+((a_life*255.0-1.0)/254.0)*94.0;float lifeM=life*12.0;float ar;float sp=0.0;float ef;float jx=0.0;float jy=0.0;bool isLiveBirth=(a_seed>=0.5);float seedN=fract(a_seed*2.0);if(isLiveBirth){float birthM=floor(a_phase*65535.0+0.5);float ag=max(0.0,u_t-birthM);ar=clamp(ag/lifeM,0.0,1.0);ef=1.0-smoothstep(0.985,1.0,ar);}else{float tt=u_t+a_phase*lifeM;float cy=floor(tt/lifeM);float ag=tt-cy*lifeM;ar=clamp(ag/lifeM,0.0,1.0);jx=cy>0.0?(h11(seedN*91.7+cy*13.3)-0.5)*0.0024:0.0;jy=cy>0.0?(h11(seedN*47.3+cy*29.1)-0.5)*0.0032:0.0;ef=(cy>0.0?smoothstep(0.0,0.02,ar):1.0)*(1.0-smoothstep(0.985,1.0,ar));}float xn=fract(a_x+jx+1.0);float yn=clamp(a_y+jy,0.03,0.97);ivec2 wc=ivec2(clamp(int(xn*float(u_waveSize.x)),0,u_waveSize.x-1),clamp(int((1.0-yn)*float(u_waveSize.y)),0,u_waveSize.y-1));float wH=u16(texelFetch(u_waveTex,wc,0).rg);float wDisp=clamp(wH,-0.85,0.85)*(1.0-u_rm);vec2 ndc2=vec2(xn*2.0-1.0,1.0-yn*2.0);float distFog=1.0;float perspScale=1.0;vec2 ndc=ndc2*(3.15/(3.15-wDisp*0.032));if(u_sphere.x>0.0005){float lon=(xn*2.0-1.0)*3.14159265;float tm=(yn-0.065)/0.88;float m=1.84273003-tm*3.09189064;float lat=2.0*atan(exp(m))-1.57079633;float sx=cos(lat)*sin(lon);float sy=sin(lat);float sz=cos(lat)*cos(lon);float cy=cos(u_sphere.y),syw=sin(u_sphere.y);float x1=sx*cy+sz*syw;float z1=-sx*syw+sz*cy;float cp=cos(u_sphere.z),spp=sin(u_sphere.z);float y2=sy*cp-z1*spp;float z2=sy*spp+z1*cp;float asp=u_sphere.w;float kX=asp>=1.0?(1.0/asp):1.0;float kY=asp>=1.0?1.0:asp;vec3 p2=vec3((ndc2.x/kX)*(3.15/2.35),(ndc2.y/kY)*(3.15/2.35),wDisp*0.032);vec3 p3=vec3(x1,y2,z2)*(1.0+wDisp*0.048);vec3 pm=mix(p2,p3,u_sphere.x);float invD=2.35/(3.15-pm.z);ndc=vec2(pm.x*kX,pm.y*kY)*invD;float depthT=clamp((1.0-pm.z)*0.5,0.0,1.0);distFog=mix(1.0,exp(-depthT*2.25),u_sphere.x);perspScale=mix(1.0,clamp(invD*0.92,0.58,1.32),u_sphere.x);}gl_Position=vec4(ndc,0.0,1.0);float wB=clamp(wH*1.1,-0.15,0.55);float lB=0.0;if(u_lens.z>0.01){vec2 scrUv=vec2(ndc.x*0.5+0.5,0.5-ndc.y*0.5);float dL=length((scrUv-u_lens.xy)*u_res);lB=(1.0-smoothstep(24.0,96.0,dL))*u_lens.z*0.48;}float al=pow(1.0-ar,1.15);float bA=(0.022*al)*ef*(1.0+wB+lB);float rawA=(isLiveBirth?(0.65*al*ef*(1.0+wB*0.5+lB)):((bA+0.26*sp)*u_as))*distFog;v_a=u_hdr>0.5?min(rawA,1.8):clamp(rawA,0.0,0.92);v_sp=isLiveBirth?al:clamp(al+sp*0.35+max(0.0,wB)*0.22,0.0,1.0);gl_PointSize=(isLiveBirth?clamp((1.45+max(0.0,wH)*0.5)*u_dpr,1.4,4.8):clamp((0.88+seedN*0.62+al*0.42+max(0.0,wH)*0.65+sp*(u_rm>0.5?0.95:1.75))*u_dpr,1.0,6.2))*perspScale;}',
         '#version 300 es\nprecision highp float;in float v_a;in float v_sp;uniform float u_hdr;out vec4 outColor;void main(){vec2 c=gl_PointCoord-vec2(0.5);float r2=dot(c,c)*4.0;if(r2>1.0)discard;float a=v_a*exp(-r2*3.5)*(1.0-r2);if(a<=0.00018)discard;vec3 baseC=mix(vec3(0.68,0.685,0.695),vec3(1.0,1.0,1.0),v_sp);if(u_hdr>0.5){float gain=1.05+v_sp*1.75;outColor=vec4(pow(baseC,vec3(2.2))*gain,a);}else{outColor=vec4(baseC,a);}}'
       );
 
@@ -2177,7 +2177,7 @@
       var mCount = 0, mX = null, mY = null, mPhase = null, mLife = null, mSeed = null, mReg = null, mGpuIdx = null, mAlive = null;
       var mBirthAlias = null, mDeathAlias = null;
 
-      function spawnRealtimeBirth(xNorm, yNorm, lifeS, lat, lon, lifeExp) {
+      function spawnRealtimeBirth(xNorm, yNorm, lifeS, lat, lon, lifeExp, birthMonth) {
         if (maxSlots === 0) return;
         var slot = freeSlots.length > 0 ? freeSlots.pop() : (readyCount < maxSlots ? readyCount++ : -1);
         var reused = false;
@@ -2195,10 +2195,10 @@
         var y16 = Math.max(0, Math.min(65535, Math.round(yNorm * 65535)));
         var lClamp = Math.max(12, Math.min(106, lifeS));
         var lifeU8 = 1 + Math.round(((lClamp - 12) / 94) * 254);
-        var seedU8 = (Math.random() * 256) | 0;
+        var seedU8 = 128 + ((Math.random() * 128) | 0); // top bit (>=128) marks live newborn with exact birthMonth in phase
         oneRecU16[0] = x16;
         oneRecU16[1] = y16;
-        oneRecU16[2] = 0; // phase = 0 marks persistent live real-time newborn
+        oneRecU16[2] = Math.max(0, Math.min(65535, Math.round(birthMonth || 0)));
         oneRecU8[6] = lifeU8;
         oneRecU8[7] = seedU8;
         gl.bindBuffer(gl.ARRAY_BUFFER, pBuf);
@@ -2206,10 +2206,10 @@
         gl.bindBuffer(gl.ARRAY_BUFFER, null);
         if (!reused) liveCount++;
         if (liveBirths.length >= 4096) liveBirths.shift();
-        liveBirths.push({ slot: slot, x: x16 / 65535, y: y16 / 65535, lat: lat, lon: lon, lifeExp: lifeExp, life: lClamp, seed: seedU8 / 255 });
+        liveBirths.push({ slot: slot, x: x16 / 65535, y: y16 / 65535, lat: lat, lon: lon, lifeExp: lifeExp, life: lClamp, seed: (seedU8 & 127) / 127 });
       }
 
-      function extinguishRealtimeParticle() {
+      function extinguishRealtimeParticle(ageMonthsNow) {
         if (liveBirths.length > 8 && Math.random() < 0.12) {
           var lbIdx = (Math.random() * liveBirths.length) | 0;
           var lb = liveBirths.splice(lbIdx, 1)[0];
@@ -2227,11 +2227,14 @@
           aliveMirrorCount = mCount;
         }
         var bestIdx = -1, bestScore = -1e9;
+        var aNow = ageMonthsNow || 0;
         for (var tries = 0; tries < 40; tries++) {
           var k = (Math.random() * mDeathAlias.n) | 0;
           if (Math.random() >= mDeathAlias.prob[k]) k = mDeathAlias.alias[k];
           if (!mAlive[k]) continue;
-          var sc = mPhase[k] * 1.6 + Math.random() * 0.55;
+          var lm = mLife[k] * 12;
+          var curAr = ((mPhase[k] * lm + aNow) % lm) / lm;
+          var sc = curAr * 1.6 + Math.random() * 0.55;
           if (sc > bestScore) { bestScore = sc; bestIdx = k; }
         }
         if (bestIdx < 0) return null;
@@ -2307,7 +2310,7 @@
             if (phaseU16 < 1) phaseU16 = 1; else if (phaseU16 > 65535) phaseU16 = 65535;
             seed ^= seed << 13; seed ^= seed >>> 17; seed ^= seed << 5;
             var lifeU8 = 1 + ((((lifeS - 12) / 94) * 254) | 0);
-            var seedU8 = seed >>> 24;
+            var seedU8 = (seed >>> 25) & 127; // 0..127 (<0.5) marks initial world population
             var u16Off = pi * 4;
             u16View[u16Off] = x16;
             u16View[u16Off + 1] = y16;
@@ -2353,7 +2356,7 @@
             var x16b = (lon * (65535 / 360)) | 0;
             var y16b = (yNorm * 65535) | 0;
             var lifeU8b = 1 + ((((lifeSb - 12) / 94) * 254) | 0);
-            var seedU8b = seed >>> 24;
+            var seedU8b = (seed >>> 25) & 127; // 0..127 (<0.5) marks initial world population
             var u16Off2 = pi2 * 4;
             u16View[u16Off2] = x16b;
             u16View[u16Off2 + 1] = y16b;
@@ -4404,6 +4407,7 @@
     // 1s = 1 Month Simulated Calendar & Live Global Demographic / Migration / Megacity Flow State
     var simInitD = new Date();
     var simMonthFloat = Math.max(2026 * 12, simInitD.getUTCFullYear() * 12 + simInitD.getUTCMonth());
+    var popAgeMonths = 0; // Exact 1 second = 1 month population aging clock synced to simMonthFloat
     var globalSimPop = 8.30e9;
     var migrationArcs = [], domesticFlows = [], climateBursts = [], urbanDrifts = [];
     var MAX_MIG_ARCS = isMobileDevice ? 55 : 110;
@@ -5057,6 +5061,7 @@
       // Advance 1s = 1 month simulated demographic clock & update all countries' live populations + seasonal inflows/outflows
       if (!ritualHeld) {
         simMonthFloat += dt;
+        popAgeMonths += dt;
         var simM = ((Math.floor(simMonthFloat) % 12) + 12) % 12;
         var isNhLab = (simM >= 4 && simM <= 9);
         var isMon = (simM >= 5 && simM <= 8);
@@ -5150,7 +5155,7 @@
         var bTi = Math.floor(Math.random() * 7);
         var bLife = bp.life || sampleLifespan(bp.lifeExp, Math.random);
         if (hasWebGL) {
-          glRenderer.spawnRealtimeBirth(x, y, bLife, bp.lat, bp.lon, bp.lifeExp);
+          glRenderer.spawnRealtimeBirth(x, y, bLife, bp.lat, bp.lon, bp.lifeExp, popAgeMonths);
         }
         var edu = getEducationIndex(bp.lat, bp.lon);
         var unlitEdu = Math.random() < edu.outOfSchool;
@@ -5172,7 +5177,7 @@
       var sd = 0;
       while (nextDeath <= 0 && sd < 4) {
         sd++;
-        var dp = hasWebGL ? glRenderer.extinguishRealtimeParticle() : null;
+        var dp = hasWebGL ? glRenderer.extinguishRealtimeParticle(popAgeMonths) : null;
         if (!dp) dp = sampleFromCdf(deathCdf);
         var dProf = sampleDeathProfile(dp.lifeExp, dp.lat, dp.lon, solar);
         var dAnchorX = dp.x !== undefined ? dp.x : (dp.lon + 180) / 360;
@@ -5402,7 +5407,7 @@
       var songVis = audio.getVisualBreath ? audio.getVisualBreath() : { breath: 1.0, bloom: 0.24 };
       var profile;
       if (hasWebGL) {
-        glRenderer.render(width, height, dpr, solar, elapsed, paused, reducedMotion, nowMs, frameImpulses, lensX, lensY, lensAlpha, timeMode === 'realtime', sphereMorph, sphereYaw, spherePitch, songVis.breath, songVis.bloom);
+        glRenderer.render(width, height, dpr, solar, popAgeMonths, paused, reducedMotion, nowMs, frameImpulses, lensX, lensY, lensAlpha, timeMode === 'realtime', sphereMorph, sphereYaw, spherePitch, songVis.breath, songVis.bloom);
         profile = glRenderer.getProfile();
         ctx.clearRect(0, 0, width, height);
       } else {
