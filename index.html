@@ -288,12 +288,32 @@
       inset: 0;
       z-index: 40;
       display: flex;
+      flex-direction: column;
       align-items: center;
       justify-content: center;
+      gap: 18px;
       background: #060606;
       opacity: 1;
       transition: opacity 5000ms cubic-bezier(0.22, 1, 0.36, 1);
       cursor: default;
+    }
+
+    .ritual-sound-hint {
+      font-family: 'Castoro Titling', Georgia, serif;
+      font-size: 10px;
+      letter-spacing: 0.24em;
+      color: rgba(255, 255, 255, 0.38);
+      opacity: 0;
+      transition: opacity 700ms ease;
+      user-select: none;
+    }
+
+    .ritual-sound-hint.show {
+      opacity: 1;
+    }
+
+    #title-ritual.dissolving .ritual-sound-hint {
+      opacity: 0;
     }
 
     #title-ritual.dissolving {
@@ -455,6 +475,7 @@
 
   <div id="title-ritual" aria-label="World Harmony opening title">
     <div class="ritual-wordmark">WORLD HARMONY</div>
+    <div id="ritual-sound-hint" class="ritual-sound-hint" aria-hidden="true">TAP OR CLICK FOR SOUND</div>
   </div>
 
   <div id="kiosk-toast" aria-hidden="true">KIOSK MODE · [H] TO EXIT</div>
@@ -3420,16 +3441,21 @@
       enable: function () {
         var Ctx = window.AudioContext || window.webkitAudioContext;
         if (!Ctx) return Promise.resolve(false);
+        var self = this;
         if (!this.ctx) {
           this.ctx = new Ctx();
           this.clockOrigin = this.ctx.currentTime;
           this.initSong(0, 0);
           this.buildGraph(this.ctx);
           this.buildBuffers(this.ctx);
+          this.ctx.onstatechange = function () {
+            if (self.ctx && self.ctx.state === 'running' && !self.enabled) {
+              finishEnable();
+            }
+          };
         }
-        var self = this;
-        var done = function () {
-          if (self.ctx.state !== 'running') return false;
+        var finishEnable = function () {
+          if (!self.ctx || self.ctx.state !== 'running') return false;
           var isFirst = !self.hasFadedIn;
           self.hasFadedIn = true;
           if (isFirst) {
@@ -3440,16 +3466,25 @@
           self.enabled = true;
           self.syncPadChord(self.ctx.currentTime, self.song.curChordIdx, true);
           self.syncGain(isFirst);
+          if (self.onStateSync) self.onStateSync();
           return true;
         };
         if (this.ctx.state === 'suspended') {
           try {
-            return this.ctx.resume().then(done).catch(function () { return false; });
+            // Classic iOS/Safari synchronous silent-buffer poke inside user gesture
+            var sil = this.ctx.createBuffer(1, 1, 22050);
+            var sSrc = this.ctx.createBufferSource();
+            sSrc.buffer = sil;
+            sSrc.connect(this.ctx.destination);
+            sSrc.start(0);
+          } catch (_s) {}
+          try {
+            return this.ctx.resume().then(finishEnable).catch(function () { return false; });
           } catch (_e) {
             return Promise.resolve(false);
           }
         }
-        return Promise.resolve(done());
+        return Promise.resolve(finishEnable());
       },
       disable: function () { this.enabled = false; this.syncGain(); },
       ping: function (type, xNorm, _toneIndex, focusBoost, deathCat, eduIdx) {
@@ -3848,6 +3883,7 @@
     var btnCloseNotes = document.getElementById('btn-close-notes');
     var notesDialog = document.getElementById('notes-dialog');
     var titleRitual = document.getElementById('title-ritual');
+    var ritualSoundHint = document.getElementById('ritual-sound-hint');
     var kioskToast = document.getElementById('kiosk-toast');
     var setRecTime = document.getElementById('set-rec-time'), setRecBorn = document.getElementById('set-rec-born'), setRecDied = document.getElementById('set-rec-died');
     var setRecHomicides = document.getElementById('set-rec-homicides'), setRecConflict = document.getElementById('set-rec-conflict'), setRecHunger = document.getElementById('set-rec-hunger'), setRecHate = document.getElementById('set-rec-hate'), setRecViolence = document.getElementById('set-rec-violence');
@@ -4655,34 +4691,41 @@
     }
 
     syncUi();
-    // Default sound ON with smooth 4.5s fade-in: attempt immediate playback on load, and attach synchronous first-gesture unlock for browsers that suspend AudioContext until interaction
-    var unlockAudio = function () {
+    // Default sound ON with smooth 4.5s fade-in: attempt immediate autoplay on load, and unlock synchronously on the very first gesture of any kind if the browser's autoplay policy suspends AudioContext
+    var unlockEvents = ['pointerdown', 'touchstart', 'touchend', 'mousedown', 'click', 'keydown'];
+    function removeUnlockListeners() {
+      for (var ui = 0; ui < unlockEvents.length; ui++) {
+        window.removeEventListener(unlockEvents[ui], unlockAudio, true);
+      }
+    }
+    function syncRitualSoundHint() {
+      if (!ritualSoundHint) return;
+      var blocked = !audio.enabled || !audio.ctx || audio.ctx.state !== 'running';
+      if (blocked && ritualHeld && !userMutedAudio) ritualSoundHint.classList.add('show');
+      else ritualSoundHint.classList.remove('show');
+    }
+    function unlockAudio() {
       if (userMutedAudio || (audio.enabled && audio.ctx && audio.ctx.state === 'running')) {
-        window.removeEventListener('pointerdown', unlockAudio);
-        window.removeEventListener('touchend', unlockAudio);
-        window.removeEventListener('keydown', unlockAudio);
+        removeUnlockListeners();
+        syncRitualSoundHint();
         return;
       }
       audio.enable().then(function (started) {
         syncUi();
-        if (started) {
-          window.removeEventListener('pointerdown', unlockAudio);
-          window.removeEventListener('touchend', unlockAudio);
-          window.removeEventListener('keydown', unlockAudio);
-        }
+        syncRitualSoundHint();
+        if (started) removeUnlockListeners();
       });
-    };
-    window.addEventListener('pointerdown', unlockAudio, { passive: true });
-    window.addEventListener('touchend', unlockAudio, { passive: true });
-    window.addEventListener('keydown', unlockAudio, { passive: true });
+    }
+    audio.onStateSync = function () { syncUi(); syncRitualSoundHint(); };
+    for (var uei = 0; uei < unlockEvents.length; uei++) {
+      window.addEventListener(unlockEvents[uei], unlockAudio, { capture: true, passive: true });
+    }
     audio.enable().then(function (ok) {
       syncUi();
-      if (ok && audio.ctx && audio.ctx.state === 'running') {
-        window.removeEventListener('pointerdown', unlockAudio);
-        window.removeEventListener('touchend', unlockAudio);
-        window.removeEventListener('keydown', unlockAudio);
-      }
+      syncRitualSoundHint();
+      if (ok && audio.ctx && audio.ctx.state === 'running') removeUnlockListeners();
     });
+    setTimeout(syncRitualSoundHint, 350);
     window.requestAnimationFrame(render);
   })();
   </script>
