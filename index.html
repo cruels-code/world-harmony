@@ -4706,7 +4706,8 @@
     var ghostScars = [];
     var displacedTrails = [];
     var nextDisplaced = 0.12;
-    var MAX_DISPLACED = isMobileDevice ? 140 : 280;
+    var MAX_DISPLACED = isMobileDevice ? 220 : 440;
+    var DISPLACED_FEEDBACK_SEC = 30.0;
     var MAX_GHOST_SCARS = isMobileDevice ? 120 : 260;
     var MAX_EMBERS = isMobileDevice ? 85 : 160;
     function spawnDisplacedTrail(tag, preFrac) {
@@ -5672,8 +5673,8 @@
       for (var dti = displacedTrails.length - 1; dti >= 0; dti--) {
         var tr = displacedTrails[dti];
         tr.age += dt;
-        if (tr.age >= tr.dur) { displacedTrails.splice(dti, 1); continue; }
-        var posT = evalCorridorPos(tr.cor, tr.age / tr.dur, tr.offX, tr.offY);
+        if (tr.age >= tr.dur + DISPLACED_FEEDBACK_SEC) { displacedTrails.splice(dti, 1); continue; }
+        var posT = evalCorridorPos(tr.cor, Math.min(1, tr.age / tr.dur), tr.offX, tr.offY);
         tr.x = posT.x;
         tr.y = posT.y;
       }
@@ -5854,38 +5855,50 @@
         if (backdropCanvas) ctx.drawImage(backdropCanvas, 0, 0, width, height);
       }
 
-      // Displacement & refugee corridors: red glow + tapered crimson feedback trail + 1x1 pixel head along UNHCR/IOM routes
+      // Displacement & refugee corridors: red glow + 30-second crimson feedback trail + 1x1 pixel head along UNHCR/IOM routes
       if (displacedTrails.length > 0) {
         ctx.save();
         ctx.globalCompositeOperation = 'lighter';
         for (var tri = 0; tri < displacedTrails.length; tri++) {
           var trD = displacedTrails[tri];
-          var trP = Math.min(1, trD.age / trD.dur);
-          var trEnv = (trP < 0.10 ? trP / 0.10 : Math.pow(1 - (trP - 0.10) / 0.90, 1.25));
-          var prHead = projectMapToScreen(trD.x, trD.y);
-          var trA = trEnv * 0.92 * prHead.vis;
-          if (trA <= 0.01) continue;
-          // Tapered crimson feedback trail along exact overland corridor
-          var dSteps = 6;
-          var prevPx = prHead.px, prevPy = prHead.py;
-          for (var ds = 1; ds <= dSteps; ds++) {
-            var pFrac = Math.max(0, trP - ds * 0.014);
-            var pPos = evalCorridorPos(trD.cor, pFrac, trD.offX, trD.offY);
-            var prTail = projectMapToScreen(pPos.x, pPos.y);
-            if (Math.abs(prevPx - prTail.px) > width * 0.25) break;
-            var segA = trA * Math.pow(1 - ds / (dSteps + 1), 1.85) * 0.56;
-            ctx.strokeStyle = 'rgba(255,44,38,' + segA.toFixed(3) + ')';
-            ctx.lineWidth = Math.max(0.55, 1.25 * (1 - ds / (dSteps + 1)));
-            ctx.beginPath(); ctx.moveTo(prevPx, prevPy); ctx.lineTo(prTail.px, prTail.py); ctx.stroke();
-            prevPx = prTail.px; prevPy = prTail.py;
+          var tHead = Math.min(trD.age, trD.dur);
+          var tTail = Math.max(0, trD.age - DISPLACED_FEEDBACK_SEC);
+          var spanT = tHead - tTail;
+          if (spanT > 0.02) {
+            var dSteps = isMobileDevice ? 10 : 16;
+            var p0 = evalCorridorPos(trD.cor, tHead / trD.dur, trD.offX, trD.offY);
+            var prPrev = projectMapToScreen(p0.x, p0.y);
+            for (var ds = 1; ds <= dSteps; ds++) {
+              var tSeg = tHead - (spanT * ds) / dSteps;
+              var pPos = evalCorridorPos(trD.cor, tSeg / trD.dur, trD.offX, trD.offY);
+              var prTail = projectMapToScreen(pPos.x, pPos.y);
+              if (Math.abs(prPrev.px - prTail.px) > width * 0.25) { prPrev = prTail; continue; }
+              var lag = trD.age - tSeg; // 0 .. 30s
+              var decay = Math.pow(Math.max(0, 1 - lag / DISPLACED_FEEDBACK_SEC), 1.65);
+              var segA = decay * 0.42 * Math.min(prPrev.vis, prTail.vis);
+              if (segA > 0.004) {
+                ctx.strokeStyle = 'rgba(255,44,38,' + segA.toFixed(3) + ')';
+                ctx.lineWidth = Math.max(0.55, 1.30 * decay);
+                ctx.beginPath(); ctx.moveTo(prPrev.px, prPrev.py); ctx.lineTo(prTail.px, prTail.py); ctx.stroke();
+              }
+              prPrev = prTail;
+            }
           }
-          // Subtle red glow halo around moving migrant
-          var dGlowR = 5.5 * (prHead.scale || 1);
-          ctx.globalAlpha = Math.min(0.68, trA * 0.62);
-          ctx.drawImage(redGlowSprite, prHead.px - dGlowR, prHead.py - dGlowR, dGlowR * 2, dGlowR * 2);
-          ctx.globalAlpha = 1;
-          ctx.fillStyle = 'rgba(255,96,88,' + Math.min(1, trA).toFixed(3) + ')';
-          ctx.fillRect(Math.round(prHead.px), Math.round(prHead.py), 1, 1);
+          // Active migrant red glow halo + 1x1 pixel head while traveling
+          if (trD.age < trD.dur) {
+            var trP = trD.age / trD.dur;
+            var trEnv = (trP < 0.08 ? trP / 0.08 : Math.pow(1 - (trP - 0.08) / 0.92, 1.15));
+            var prHead = projectMapToScreen(trD.x, trD.y);
+            var trA = trEnv * 0.92 * prHead.vis;
+            if (trA > 0.01) {
+              var dGlowR = 5.5 * (prHead.scale || 1);
+              ctx.globalAlpha = Math.min(0.68, trA * 0.62);
+              ctx.drawImage(redGlowSprite, prHead.px - dGlowR, prHead.py - dGlowR, dGlowR * 2, dGlowR * 2);
+              ctx.globalAlpha = 1;
+              ctx.fillStyle = 'rgba(255,96,88,' + Math.min(1, trA).toFixed(3) + ')';
+              ctx.fillRect(Math.round(prHead.px), Math.round(prHead.py), 1, 1);
+            }
+          }
         }
         ctx.restore();
       }
