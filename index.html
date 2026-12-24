@@ -5854,25 +5854,46 @@
         if (backdropCanvas) ctx.drawImage(backdropCanvas, 0, 0, width, height);
       }
 
-      // Displacement & refugee corridors: crisp 1x1 pixel red individuals traveling real UNHCR/IOM overland routes
+      // Displacement & refugee corridors: red glow + tapered crimson feedback trail + 1x1 pixel head along UNHCR/IOM routes
       if (displacedTrails.length > 0) {
         ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
         for (var tri = 0; tri < displacedTrails.length; tri++) {
           var trD = displacedTrails[tri];
           var trP = Math.min(1, trD.age / trD.dur);
           var trEnv = (trP < 0.10 ? trP / 0.10 : Math.pow(1 - (trP - 0.10) / 0.90, 1.25));
           var prHead = projectMapToScreen(trD.x, trD.y);
-          var trA = trEnv * 0.95 * prHead.vis;
+          var trA = trEnv * 0.92 * prHead.vis;
           if (trA <= 0.01) continue;
-          ctx.fillStyle = 'rgba(255,54,48,' + Math.min(1, trA).toFixed(3) + ')';
+          // Tapered crimson feedback trail along exact overland corridor
+          var dSteps = 6;
+          var prevPx = prHead.px, prevPy = prHead.py;
+          for (var ds = 1; ds <= dSteps; ds++) {
+            var pFrac = Math.max(0, trP - ds * 0.014);
+            var pPos = evalCorridorPos(trD.cor, pFrac, trD.offX, trD.offY);
+            var prTail = projectMapToScreen(pPos.x, pPos.y);
+            if (Math.abs(prevPx - prTail.px) > width * 0.25) break;
+            var segA = trA * Math.pow(1 - ds / (dSteps + 1), 1.85) * 0.56;
+            ctx.strokeStyle = 'rgba(255,44,38,' + segA.toFixed(3) + ')';
+            ctx.lineWidth = Math.max(0.55, 1.25 * (1 - ds / (dSteps + 1)));
+            ctx.beginPath(); ctx.moveTo(prevPx, prevPy); ctx.lineTo(prTail.px, prTail.py); ctx.stroke();
+            prevPx = prTail.px; prevPy = prTail.py;
+          }
+          // Subtle red glow halo around moving migrant
+          var dGlowR = 5.5 * (prHead.scale || 1);
+          ctx.globalAlpha = Math.min(0.68, trA * 0.62);
+          ctx.drawImage(redGlowSprite, prHead.px - dGlowR, prHead.py - dGlowR, dGlowR * 2, dGlowR * 2);
+          ctx.globalAlpha = 1;
+          ctx.fillStyle = 'rgba(255,96,88,' + Math.min(1, trA).toFixed(3) + ')';
           ctx.fillRect(Math.round(prHead.px), Math.round(prHead.py), 1, 1);
         }
         ctx.restore();
       }
 
-      // Global bilateral cross-border immigration corridors (red 1x1 pixel streams across all countries + seasonal waves)
+      // Global bilateral cross-border immigration corridors: red glow + curved crimson feedback trail + 1x1 pixel head
       if (migrationArcs.length > 0) {
         ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
         for (var mai2 = 0; mai2 < migrationArcs.length; mai2++) {
           var ma = migrationArcs[mai2];
           var mt = Math.min(1, ma.age / ma.dur);
@@ -5880,19 +5901,29 @@
           var mx = (ma.x0 + ma.dx * mt + 1.0) % 1.0;
           var my = Math.max(0.03, Math.min(0.97, ma.y0 + ma.dy * mt + 4.0 * mt * (1.0 - mt) * ma.arch));
           var prM = projectMapToScreen(mx, my, 4.0 * mt * (1.0 - mt) * 0.045);
-          var mA = mEnv * 0.85 * prM.vis;
+          var mA = mEnv * 0.88 * prM.vis;
           if (mA <= 0.01) continue;
-          // Subtle short curved crimson wake segment behind moving migrant
-          var mtPrev = Math.max(0, mt - 0.045);
-          var mxP = (ma.x0 + ma.dx * mtPrev + 1.0) % 1.0;
-          var myP = Math.max(0.03, Math.min(0.97, ma.y0 + ma.dy * mtPrev + 4.0 * mtPrev * (1.0 - mtPrev) * ma.arch));
-          var prMP = projectMapToScreen(mxP, myP, 4.0 * mtPrev * (1.0 - mtPrev) * 0.045);
-          if (Math.abs(prM.px - prMP.px) < width * 0.35) {
-            ctx.strokeStyle = 'rgba(255,48,42,' + (mA * 0.28).toFixed(3) + ')';
-            ctx.lineWidth = 0.65;
-            ctx.beginPath(); ctx.moveTo(prMP.px, prMP.py); ctx.lineTo(prM.px, prM.py); ctx.stroke();
+          // Multi-segment tapered crimson feedback tail along curved arc
+          var mSteps = 7;
+          var mPrevPx = prM.px, mPrevPy = prM.py;
+          for (var ms = 1; ms <= mSteps; ms++) {
+            var mtP = Math.max(0, mt - ms * 0.018);
+            var mxP = (ma.x0 + ma.dx * mtP + 1.0) % 1.0;
+            var myP = Math.max(0.03, Math.min(0.97, ma.y0 + ma.dy * mtP + 4.0 * mtP * (1.0 - mtP) * ma.arch));
+            var prMP = projectMapToScreen(mxP, myP, 4.0 * mtP * (1.0 - mtP) * 0.045);
+            if (Math.abs(mPrevPx - prMP.px) > width * 0.30) break;
+            var mSegA = mA * Math.pow(1 - ms / (mSteps + 1), 1.8) * 0.60;
+            ctx.strokeStyle = 'rgba(255,44,38,' + mSegA.toFixed(3) + ')';
+            ctx.lineWidth = Math.max(0.55, 1.35 * (1 - ms / (mSteps + 1)));
+            ctx.beginPath(); ctx.moveTo(mPrevPx, mPrevPy); ctx.lineTo(prMP.px, prMP.py); ctx.stroke();
+            mPrevPx = prMP.px; mPrevPy = prMP.py;
           }
-          ctx.fillStyle = 'rgba(255,58,52,' + Math.min(1, mA).toFixed(3) + ')';
+          // Subtle red glow halo around moving migrant
+          var mGlowR = 6.2 * (prM.scale || 1);
+          ctx.globalAlpha = Math.min(0.72, mA * 0.66);
+          ctx.drawImage(redGlowSprite, prM.px - mGlowR, prM.py - mGlowR, mGlowR * 2, mGlowR * 2);
+          ctx.globalAlpha = 1;
+          ctx.fillStyle = 'rgba(255,96,88,' + Math.min(1, mA).toFixed(3) + ')';
           ctx.fillRect(Math.round(prM.px), Math.round(prM.py), 1, 1);
         }
         ctx.restore();
